@@ -1,3 +1,5 @@
+import {reward,locked,entries,requestTask} from '../../productivity/tasks'
+import {tasks} from '../map/tasks'
 import {canEdit,link} from '../../world'
 import {EditActions} from '../../store/history'
 import {
@@ -12,13 +14,14 @@ import { active, useGame, multiplier } from '../../store/useGameStore'
 import {taskById,phaseOf} from '../map/tasks'
 import { Meter } from '../hud/TopHud'
 export function NodeInspector() {
-  const { game: g, page, selected, set, patch, finish } = useGame(),
+  const { game: g, page, selected, set, patch } = useGame(),
     m = active(g),
     n = taskById(m,selected),
     phases=m.nodes.filter(v=>v.kind==='Phase'),
     current=phaseOf(m,m.current)??phases.find(v=>!v.done)??phases[0],
     upcoming=phases.slice(phases.indexOf(current)+1).find(v=>!v.done),
-    quests = m.nodes.filter((n) => n.kind === 'Quest'&&(!m.imported||phaseOf(m,n.id)===current)),
+    all=entries(m),
+    quests = m.imported&&current?tasks(m,current):all.filter(n=>n.kind==='Quest'),
     boss = m.nodes.find((n) => (n.kind === 'Boss'||n.challenge) && !n.done),
     edit = page === 'Studio' && canEdit(g),
     boost = multiplier(g.streak)
@@ -36,10 +39,10 @@ export function NodeInspector() {
             </button>
           </div>
           <small>
-            {n.challenge?'Boss':n.kind} · +{Math.round(n.xp * boost)} XP
+            {n.challenge?'Boss':n.kind} · +{reward(m,n)?.xp??Math.round(n.xp * boost)} XP
           </small>
           {n.source&&<small title={n.source.text}>{m.pdfName} · p. {n.source.page} {n.level} {n.optional?'· Optional':''}</small>}
-          {edit ? (
+          {edit && m.nodes.includes(n) ? (
             <>
               <label>
                 Title
@@ -73,7 +76,7 @@ export function NodeInspector() {
                   onChange={(e) => patch(n.id, { prompt: e.target.value })}
                 />
               </label>
-              {m.imported&&n.kind==='Quest'&&<>
+              {n.kind!=='Phase'&&<>
               <label className="step"><input type="checkbox" checked={!!n.optional} onChange={e=>patch(n.id,{optional:e.target.checked})}/> Optional quest</label>
               <label className="step"><input type="checkbox" checked={!!n.challenge} disabled={n.done} onChange={e=>patch(n.id,{challenge:e.target.checked})}/> Boss challenge · require proof</label>
               <label>Due in days · blank for none<input type="number" value={n.unscheduled?'':n.due} onChange={e=>patch(n.id,{due:Math.trunc(+e.target.value),unscheduled:e.target.value===''} )}/></label>
@@ -86,11 +89,12 @@ export function NodeInspector() {
             <>
               <h3>{n.title}</h3>
               <p>{n.prompt}</p>
-              {n.steps.map((step, i) => step.trim()&&(
+              {n.kind!=='Phase'&&!n.done&&!locked(m)&&g.profile.timer&&<button className="outline-btn" onClick={()=>set({dialog:'focus',focusTarget:{mapId:m.id,id:n.id}})}><Timer/>{g.focus?'View focus':'Focus on quest'}</button>}
+              {n.kind!=='Phase'&&n.steps.map((step, i) => step.trim()&&(
                 <label className="step" key={i}>
                   <input
                     type="checkbox"
-                    
+
                     disabled={n.done||m.paused||!!m.start&&new Date(m.start+'T00:00:00')>new Date()} checked={n.checked[i] || n.done}
                     onChange={() =>
                       patch(n.id, {
@@ -115,8 +119,8 @@ export function NodeInspector() {
               </a>
               <button
                 className="black"
-                
-                onClick={() => n.kind==='Phase'?set({page:'Studio',selected:n.id}):finish(n.id)}
+
+                disabled={n.kind!=='Phase'&&!!locked(m)} title={locked(m)} onClick={() => n.kind==='Phase'?set({page:'Studio',selected:n.id}):requestTask(m,n.id)}
               >
                 {n.kind==='Phase'?'Open in Studio':n.done
                   ? 'Undo completion'
@@ -130,12 +134,12 @@ export function NodeInspector() {
       ) : (
         <>
           <div className="row quests-heading">
-            <h2><ListChecks/>{m.imported?"Phase quests":"Today’s quests"}</h2>
+            <h2><ListChecks/>{m.imported?"Phase quests":"Roadmap quests"}</h2>
             <code>
               {quests.filter((q) => q.done).length} / {quests.length}
             </code>
           </div>
-          <div className="questlist">
+          {locked(m)&&<small>{locked(m)} · Progress disabled</small>}<div className="questlist">
             {!quests.length && <div className="empty-action">
               {m.imported ? 'No quests in this phase.' : 'No quests yet.'}
               {canEdit(g) && (edit ? <p>Use + Quest to add a task, then connect it to a phase.</p> :
@@ -147,9 +151,9 @@ export function NodeInspector() {
                   className="tick"
                   role="checkbox"
                   aria-checked={q.done}
-                  
+
                   aria-label={(q.done?'Reopen ':'Complete ') + q.title}
-                  onClick={() => finish(q.id)}
+                  disabled={!!locked(m)} title={locked(m)} onClick={() => requestTask(m,q.id)}
                 >
                   {q.done && <Check />}
                 </button>
@@ -159,7 +163,7 @@ export function NodeInspector() {
                 >
                   <b className={q.done ? 'line-through' : ''}>{q.challenge?'Boss · ':''}{q.title}</b>
                   <small>
-                    +{Math.round(q.xp * boost)} XP ·{' '}
+                    +{reward(m,q)?.xp??Math.round(q.xp * boost)} XP ·{' '}
                     {q.done
                       ? 'Done'
                       : q.optional?'Optional':q.unscheduled?'Open':q.due < 0
@@ -198,11 +202,11 @@ export function NodeInspector() {
           )}
           <Meter
             value={
-              (m.nodes.filter((n) => n.done).length * 100) / m.nodes.length
+              (all.filter(n=>n.done).length*100)/Math.max(1,all.length)
             }
           />
-          {g.profile.timer && <button className="black" onClick={() => set({ dialog: 'focus' })}>
-            <Timer/>Start Focus
+          {g.profile.timer && <button className="black" disabled={!!locked(m)&&!g.focus} onClick={() => set({ dialog: 'focus',focusTarget:undefined })}>
+            <Timer/>{g.focus?'View focus':'Start Focus'}
           </button>}
         </>
       )}

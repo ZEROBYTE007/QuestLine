@@ -1,3 +1,5 @@
+import {Switcher} from '../../productivity/Maps'
+import {Choice} from '../../productivity/Choice'
 // Player view of the active journey and its phases.
 import {openPlayer} from '../../Lobby'
 import {cats} from '../../world'
@@ -33,7 +35,7 @@ function Rider({point,from,name,days,variant,offset,boss}:{point:Point;from?:Poi
 }
 const readPoint=(p:Point)=>({x:p.x.get(),y:p.y.get()})
 function Journey(){
- const {game:g,set,save,jump}=useGame(),m=active(g),reduced=useReducedMotion() || !g.profile.animations,api=useReactFlow()
+ const {game:g,set,save,jump,searchHit,searchMatches}=useGame(),m=active(g),reduced=useReducedMotion() || !g.profile.animations,api=useReactFlow()
  const graph=useRef<HTMLDivElement>(null),[hostEl,setHostEl]=useState<HTMLDivElement|null>(null),[viewport,view]=useState<Viewport>(initial),[size,measure]=useState({w:0,h:0})
  const setGraphRef=useCallback((el:HTMLDivElement|null)=>{graph.current=el;setHostEl(prev=>prev===el?prev:el)},[])
  const [expandedPhaseId,expand]=useState(''),[rippleOrigin,ripple]=useState<RippleOrigin>(),before=useRef<Viewport>(initial)
@@ -66,25 +68,46 @@ function Journey(){
  return [animate(point.x,x,timing),animate(point.y,y,timing)]})
  return()=>controls.forEach(c=>c.stop())
  },[selected,height,base,points,reduced])
- function close(){if(expandedPhaseId){expand('');move(before.current)}set({selected:''})}
+ function close(){if(expandedPhaseId){expand('');move(before.current)}set({selected:'',searchHit:undefined})}
  function toggle(i:number){const node=nodes[i];if(node.id===expandedPhaseId)return close()
- const origin={...readPoint(points[i]),timestamp:performance.now()};ripple(origin);expand(node.id);set({selected:''});if(!expandedPhaseId)before.current=api.getViewport()
+ const origin={...readPoint(points[i]),timestamp:performance.now()};ripple(origin);expand(node.id);set({selected:'',searchHit:undefined});if(!expandedPhaseId)before.current=api.getViewport()
  const h=Math.min(276,tasks(m,node).length*46+12),vp=api.getViewport(),zoom=Math.min(size.w/320,size.h/(h+228),Math.max(vp.zoom,.93))
  const pos=base[i],clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,max))
  const x=clamp(vp.x+pos.x*zoom,155*zoom,size.w-155*zoom)-pos.x*zoom
  const y=clamp(vp.y+pos.y*zoom,154*zoom,size.h-(h+70)*zoom)-pos.y*zoom
  move({x,y,zoom})}
  useEffect(()=>{function key(e:KeyboardEvent){if(e.key==='Escape'&&!useGame.getState().dialog)close()}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[expandedPhaseId,move])
+ const hit=searchHit?.mapId===m.id?searchHit:undefined
+ const owner=hit?phaseOf(m,hit.id)?.id??hit.id:''
+ const marks=new Set(searchMatches?.map(id=>phaseOf(m,id)?.id??id))
+ useEffect(()=>{
+  if(!hit||!size.w||!size.h)return
+  const i=nodes.findIndex(n=>n.id===owner)
+  if(i<0)return
+  const phase=nodes[i],pos=base[i],show=phase.kind==='Phase'&&hit.id!==owner
+  const h=show?Math.min(276,tasks(m,phase).length*46+12):0
+  before.current=api.getViewport()
+  expand(show?owner:'')
+  const z=Math.min(1.18,size.w/327,size.h/(h+264))
+  move({zoom:z,x:size.w/2-pos.x*z,y:size.h/2-(pos.y+h/2-40)*z},260)
+  if(show){
+   const timer=setTimeout(()=>{
+    const el=Array.from(graph.current?.querySelectorAll<HTMLElement>('[data-quest]')??[]).find(v=>v.dataset.quest===hit.id)
+    if(el&&el.parentElement)el.parentElement.scrollTop=Math.max(0,el.offsetTop-el.parentElement.offsetTop-55)
+   },380)
+   return()=>clearTimeout(timer)
+  }
+ },[hit?.key,size.w,size.h])
  const links=m.edges.map(e=>[nodes.findIndex(n=>n.id===e.source),nodes.findIndex(n=>n.id===e.target)]).filter(([a,b])=>a>=0&&b>=0)
  return <><RippleDotGrid origin={rippleOrigin} viewport={viewport} graph={graph} host={hostEl}/><section className="workspace">
- <div className="map-title"><small><Star/>{m.paused?'Paused':m.days+'-Day Questline'}<Star/></small><h1>{m.title}</h1><select aria-label="Switch questline" value={g.active} onChange={e=>{save({active:+e.target.value});set({selected:'',jump:undefined})}}>{g.maps.map((v,i)=><option key={v.id} value={i}>{v.title}</option>)}</select><Options/></div>
+ <div className="map-title"><small><Star/>{m.paused?'Paused':m.days+'-Day Questline'}<Star/></small><h1>{m.title}</h1><Switcher/><Options/></div>
  <div className="journey-flow" ref={setGraphRef}><ReactFlow nodes={[]} edges={[]} style={{background:'transparent'}} minZoom={m.imported?.015:.24} maxZoom={2} onMove={(_,vp)=>view(vp)} onPaneClick={close} zoomOnDoubleClick={false} proOptions={{hideAttribution:true}}>
  <ViewportPortal><svg width="1" height="1" className="links">{links.map(([a,b],i)=><Edge key={i} a={points[a]} b={points[b]} vertical={mobile}/>)}</svg>
- {nodes.map((node,i)=><motion.div className="waypoint nopan nodrag" key={node.id} style={{...points[i],zIndex:selected===i?30:2}}><PhaseNode node={node} index={i} expanded={selected===i} current={current===node.id} toggle={()=>toggle(i)}/></motion.div>)}
+ {nodes.map((node,i)=><motion.div className={'waypoint nopan nodrag'+(owner===node.id||marks.has(node.id)?' found-node':'')} key={node.id} style={{...points[i],zIndex:selected===i?30:2}}><PhaseNode node={node} index={i} expanded={selected===i} current={current===node.id} toggle={()=>toggle(i)}/></motion.div>)}
  {players.map((p,i)=>{const group=players.filter(a=>a.spot===p.spot),offset=(group.indexOf(p)-(group.length-1)/2)*Math.min(60,180/group.length),target=nodes[p.spot];const moving=jump?.who===p.name&&jump.to===target.id;const from=moving?points[nodes.findIndex(n=>n.id===jump.from)]:undefined
  return <Rider key={p.name+(moving?jump.key:'')} point={points[p.spot]} from={from} offset={offset} name={p.name} variant={i} days={p.idleDays} boss={target.kind==='Boss'}/>})}
  </ViewportPortal></ReactFlow></div>
- <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<select aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</select>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
+ <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</Choice>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
  </section></>
 }
 export function RoadmapCanvas(){const id=useGame(s=>active(s.game).id);return <ReactFlowProvider key={id}><Journey/></ReactFlowProvider>}

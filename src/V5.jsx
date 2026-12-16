@@ -1,3 +1,4 @@
+import {Choice} from './productivity/Choice'
 import {inboxCount,matchesPlayer,playerId} from './store/profile'
 import {Lobby,Picker,ModeGrid,ProfileCard,Comparison,ArenaRace} from './Lobby'
 import {useState,useEffect} from 'react'
@@ -14,7 +15,7 @@ function done(text){show('');state().notify(text)}
 function travel(page){state().set({page,dialog:'',selected:'',jump:undefined})}
 function act(label,fn,Icon=ArrowRight){return <button type="button" className="vaction" onClick={fn}><span>{label}</span><Icon/></button>}
 function Tabs({values,value,on}){return <div className="vtabs">{values.map(v=><button type="button" aria-pressed={v===value} key={v} onClick={()=>on(v)}>{v}</button>)}</div>}
-function Field({label,value,on,values}){return <label>{label}<select value={value} onChange={e=>on(e.target.value)}>{values.map(v=><option key={v}>{v}</option>)}</select></label>}
+function Field({label,value,on,values}){return <label>{label}<Choice value={value} onChange={e=>on(e.target.value)}>{values.map(v=><option key={v}>{v}</option>)}</Choice></label>}
 function Toggle({label,value,on}){return <label className="vcheck"><input type="checkbox" checked={!!value} onChange={e=>on(e.target.checked)}/>{label}</label>}
 function pushTeam(t,extra={}){
  const g=state().game
@@ -78,7 +79,7 @@ export function Create({first=false}={}){
  {/"imported"\s*:\s*true/.test(outline) && /"pdfName"\s*:/.test(outline) &&
    <button className="outline-btn" onClick={()=>read(true)}>Restore PDF blueprint</button>}{back('start')}</>:step==='fork'||step==='templates'?<>
  <h1>{step==='fork'?'Fork & Remix':'Templates'}</h1>
- {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
+ {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.filter(m=>!m.vacant&&!m.archivedAt).map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
  <h1>{draft.title}</h1><details><summary>{draft.nodes.length} nodes · Preview</summary>{draft.nodes.map(n=><p key={n.id}>{n.kind} · {n.title}</p>)}</details>
  {first?<p>Start solo. You can invite friends later.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
  <button className="black" onClick={()=>S('plan')}>Continue</button>{back(origin)}</>:<>
@@ -157,6 +158,7 @@ export function Hub(){
  <button className="black" onClick={()=>show('group')}>Manage group</button>
  </>:d==='pick'||d==='byID'?<Picker byID={d==='byID'} people={people} invite={invite}/>:d==='options'?<>
  <h1>Questline settings</h1>
+ {act('Manage roadmaps',()=>show('manage'))}
  {act('Play mode & members',()=>show('group'),Users)}
  <small>Import &amp; export</small>
  {act('Import PDF',()=>show('pdf'),FileUp)}

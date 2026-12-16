@@ -1,3 +1,4 @@
+import {Choice} from '../productivity/Choice'
 import { useState, useLayoutEffect, useRef, useEffect } from 'react'
 import {
   ArrowLeft,
@@ -122,7 +123,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
       {!isPhase && (
         <label>
           Phase
-          <select
+          <Choice
             value={parent}
             onChange={(e) => {
               move(e.target.value)
@@ -138,18 +139,18 @@ function Editor({ draft, group, item, commit, close, creating }) {
                 {p.title}
               </option>
             ))}
-          </select>
+          </Choice>
         </label>
       )}
       <label>
         Position
-        <select value={pos} onChange={(e) => P(+e.target.value)}>
+        <Choice value={pos} onChange={(e) => P(+e.target.value)}>
           {Array.from({ length: list.length + Number(parent !== group.id) }, (_, i) => (
             <option key={i} value={i}>
               {i + 1}
             </option>
           ))}
-        </select>
+        </Choice>
       </label>
       {isPhase ? (
         <details>
@@ -424,7 +425,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
           Roadmap preview
         </b>
         <div className="pdf-buttons">
-          <select
+          <Choice
             title="Preview only. Studio arranges editable quests below each phase."
             aria-label="Preview layout"
             value={layout}
@@ -435,7 +436,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
           >
             <option value="auto">Questline layout</option>
             <option value="spatial">Source layout</option>
-          </select>
+          </Choice>
           <Tool label="Add phase" icon={Plus} onClick={() => add()} />
         </div>
       </div>
@@ -638,19 +639,19 @@ function SettingsPanel({ draft, doc, commit, close }) {
       </label>
       <label>
         Category
-        <select value={category} onChange={(e) => C(e.target.value)}>
+        <Choice value={category} onChange={(e) => C(e.target.value)}>
           {categories.map((v) => (
             <option key={v}>{v}</option>
           ))}
-        </select>
+        </Choice>
       </label>
       <label>
         Read pages as
-        <select value={mode} onChange={(e) => M(e.target.value)}>
+        <Choice value={mode} onChange={(e) => M(e.target.value)}>
           <option value="auto">Automatic · diagram or outline</option>
           <option value="outline">Headings and lists</option>
           <option value="list">One task per line</option>
-        </select>
+        </Choice>
       </label>
       {doc.pages.length > 1 && (
         <div className="pdf-fields">
@@ -660,11 +661,11 @@ function SettingsPanel({ draft, doc, commit, close }) {
           ].map(([title, v, set]) => (
             <label key={title}>
               {title}
-              <select value={v} onChange={(e) => set(+e.target.value)}>
+              <Choice value={v} onChange={(e) => set(+e.target.value)}>
                 {doc.pages.map((p) => (
                   <option key={p.page}>{p.page}</option>
                 ))}
-              </select>
+              </Choice>
             </label>
           ))}
         </div>
@@ -968,13 +969,13 @@ export function Workspace({ doc, exit, replace }) {
           <p>These lines stay outside the roadmap unless you add them. Select a line to locate it.</p>
           <label>
             Add to phase
-            <select value={dest?.id} onChange={(e) => R(e.target.value)}>
+            <Choice value={dest?.id} onChange={(e) => R(e.target.value)}>
               {draft.phases.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
                 </option>
               ))}
-            </select>
+            </Choice>
           </label>
           <div className="pdf-choices">
             {draft.notes.map((a, i) => (

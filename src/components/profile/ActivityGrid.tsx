@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import {duration,type SessionRecord} from '../../productivity/time'
 import { activityYear, type ActivityDays } from '../../store/activity'
 
 const month = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
@@ -6,8 +7,16 @@ const full = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC
 const millis = 86400000
 const levels = ['No recorded activity', 'Under 100 XP', '100–249 XP', '250–499 XP', '500+ XP']
 
-export function ActivityGrid({days, today}: {days: ActivityDays; today: number}) {
+export function ActivityGrid({days,today,log=[]}: {days:ActivityDays;today:number;log?:SessionRecord[]}) {
+  const [focus,F]=useState(false)
+  const minutes:Record<number,number>={}
+  for(const v of log)minutes[v.date]=(minutes[v.date]||0)+v.seconds/60
+  const total=log.reduce((a,v)=>a+v.seconds,0)
   const { cells, active, longest, totalXP, totalTasks } = activityYear(days, today)
+  if(focus)for(const c of cells){
+    const mins=minutes[c.date]||0
+    c.level=mins>=120?4:mins>=60?3:mins>=25?2:mins?1:0
+  }
   const offset = new Date(cells[0].date * millis).getUTCDay()
   const weeks = Math.ceil((offset + cells.length) / 7)
   const scroll = useRef<HTMLDivElement>(null)
@@ -20,13 +29,15 @@ export function ActivityGrid({days, today}: {days: ActivityDays; today: number})
   }, [today])
 
   function describe(c: typeof current) {
+    if(focus)return full.format(c.date*millis)+' · '+duration((minutes[c.date]||0)*60)+' focused'
     return full.format(c.date * millis) + ' · ' + (c.level
       ? c.xp + ' XP' + (c.tasks ? ' · ' + c.tasks + (c.tasks === 1 ? ' task' : ' tasks') : '')
       : levels[0])
   }
   return <section className="profile-panel activity-panel">
     <div className="row"><h2>Activity</h2><p>Last 365 days</p></div>
-    <dl className="activity-stats">
+    <div className="focus-history"><div className="ql-segments"><button aria-pressed={!focus} onClick={()=>F(false)}>Quests</button><button aria-pressed={focus} onClick={()=>F(true)}>Focus</button></div><p>{duration(total)} focused all time</p></div>
+    <dl className="activity-stats" hidden={focus}>
       {Object.entries({'Active days':active,'Best streak':longest + (longest === 1 ? ' day' : ' days'),'Tasks done':totalTasks,'XP earned':totalXP}).map(([label,value]) =>
         <div key={label}><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>)}
     </dl>
@@ -58,7 +69,7 @@ export function ActivityGrid({days, today}: {days: ActivityDays; today: number})
     </div>
     <div className="activity-footer">
       <p>{describe(current)}</p>
-      <div className="activity-key">Less{levels.map((label,i) => <i key={label} title={label} data-level={i}/>)}More</div>
+      <div className="activity-key">Less{(focus?['No focus','Under 25 min','25–59 min','60–119 min','2 hours or more']:levels).map((label,i) => <i key={label} title={label} data-level={i}/>)}More</div>
     </div>
   </section>
 }

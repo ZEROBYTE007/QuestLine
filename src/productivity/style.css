@@ -1,0 +1,605 @@
+/* Shared, keyboard-operated selectors. Popovers inherit theme and typography in dialogs too. */
+button.ql-choice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--card);
+  text-align: left;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.ql-choice > span,
+.ql-menu em,
+.ql-results em,
+.today-name > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ql-choice svg,
+.ql-menu svg,
+.ql-results svg {
+  flex: none;
+}
+.ql-choice[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+.ql-choice[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.ql-choice:disabled {
+  opacity: 0.58;
+}
+.ql-menu {
+  position: fixed;
+  z-index: 10002;
+  isolation: isolate;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--ink);
+  background: var(--card);
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+  font: 500 14px/1.4 var(--font-sans);
+  letter-spacing: -0.018em;
+  box-shadow:
+    0 12px 38px #0002,
+    0 2px 5px #0001;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.ql-menu > small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  padding: 7px 12px 9px;
+}
+.ql-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  min-height: 38px;
+  border-radius: 9px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ql-menu [role='option'] + [role='option'] {
+  margin-top: 2px;
+}
+.ql-menu [role='option'] > span {
+  flex: 1;
+  min-width: 0;
+}
+.ql-menu em,
+.ql-results em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--muted);
+  font-weight: 450;
+  margin-top: 2px;
+}
+.ql-menu [aria-selected='true'] {
+  background: var(--accent-tint);
+  font-weight: 650;
+}
+.ql-menu [aria-selected='true'] > svg {
+  color: var(--accent-ink);
+}
+.ql-menu [data-action='true'] {
+  color: var(--accent-ink);
+  font-weight: 650;
+  justify-content: center;
+  text-align: center;
+}
+.ql-menu [aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.ql-menu [data-cursor='true']:not([aria-selected='true']),
+.ql-menu [aria-disabled='false']:hover {
+  background: var(--soft);
+}
+.ql-menu [aria-selected='true'][data-cursor='true'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.map-title .ql-choice.switch-map {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.map-title:focus-within {
+  outline: 0;
+}
+.map-title:has(.switch-map:focus-visible) h1 {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 7px;
+}
+.map-title:has(.switch-map[aria-expanded='true']) h1:after {
+  transform: translateY(-1px) rotate(225deg);
+  border-color: var(--accent-ink);
+}
+.map-title .map-search {
+  position: absolute;
+  z-index: 10;
+  top: 30px;
+  left: calc(100% + 10px);
+  height: 28px;
+  min-height: 28px;
+  width: 28px;
+  pointer-events: auto;
+}
+.sort-feed .ql-choice,
+.tools .ql-choice.pdf-jump,
+.pdf-buttons .ql-choice {
+  width: auto;
+  min-height: 30px;
+  max-width: 210px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+  padding: 2px 5px;
+}
+.tools .ql-choice.pdf-jump {
+  max-width: 112px;
+}
+.prefs label .ql-choice {
+  margin-top: 6px;
+}
+.hud > button[aria-current='page'] b {
+  color: var(--accent-ink);
+}
+.save-state,
+.mini-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.save-state[data-warning='true'] {
+  color: var(--accent-ink);
+}
+.mini-clock {
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.mini-clock svg {
+  color: var(--accent-ink);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+.toast > span {
+  overflow-wrap: anywhere;
+}
+.toast button {
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0 6px;
+}
+.toast button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--paper) 16%, transparent);
+}
+.ql-segments {
+  display: flex;
+  align-items: stretch;
+  padding: 4px;
+  gap: 3px;
+  border-radius: 24px;
+  background: var(--soft);
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ql-segments button {
+  flex: 1;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 22px;
+  font-size: 13px;
+}
+.ql-segments button:hover:not(:disabled) {
+  background: var(--card);
+}
+.ql-segments button[aria-pressed='true'],
+.ql-segments button[aria-pressed='true']:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ql-segments code {
+  font-size: 11px;
+  opacity: 0.8;
+}
+dialog:has(.ql-find, .ql-manage, .ql-focus) {
+  width: min(94vw, 490px);
+  border-radius: 18px;
+  border-color: var(--line);
+  background: var(--card);
+}
+.ql-find,
+.ql-manage,
+.ql-manage form,
+.ql-focus {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ql-focus {
+  align-items: center;
+  text-align: center;
+}
+.ql-focus > small,
+.ql-find small,
+.ql-today small,
+.ql-manage p,
+.ql-focus p,
+.ql-today p {
+  color: var(--muted);
+}
+.ql-focus > h1,
+.ql-focus h1 code {
+  font: 650 44px/1 var(--font-mono);
+  letter-spacing: -0.055em;
+}
+.ql-focus label,
+.ql-manage label {
+  display: block;
+  text-align: left;
+  width: 100%;
+  font-size: 13px;
+}
+.ql-focus label > *,
+.ql-manage input {
+  margin-top: 5px;
+}
+.ql-focus input,
+.ql-manage input,
+.ql-find input {
+  display: block;
+  background: var(--paper);
+  width: 100%;
+  color: var(--ink);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.ql-focus > .black,
+.ql-focus > .row,
+.ql-focus > .ql-segments {
+  width: 100%;
+}
+.ql-focus .sound-btn {
+  font-size: 13px;
+  padding: 0 10px;
+}
+.ql-focus .sound-btn svg {
+  width: 16px;
+}
+.ql-restore input[hidden],
+.activity-stats[hidden] {
+  display: none;
+}
+.ql-restore .outline-btn {
+  width: 100%;
+}
+.ql-restore .confirm-panel {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.ql-restore p[role='alert'],
+.ql-manage p[role='alert'] {
+  margin-top: 5px;
+  color: var(--accent-ink);
+}
+.ql-results {
+  display: grid;
+  max-height: 45dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ql-results button.row {
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 10px;
+  min-width: 0;
+}
+.ql-results span {
+  min-width: 0;
+}
+.ql-results [data-current='true'] {
+  background: var(--accent-tint);
+}
+.found-node :is(.tile, .phase-face),
+.found-node:is(.tile, .phase-face) {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.found-node .boss-badge,
+.found-node .boss {
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+.drawer-row.found-task {
+  background: var(--accent-tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.empty-maps {
+  align-self: center;
+  text-align: center;
+  margin: auto;
+  padding: 36px;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(94vw, 440px);
+}
+.inspector .questlist {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  max-height: clamp(150px, 30dvh, 310px);
+  flex: 0 0 auto;
+  overscroll-behavior: contain;
+}
+.inspector .questlist .taskname {
+  min-width: 0;
+}
+.inspector .questlist .taskname b {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ql-today.view {
+  max-width: 970px;
+  gap: 22px;
+}
+.ql-today .box {
+  background: var(--card);
+  border-color: var(--line);
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+.ql-today .box > .row {
+  padding-bottom: 15px;
+}
+.ql-today h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.ql-today > p {
+  text-align: center;
+  font-size: 12px;
+}
+.today-head,
+.today-head dl,
+.today-task,
+.manage-item,
+.focus-history {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.today-head,
+.focus-history {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.today-head h1 {
+  font-size: 36px;
+  line-height: 1.15;
+  margin-top: 5px;
+}
+.today-head dl {
+  gap: 20px;
+}
+.today-head dl div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 20px;
+}
+.today-head dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.today-head dd {
+  font-size: 19px;
+  font-weight: 650;
+}
+.today-task,
+.manage-item {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  gap: 9px;
+}
+.manage-item {
+  padding: 10px 0 0;
+  gap: 5px;
+}
+.today-name {
+  display: block;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 5px;
+}
+.today-name b {
+  font-size: 15px;
+}
+.today-name span,
+.today-task code span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.today-task code {
+  font-size: 12px;
+  text-align: right;
+}
+.today-task > button:not(.today-name, .tick),
+.manage-item > button:not(.today-name) {
+  width: 32px;
+  height: 32px;
+}
+.today-empty {
+  text-align: center;
+  padding: 45px 10px;
+  border-top: 1px solid var(--line);
+}
+.today-empty p {
+  margin-top: 5px;
+  font-size: 13px;
+}
+.focus-history {
+  margin-block: 14px;
+}
+.focus-history .ql-segments button {
+  min-height: 27px;
+  padding: 3px 13px;
+}
+@media (max-width: 1380px) {
+  .save-state span {
+    display: none;
+  }
+  header .actions {
+    gap: 9px;
+  }
+}
+@media (max-width: 1150px) {
+  header .actions:has(.mini-clock) .black {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 34px;
+  }
+}
+@media (max-width: 1050px) {
+  header:has(.demo-chip) .actions .black {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 34px;
+  }
+}
+@media (max-width: 760px) {
+  .map-title .map-search {
+    top: 23px;
+    left: 100%;
+  }
+  .map-title:has(.map-search) {
+    max-width: calc(100% - 75px);
+  }
+  .ql-today.view {
+    gap: 16px;
+  }
+  .ql-today .box {
+    padding: 15px 12px;
+  }
+  .today-head dl {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .today-head dl div + div {
+    padding-left: 10px;
+  }
+  .today-head dd {
+    font-size: 16px;
+  }
+  .today-task {
+    gap: 4px;
+  }
+  .today-task code,
+  .today-task code span {
+    font-size: 10px;
+  }
+  .today-task .today-name b {
+    font-size: 13px;
+  }
+  .today-name span {
+    font-size: 11px;
+  }
+  .ql-today .ql-segments {
+    border-radius: 15px;
+    flex-wrap: wrap;
+  }
+  .ql-today .ql-segments button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .ql-focus .ql-segments button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .tools .ql-choice.pdf-jump {
+    max-width: 85px;
+  }
+}
+@media (max-width: 520px) {
+  header .actions {
+    gap: 6px;
+  }
+  header .actions .black {
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+    padding: 0;
+  }
+  .mini-clock {
+    padding: 3px 7px;
+  }
+  .ql-results,
+  .ql-menu {
+    font-size: 14px;
+  }
+  dialog:has(.ql-find, .ql-manage, .ql-focus) article {
+    padding: 23px 16px;
+  }
+  .ql-manage h1,
+  .ql-find h1 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 375px) {
+  header:has(.mini-clock) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}

@@ -1,6 +1,8 @@
+import {Choice} from '../../productivity/Choice'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Monitor, Moon, Sun, X } from 'lucide-react'
 import { Help } from '../onboarding/Guide'
+import { Restore } from '../../productivity/Backup'
 import { ExportSave } from '../Recovery'
 import { useGame } from '../../store/useGameStore'
 import { clearHistory } from '../../store/inbox'
@@ -95,12 +97,12 @@ function Storage({ close }: { close: () => void }) {
   const title = threads.find(t => t.id === id)?.title
   const warning = useGame(s => s.storageWarning)
   return <>
-    <label>Chat history<select value={id} onChange={e => { select(e.target.value); ask('') }}>
+    <label>Chat history<Choice value={id} onChange={e => { select(e.target.value); ask('') }}>
       <option value="">All chats in this profile</option>
       {threads.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-    </select></label>
+    </Choice></label>
     <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button>
-    <ExportSave label="Export local data" />
+    <ExportSave label="Export local data" /><Restore close={close}/>
     {warning && <p role="alert">{warning}</p>}
     <button onClick={() => ask('reset')}>{game.demo ? 'Reset demo' : 'Reset local account'}</button>
     {confirm && <div className="confirm-panel" role="alert">
@@ -166,9 +168,9 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
   const [page, go] = useState(initial)
   useEffect(() => { dialog.current?.showModal() }, [])
   function select(label:string, key:'visibility'|'messages', options:string[]) {
-    return <label>{label}<select value={p[key]} onChange={e => updateProfile({[key]:e.target.value})}>
+    return <label>{label}<Choice value={p[key]} onChange={e => updateProfile({[key]:e.target.value})}>
       {options.map(value => <option key={value}>{value}</option>)}
-    </select></label>
+    </Choice></label>
   }
   function toggle(label:string, key:'online'|'timer'|'animations'|'friendRequests'|'sounds'|'readReceipts'|'achievementAlerts'|'chatAlerts') {
     return <label className="row">{label}<input type="checkbox" checked={p[key]} onChange={e => updateProfile({[key]:e.target.checked})} /></label>
@@ -194,7 +196,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
       </>}
       {page === 'Features' && <>
         {toggle('Focus timer','timer')}
-        {toggle('Quest completion sound','sounds')}
+        {toggle('Quest and focus sounds','sounds')}
         <label className="row">Show other cats on map<input type="checkbox" checked={!g.hideCats} onChange={() => save({hideCats:!g.hideCats})} /></label>
       </>}
       {page === 'Privacy' && <>
@@ -204,9 +206,9 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         {toggle('Accept friend requests','friendRequests')}
         {toggle('Show online status','online')}
         {toggle('Read receipts','readReceipts')}
-        <label>Default map visibility<select value={g.privacy} onChange={e => save({privacy:e.target.value})}>
+        <label>Default map visibility<Choice value={g.privacy} onChange={e => save({privacy:e.target.value})}>
           {['Private','Friends','Public'].map(v => <option key={v}>{v}</option>)}
-        </select></label>
+        </Choice></label>
         <p>Messages and invites stay on this device.</p>
       </>}
       {page === 'Notifications' && <>

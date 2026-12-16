@@ -1,3 +1,6 @@
+import {locked,requestTask} from '../../productivity/tasks'
+import {Switcher} from '../../productivity/Maps'
+import {Choice} from '../../productivity/Choice'
 // Studio canvas for editing nodes and connections.
 import {canEdit} from '../../world'
 import {Options} from '../../V5'
@@ -63,16 +66,16 @@ function BossNode({ n }: Data) {
   )
 }
 function QuestNode({ n, edit }: Data) {
-  const { finish, game } = useGame()
+  const { game } = useGame()
   return (
     <>
       <button
-        disabled={n.done || edit}
-        aria-label={'Complete ' + n.title}
+        disabled={edit||!!locked(active(game))} role="checkbox" aria-checked={n.done}
+        aria-label={(n.done?'Reopen ':'Complete ') + n.title}
         className="tick nodrag"
         onClick={(e) => {
           e.stopPropagation()
-          finish(n.id)
+          requestTask(active(game),n.id)
         }}
       >
         {n.done && <Check size={16} />}
@@ -131,7 +134,7 @@ function Tile({ data: d }: NodeProps<Node<Data>>) {
 function mLimit(n:SkillNode){return n.source?Math.max(n.title.length,500):90}
 const nodeTypes = { skill: Tile }
 function Graph({ mobile }: { mobile: boolean }) {
-  const { game, page, selected, set, map } = useGame(),
+  const { game, page, selected, set, map,searchHit,searchMatches } = useGame(),
     m = active(game),
     edit = page === 'Studio' && canEdit(game)
   const { fitView, zoomIn, zoomOut, setCenter } = useReactFlow()
@@ -148,6 +151,7 @@ function Graph({ mobile }: { mobile: boolean }) {
     return {
       id: n.id,
       type: 'skill',
+      className: (searchHit?.mapId===m.id&&searchHit.id===n.id)||searchMatches?.includes(n.id)?'found-node':'',
       position: positions[n.id],
       data: {
         n,
@@ -175,12 +179,20 @@ function Graph({ mobile }: { mobile: boolean }) {
       markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-charcoal)' },
     }
   })
+  useEffect(()=>{
+    if(!searchHit||searchHit.mapId!==m.id)return
+    const pos=positions[searchHit.id]
+    if(!pos)return
+    const handle=requestAnimationFrame(()=>setCenter(pos.x,pos.y,{zoom:1.22,duration:game.profile.animations?270:0}))
+    return()=>cancelAnimationFrame(handle)
+  },[searchHit?.key])
   const fit = () =>
     m.imported && selected && positions[selected] ? setCenter(positions[selected].x, positions[selected].y,{zoom:.95}) : m.imported && m.nodes.length>8 ? setCenter(mobile?215:(m.nodes.find(n=>n.id===m.current)?.position.x??125)+184,mobile?340:303,{zoom:mobile?.68:.82}) : mobile
       ? setCenter(175, 365, { zoom: 0.87 })
       : fitView({ padding: 0.09, maxZoom: 1.45, duration: 200 })
   useEffect(() => {
-    const timer = setTimeout(fit, 90)
+    if(searchHit?.mapId===m.id&&positions[searchHit.id])return
+    const timer = setTimeout(()=>{if(!useGame.getState().searchHit)fit()}, 90)
     return () => clearTimeout(timer)
   }, [m.id, mobile, m.nodes.length, edit])
   return (
@@ -223,7 +235,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         onConnect={(c) => {
           if (edit && c.source !== c.target) map({ edges: addEdge(c, m.edges) })
         }}
-        onPaneClick={() => set({ selected: '' })}
+        onPaneClick={() => set({ selected: '',searchHit:undefined })}
         onEdgeClick={(event,edge)=>{if(edit){event.stopPropagation();qAsk('edge',edge.id)}}}
         proOptions={{ hideAttribution: true }}
       >
@@ -232,7 +244,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         </ViewportPortal>
       </ReactFlow>
       <div className="tools box">
-        {m.imported&&m.nodes.length>8&&<select aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const id=e.target.value;set({selected:id});setCenter(positions[id].x,positions[id].y+110,{zoom:.91,duration:220})}}><option value="" disabled>Go to phase</option>{m.nodes.filter(n=>n.kind!=='Quest').map((n,i)=><option value={n.id} key={n.id}>{i+1}. {n.title}</option>)}</select>}
+        {m.imported&&m.nodes.length>8&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const id=e.target.value;set({selected:id});setCenter(positions[id].x,positions[id].y+110,{zoom:.91,duration:220})}}><option value="" disabled>Go to phase</option>{m.nodes.filter(n=>n.kind!=='Quest').map((n,i)=><option value={n.id} key={n.id}>{i+1}. {n.title}</option>)}</Choice>}
         <button aria-label="Zoom out" onClick={() => zoomOut()}>
           <Minus />
         </button>
@@ -248,7 +260,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         <i />
         {edit ? (
           <CreativeToolbar />
-        ) : (
+        ) : page==='Map'?<button onClick={()=>set({page:'Studio',selected:''})}>Edit in Studio</button>: (
           <button onClick={() => set({ dialog:'options',player:'' })}>
             <GitFork />
             Duplicate to edit
@@ -275,20 +287,7 @@ export function RoadmapCanvas() {
           {page === 'Studio' ? 'Creative Space' : `${m.days}-Day Questline`}
         </small>
         <h1>{m.title}</h1>
-        <select
-          aria-label="Switch questline"
-          value={game.active}
-          onChange={(e) => {
-            save({ active: Number(e.target.value) })
-            set({ selected: '' })
-          }}
-        >
-          {game.maps.map((v, i) => (
-            <option key={v.id} value={i}>
-              {v.title}
-            </option>
-          ))}
-        </select><Options/>
+        <Switcher/><Options/>
       </div>
       <ReactFlowProvider key={m.id + mobile}>
         <Graph mobile={mobile} />

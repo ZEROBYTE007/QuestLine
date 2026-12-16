@@ -4,10 +4,10 @@ import { start, team } from '../world'
 import { upgrade } from './progress'
 import { newProfile } from './profile'
 
-export const saveVersion = '5.5'
+export const saveVersion = '5.6'
 export const saveKey = 'questline.v' + saveVersion
 export const demoKey = saveKey + '.demo'
-const versions = [saveKey, 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
+const versions = [saveKey, 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
 
 export function freshGame(): Game {
   const game = start(upgrade(initial()))
@@ -106,7 +106,7 @@ export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame
   let original: string | null = null
   let recovery: string | undefined
   let blocked = false
-  for (const key of demo ? [demoKey] : versions) {
+  for (const key of demo ? [demoKey,'questline.v5.5.demo'] : versions) {
     let raw: string | null
     try {
       raw = storage().getItem(key)
@@ -117,7 +117,7 @@ export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame
     if (raw === null) continue
     try {
       const parsed = JSON.parse(raw)
-      if (!demo && key === saveKey && parsed?.welcome === true)
+      if (!demo && parsed?.welcome === true)
         return { game: empty(), welcome: true, original }
       return { game: { ...migrate(parsed), demo }, original, recovery, blocked }
     } catch {

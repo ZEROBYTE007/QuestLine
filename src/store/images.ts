@@ -97,3 +97,33 @@ export async function portableSave(game: Game) {
   }
   return JSON.stringify(replaceImages(game, refs))
 }
+
+// Stage fresh image IDs before switching the JSON pointer. Never mutate the previous backup's blobs.
+export async function stageImages(game:Game){
+ const refs=new Map<string,string>()
+ for(const image of images(game)){
+  if(image.startsWith('idb:'))throw Error('This file only contains local image references. Export the full backup on the original device.')
+  if(!/^data:image\/(png|webp|jpeg|jpg|gif);base64,[A-Za-z0-9+/]+=*$/i.test(image))throw Error('Unsupported proof image. Choose a full Questline backup.')
+  refs.set(image,'idb:'+createId())
+ }
+ if(refs.size)await writeImages(refs)
+ return replaceImages(game,refs)
+}
+
+// Only collect references owned by this save. Older versions and the other mode may share them.
+export async function removeUnusedImages(game:Game,previous:string|null){
+ try{
+  const refs=new Set([...images(game)].filter(s=>s.startsWith('idb:')))
+  for(const ref of previous?.match(/idb:[a-f0-9-]{36}/gi)??[])refs.add(ref)
+  if(!refs.size)return
+  const db=await openImages()
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i)
+   if(!k?.startsWith('questline.'))continue
+   const raw=localStorage.getItem(k)||''
+   for(const ref of raw.match(/idb:[a-f0-9-]{36}/gi)??[])refs.delete(ref)
+  }
+  const tx=db.transaction('proofs','readwrite')
+  for(const ref of refs)tx.objectStore('proofs').delete(ref)
+ }catch{/* If storage is unavailable leave the originals intact. */}
+}

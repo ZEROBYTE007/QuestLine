@@ -29,5 +29,5 @@ const css=result.output.find(f=>f.fileName.endsWith('.css')).source.replaceAll('
 const html=fs.readFileSync('index.html','utf8').replace(/<link rel="manifest"[^>]+>/,'').replace('./face.png',asset('face.png')).replace('</head>',()=>'<style>'+css+'</style></head>').replace(/<script [^>]+><\/script>/,()=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script>')
 if(css.includes('/assets/')||css.includes('/companions.png')||code.includes('/cat-')||!code.includes('Open Fullscreen Chat'))throw Error('Check assets')
 fs.mkdirSync('dist',{recursive:true})
-fs.writeFileSync('dist/Questline-V5.5.html',html)
+fs.writeFileSync('dist/Questline-V5.6.html',html)
 console.log('Standalone ready', html.length)

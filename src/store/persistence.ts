@@ -8,13 +8,14 @@ export const conflictMessage = 'Another tab changed this save. Export your curre
 export function gameWriter(loaded: LoadedGame, warn: (message: string) => void) {
   const key = loaded.game.demo ? demoKey : saveKey
   let last = loaded.original
+  let retired=false
   let current = loaded.game
   let pending: ReturnType<typeof setTimeout> | undefined
   let dirty = false
   let waitingForSetup = !!loaded.welcome
   const images = imageCache(() => {
     // A proof upload that finishes after a reset must not restore the old profile.
-    if (waitingForSetup) return
+    if (waitingForSetup||retired) return
     dirty = true
     flush()
   })
@@ -23,9 +24,11 @@ export function gameWriter(loaded: LoadedGame, warn: (message: string) => void) 
     if (!dirty) return
     if (loaded.blocked) return warn(blockedMessage)
     try {
-      if (localStorage.getItem(key) !== last) return warn(conflictMessage)
+      const stored = localStorage.getItem(key)
       const encoded = JSON.stringify(images(current))
-      if (encoded !== last) localStorage.setItem(key, encoded)
+      // Another tab may have already committed exactly this timer or day rollover.
+      if (stored !== last && stored !== encoded) return warn(conflictMessage)
+      if (encoded !== stored) localStorage.setItem(key, encoded)
       last = encoded
       dirty = false
       warn('')
@@ -65,5 +68,16 @@ export function gameWriter(loaded: LoadedGame, warn: (message: string) => void) 
       return false
     }
   }
-  return { schedule, flush, attach, resetPersonal }
+  function replace(game:Game) {
+   flush()
+   if(dirty||loaded.blocked||localStorage.getItem(key)!==last)throw Error(conflictMessage)
+   const encoded=JSON.stringify(game)
+   localStorage.setItem(key,encoded)
+   current=game
+   last=encoded
+   waitingForSetup=false
+   warn('')
+  }
+  function retire(){retired=true;clearTimeout(pending)}
+  return { schedule,flush,attach,resetPersonal,replace,retire,serialized:()=>last,key,busy:()=>dirty||loaded.blocked }
 }

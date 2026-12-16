@@ -1,9 +1,11 @@
+import type {Target} from '../productivity/time'
+import {removeUnusedImages} from './images'
 import {sync,canEdit} from '../world'
 import {studioChange,studioPatch} from './history'
 import {toggleTask} from './progress'
 import { create } from 'zustand'
 import { freshGame, loadGame, personalGame } from './migration'
-import { blockedMessage, gameWriter } from './persistence'
+import { blockedMessage, conflictMessage, gameWriter } from './persistence'
 import { day } from '../data/mockData'
 import type { Game, Page, Proof, Roadmap, SkillNode } from '../types/game'
 import { awardProfile, type Profile } from './profile'
@@ -29,6 +31,12 @@ interface Store {
   switchMode: (demo: boolean) => void
   addJourney: (map: Roadmap, squad: Game['squad']) => void
   storageWarning: string
+  saving?:boolean
+  pendingTask?:Target
+  undoTask?:Target
+  focusTarget?:Target
+  searchHit?:{mapId:string;id:string;key:number}
+  searchMatches?:string[]
   recovery?: string
   pdfFile?:File|null
   typingFrom?: string
@@ -47,8 +55,8 @@ interface Store {
   save: (s: Partial<Game>) => void
   map: (s: Partial<Roadmap>) => void
   patch: (id: string, s: Partial<SkillNode>) => void
-  notify: (text: string) => void
-  finish: (id: string, proof?: Proof,step?:number) => void
+  notify: (text: string, undoTask?:Target) => void
+  finish: (id: string, proof?: Proof,step?:number,mapId?:string) => void
   friend: () => void
   reset: () => void
   roll: () => void
@@ -71,6 +79,9 @@ export const useGame = create<Store>((raw, get) => {
       raw({ game: personalGame(game.profile, map), setup: undefined, page: 'Map', dialog: '', selected: '' })
       return
     }
+    if(game.maps.length===1&&game.maps[0].vacant){
+      get().save({maps:[map],active:0,teams:{[map.id]:squad}} as Partial<Game>);return
+    }
     const teams = (game as Game & { teams?: Record<string, Game['squad']> }).teams
     get().save({ maps: [...game.maps, map], active: game.maps.length, teams: { ...teams, [map.id]: squad } } as Partial<Game>)
   },
@@ -86,7 +97,7 @@ export const useGame = create<Store>((raw, get) => {
       game: target.welcome ? target.game : awardProfile(target.game), setup: target.welcome ? 'welcome' : undefined,
       storageWarning: target.blocked ? blockedMessage : '', recovery: target.recovery,
       page: 'Map', profileTab: 'Overview', selected: '', dialog: '', toast: '', pdfFile: null,
-      qRequest: null, typingFrom: undefined, player: undefined, chatOpen: undefined, arenaTab: undefined, jump: undefined,
+      pendingTask:undefined,undoTask:undefined,focusTarget:undefined,searchHit:undefined,searchMatches:undefined,saving:false,qRequest: null, typingFrom: undefined, player: undefined, chatOpen: undefined, arenaTab: undefined, jump: undefined,
     })
     get().roll()
     writer.flush()
@@ -104,12 +115,20 @@ export const useGame = create<Store>((raw, get) => {
     const updated = { ...game, profile: { ...game.profile, ...change } }
     set({ game: !setup && change.goal !== undefined ? awardProfile(updated) : updated })
   },
-  save: (s) => set({ game: { ...get().game, ...s } }),
+  save: (s) => {
+    const next={...get().game,...s}
+    if(next.maps.length>1&&next.maps.some(m=>m.vacant)){
+     const current=next.maps[next.active]
+     next.maps=next.maps.filter(m=>!m.vacant)
+     next.active=Math.max(0,next.maps.indexOf(current))
+    }
+    set({game:next})
+  },
   map: (s) => {if(canEdit(get().game))studioChange(s,undefined)}, patch: (id,data)=>{if(get().page!=='Studio'||canEdit(get().game))studioPatch(id,data)},
-  notify: (text) => {
+  notify: (text,undoTask) => {
     clearTimeout(timer)
-    set({ toast: text })
-    timer = window.setTimeout(() => set({ toast: '' }), 3100)
+    set({ toast: text,undoTask })
+    timer = window.setTimeout(() => set({ toast: '',undoTask:undefined }), undoTask?6500:3100)
   },
   roll: () => {
     const { game: g, save } = get()
@@ -127,11 +146,13 @@ export const useGame = create<Store>((raw, get) => {
         })),
       })
   },
-  finish: (id,proof,step)=>{
- const m=get().game.maps[get().game.active]
+  finish: (id,proof,step,mapId)=>{
+ const g=get().game
+ const m=mapId?g.maps.find(v=>v.id===mapId):g.maps[g.active]
+ if(!m||m.archivedAt||m.vacant)return
  if(m.paused||m.start&&new Date(m.start+'T00:00:00')>new Date())return get().notify(m.paused?'Resume this Questline in map settings':'Starts '+m.start)
  const before = get().game.xp
- toggleTask(get,set,id,proof,step)
+ toggleTask(get,set,id,proof,step,mapId)
  if (get().game.xp > before && get().game.profile.sounds && window.AudioContext) {
    const audio = new AudioContext()
    const note = audio.createOscillator()
@@ -184,13 +205,15 @@ export const useGame = create<Store>((raw, get) => {
   reset: () => {
     writer.flush()
     const demo = !!get().game.demo
+    const prior=writer.serialized()
     if (!demo && !writer.resetPersonal()) return get().notify('Could not reset the save. Reload and try again.')
+    void removeUnusedImages(get().game,prior)
     const reset = demo ? awardProfile({ ...freshGame(), demo }) : freshGame()
     raw({
       game: reset, setup: demo ? undefined : 'welcome',
       recovery: undefined,
       pdfFile: null,
-      qRequest: null,
+      pendingTask:undefined,undoTask:undefined,focusTarget:undefined,searchHit:undefined,searchMatches:undefined,saving:false,qRequest: null,
       profileTab: 'Overview',
       typingFrom: undefined,
       selected: '',
@@ -205,24 +228,68 @@ export const useGame = create<Store>((raw, get) => {
 let writer: ReturnType<typeof gameWriter>
 let detach: (() => void) | undefined
 function connectWriter(session: ReturnType<typeof loadGame>) {
+  writer?.retire()
   detach?.()
   const next = gameWriter(session, storageWarning => {
-    if (next === writer && storageWarning !== useGame.getState().storageWarning) useGame.setState({ storageWarning })
+    if (next === writer && (storageWarning !== useGame.getState().storageWarning||useGame.getState().saving)) useGame.setState({storageWarning,saving:false})
   })
   writer = next
   if (typeof document !== 'undefined') detach = writer.attach()
 }
+let applyingExternal=false
 connectWriter(loaded)
 export const flushSave = () => writer.flush()
 useGame.subscribe((state, old) => {
-  if (state.setup || state.game === old.game) return
+  if (applyingExternal||state.setup || state.game === old.game) return
+  if (!state.saving) useGame.setState({saving:true})
   if (old.setup || state.game.demo !== old.game.demo) return writer.schedule(state.game, true)
   const imported = state.game.maps.length > old.game.maps.length
   if (imported) writer.flush()
-  writer.schedule(state.game, imported)
+  writer.schedule(state.game, imported||state.game.focus!==old.game.focus)
 })
 useGame.getState().roll()
 const boot = useGame.getState()
-if (!boot.setup) boot.set({game: awardProfile({...boot.game})})
+if (!boot.setup) {
+ const awarded=awardProfile(boot.game)
+ if (awarded!==boot.game||loaded.original===null||loaded.recovery||loaded.original!==JSON.stringify(boot.game))
+  boot.set({game:{...awarded}})
+}
 window.setInterval(() => useGame.getState().roll(), 30000)
 export const active = (g: Game) => g.maps[g.active]
+
+export function restoreGame(game:Game,expected:Game){
+ const s=useGame.getState()
+ if(s.game!==expected||!!game.demo!==!!s.game.demo)throw Error('This profile changed. Review your backup again.')
+ const prior=writer.serialized()
+ writer.replace(game)
+ applyingExternal=true
+ try{
+  clearTimeout(timer)
+  useGame.setState({game,setup:undefined,page:'Map',selected:'',profileTab:'Overview',dialog:'',toast:'',storageWarning:'',saving:false,recovery:undefined,undoTask:undefined,pendingTask:undefined,searchHit:undefined,searchMatches:undefined,jump:undefined,qRequest:null,focusTarget:undefined})
+ }finally{applyingExternal=false}
+ void removeUnusedImages(expected,prior)
+ useGame.getState().roll()
+ useGame.getState().notify('Backup restored')
+}
+
+// A clean tab follows the current profile. Never discard a pending edit or replace a recovery session.
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function')window.addEventListener('storage',e=>{
+ if(e.key!==writer.key||e.newValue===writer.serialized())return
+ const s=useGame.getState()
+ const conflict=()=>useGame.setState({storageWarning:conflictMessage,saving:false})
+ try{if(e.newValue!==localStorage.getItem(writer.key))return}catch{return conflict()}
+ if(writer.busy()&&e.newValue&&JSON.stringify(s.game)===e.newValue){writer.flush();return}
+ if(writer.busy()||s.storageWarning||!e.newValue||s.recovery||s.setup&&s.setup!=='welcome')return conflict()
+ const remote=loadGame(()=>localStorage,!!s.game.demo)
+ if(remote.blocked||remote.recovery||remote.original!==e.newValue)return conflict()
+ const next=remote.game
+ const same=active(next).id===active(s.game).id
+ if(s.dialog&&s.dialog!=='focus'&&(!same||remote.welcome))return conflict()
+ connectWriter(remote)
+ applyingExternal=true
+ try{
+  useGame.setState({game:next,setup:remote.welcome?'welcome':undefined,saving:false,
+   ...(same&&!remote.welcome?{}:{selected:'',dialog:'',jump:undefined,qRequest:null,searchHit:undefined,searchMatches:undefined}),
+   undoTask:undefined,toast:''})
+ }finally{applyingExternal=false}
+})

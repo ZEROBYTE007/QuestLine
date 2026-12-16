@@ -1,6 +1,6 @@
-# Questline V5.5
+# Questline V5.6
 
-The single-file edition is in `dist/Questline-V5.5.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
+The single-file edition is in `dist/Questline-V5.6.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
 ## First visit
 
@@ -9,6 +9,15 @@ Choose **Start my own Questline** to name your profile and cat, pick a starter c
 Reach your daily goal of 100, 250 or 400 XP to earn 50 gold once that day. The daily XP cap is 500. Change your goal under **Profile → Settings → Appearance**. Open **Help & support** in Settings to replay the tour or read the glossary.
 
 Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Friends, messages and multiplayer interactions are simulated on this device.
+
+## Daily workflow in V5.6
+
+- Select **Daily XP** to see Today across all active roadmaps. Filter by due date, completed work or unscheduled tasks. Paused, future-start and archived roadmaps stay out of the list. The daily goal and 500 XP cap are separate.
+- Click a phase to check off its quests. **Undo** immediately reverses a completion. Reopening later asks for confirmation. Posted proof stays in the feed.
+- Select the roadmap name to switch maps or open **Manage roadmaps**. Archive keeps progress and can be reversed. Deletion is permanent. **Edit in Studio** opens the editable canvas.
+- In Map or Studio, press **Ctrl+F** or **Cmd+F** to find a phase, quest or boss. Use the arrow keys and Enter to jump to a result. A disconnected quest opens in Studio.
+- Start focus from Today, a quest, or the map. Link a quest if you like. Use the countdown in the header to pause, resume or discard a session. Completed sessions count toward the focus heatmap in **Profile → Activity** and award no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
+- Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
 ## Turn a PDF into a Questline
 
@@ -37,11 +46,15 @@ The file limit is 25 MB and 60 pages. There are safeguards for long-running jobs
 
 The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. The game and social features use local browser state. External resource links open only when selected.
 
-V5.5 stores personal progress in `questline.v5.5` and demo progress in `questline.v5.5.demo`. Returning players with a readable save skip setup. The app looks for V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
+V5.6 stores personal progress in `questline.v5.6` and demo progress in `questline.v5.6.demo`. Returning players with a readable save skip setup. The app looks for V5.5, V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
 
 Proof images are stored in IndexedDB when available. **Profile → Settings → Chat & data → Export local data** downloads a snapshot including the images. A full snapshot is separate from an importable roadmap blueprint. Use **Restore PDF blueprint** in the blueprint dialog for JSON exported from a PDF roadmap.
 
 Navigation uses hashes such as `#/studio` and `#/profile/friends`. Back closes an open dialog first. The selected mode stays active when you reload the current tab. Resetting the personal profile returns to setup without importing an older save again.
+
+To transfer a profile to another device or a different file location, export the full JSON from the previous version first. Open **Restore backup** on the welcome screen or in **Profile → Settings → Chat & data**. Confirm the profile preview to replace only the current mode. Images are included in full backups. Files marked as local references cannot restore missing images. Backups include private progress and chats, so keep them in a safe place. Use **Reset local account** in the same settings section to start again.
+
+The save indicator in the header shows whether local edits are saved. Tabs sharing the same browser storage follow the active session. If there is a conflict, export the unsaved edits before reloading. Avoid editing the same profile simultaneously in different tabs.
 
 Keep using the same browser and file location. Separate file locations and different web origins may not share storage. Export a JSON blueprint from Questline settings to move a roadmap. Blueprints do not include player progress. Clearing site data removes local saves.
 
@@ -57,6 +70,6 @@ npm run build
 npm run standalone
 ```
 
-The dev server prints its local address. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
+The dev server prints its local address. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML and exercise the compiled app in a simulated DOM. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
 The test suite exercises the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.

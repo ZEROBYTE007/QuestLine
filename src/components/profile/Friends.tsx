@@ -1,3 +1,4 @@
+import {Choice} from '../../productivity/Choice'
 import { useState } from 'react'
 import { MessageCircle, Search, UserPlus, Users } from 'lucide-react'
 import { rivals } from '../../data/mockData'
@@ -100,7 +101,7 @@ export function Inbox() {
     </div>)}
     {g.demo && <details><summary>Local demo controls</summary>
       <div className="demo-inbox">
-        <select aria-label="Simulate sender" value={sender} onChange={e => select(e.target.value)}>{players.map(n => <option key={n}>{n}</option>)}</select>
+        <Choice aria-label="Simulate sender" value={sender} onChange={e => select(e.target.value)}>{players.map(n => <option key={n}>{n}</option>)}</Choice>
         <button className="outline-btn" onClick={() => simulateIncoming(sender,'friend')}>Simulate friend request</button>
         <button className="outline-btn" onClick={() => simulateIncoming(sender,'message')}>Simulate message</button>
         {g.friends.includes(sender) && <button className="outline-btn" onClick={() => simulateChat(sender)}>Preview typing in chat</button>}

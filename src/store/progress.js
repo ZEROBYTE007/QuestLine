@@ -39,12 +39,14 @@ export function upgrade(g){
  }
  return g
 }
-export function toggleTask(get,set,id,proof,step){
+export function toggleTask(get,set,id,proof,step,mapId){
  get().roll()
- const {game:g,notify}=get(),m=g.maps[g.active],n=taskById(m,id)
+ const {game:g,notify}=get(),index=mapId?g.maps.findIndex(v=>v.id===mapId):g.active,m=g.maps[index]
+ if(!m||m.archivedAt||m.vacant)return
+ const n=taskById(m,id)
  if(!n||n.kind==='Phase')return
  const undo=n.done
- if(!undo&&(n.kind==='Boss'||n.challenge)&&!proof){set({dialog:'proof',selected:id});return}
+ if(!undo&&(n.kind==='Boss'||n.challenge)&&!proof){set({dialog:'proof',selected:id,pendingTask:{mapId:m.id,id}});return}
  const phase=phaseOf(m,id),part=!m.nodes.some(v=>v.id===id)
  const old=g.activity?.find(v=>v.kind==='completed'&&v.name==='You'&&v.roadmap===m.title&&v.title===n.title)
  const a=part?phase.parts?.[id]:n.award
@@ -76,19 +78,19 @@ export function toggleTask(get,set,id,proof,step){
  const log=g.activityDays??savedActivity(g)
  const date=a?.day??g.lastDay
  const activityDays=undo&&!a&&!today?log:changeDay(log,date,delta,undo?(a?-1:0):1)
- const updated=awardProfile({...g,activityDays,maps:g.maps.map((v,i)=>i===g.active?next:v),proofs,dayStart:baseline,
+ const updated=awardProfile({...g,activityDays,maps:g.maps.map((v,i)=>i===index?next:v),proofs,dayStart:baseline,
   daily,xp:g.xp+delta,idleDays:restore?baseline.idleDays:undo?g.idleDays:0,
-  streak:restore?baseline.streak:undo?g.streak:g.streak+Number(!g.daily),
+  streak:restore?baseline.streak:undo?g.streak:g.streak+Number(!g.daily&&!log[date]?.tasks),
   stats:{...g.stats,[m.category]:Math.max(0,g.stats[m.category]+delta)},
   activity:undo?g.activity?.filter(e=>e!==old):g.activity},!undo)
  const earned=updated.profile.coins>g.profile.coins
  const unlocked=updated.profile.badges.slice(g.profile.badges.length)
  set({game:updated,
-  jump:get().page!=='Map'||from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:''})
+  pendingTask:undefined,jump:index!==g.active||get().page!=='Map'||from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:''})
  const score = amount ? (undo ? '-' : '+') + amount + ' XP' : undo ? 'Reopened' : 'Saved'
  const cap = !undo && daily === 500
    ? (amount ? ' · Daily XP cap reached' : ' · Daily XP cap reached (no additional XP today)')
    : ''
  notify(score+' · '+n.title+(earned?' · +'+dailyPrize+' gold coins':'')+
-   (updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+cap)
+   (updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+cap, undo?undefined:{mapId:m.id,id})
 }

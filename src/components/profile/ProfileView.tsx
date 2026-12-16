@@ -29,7 +29,7 @@ function Overview() {
   const { game: g, set, updateProfile } = useGame()
   const p = g.profile
   return <div className="profile-grid overview-grid">
-    <ActivityGrid days={g.activityDays ?? {}} today={g.lastDay} />
+    <ActivityGrid log={g.focusLog} days={g.activityDays ?? {}} today={g.lastDay} />
     <section className="profile-panel season-panel">
       <h2>Season progress</h2>
       <div className="profile-stats">

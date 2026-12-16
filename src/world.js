@@ -33,7 +33,7 @@ export function sync(old,g){
  const same=prev?.code===t.code
  const groups=s.threads.filter(x=>x.group),dms=s.threads.filter(x=>!x.group)
  const stash={...g.chatLog}
- if(prev&&!same&&prev.mode!=='Solo'){if(changed)stash[prev.code]=groups;else delete stash[prev.code]}
+ if(prev&&!same&&prev.mode!=='Solo'){if(changed&&Object.values(g.teams).some(s=>s.code===prev.code))stash[prev.code]=groups;else delete stash[prev.code]}
  const saved=same||(!old&&group)?groups:stash[t.code]??[]
  // Keep one authoritative copy of the active group, including edits and deletions.
  delete stash[t.code]

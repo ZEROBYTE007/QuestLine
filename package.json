@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node check.cjs && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
-    "standalone": "tsc --noEmit && node build-local.mjs"
+    "standalone": "tsc --noEmit && node build-local.mjs && node standalone-test.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -32,6 +32,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.1.0",
     "esbuild": "0.28.2",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",

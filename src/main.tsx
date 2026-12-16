@@ -41,11 +41,16 @@ import './components/onboarding/onboarding.css'
 import { Welcome } from './components/onboarding/Welcome'
 import { Guide } from './components/onboarding/Guide'
 import { ErrorBoundary, SaveNotice } from './components/Recovery'
+import {FindShortcut,FindRoadmap,Manage,EmptyMap} from './productivity/Maps'
+import {Today,Reopen,UndoTask} from './productivity/Today'
+import {FocusMonitor,Focus} from './productivity/Focus'
+import {live} from './productivity/tasks'
+import './productivity/style.css'
 import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
   const { game: g, save } = useGame.getState()
-  const index = g.maps.findIndex((m) => m.title === race)
+  const index = g.maps.findIndex((m) => live(m)&&m.title === race)
   if (!useGame.getState().setup) save(
     index < 0
       ? { active: g.maps.length, maps: [...g.maps, build(race)] }
@@ -105,22 +110,10 @@ function Demo() {
 function Modal() {
   const { dialog: d, set, reset } = useGame(),
     ref = useRef<HTMLDialogElement>(null)
-  const close = () => set({ dialog: '' })
-  const [seconds, S] = useState(1500),
-    [running, R] = useState(false)
+  const close = () => set({ dialog: '', pendingTask:undefined,focusTarget:undefined })
   useEffect(() => {
     ref.current?.showModal()
   }, [])
-  useEffect(() => {
-    if (!running) return
-    const end = Date.now() + seconds * 1000
-    const t = setInterval(() => {
-      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
-      S(left)
-      if (!left) R(false)
-    }, 300)
-    return () => clearInterval(t)
-  }, [running])
   return (
     <dialog
       aria-label={d}
@@ -166,30 +159,7 @@ function Modal() {
               {page}
             </button>
           ))
-        ) : (
-          <>
-            <CatAvatar mine size={88} />
-            <small>Focus session</small>
-            <h1>
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-            </h1>
-            <button
-              className="black"
-              disabled={!seconds}
-              onClick={() => R(!running)}
-            >
-              {running ? 'Pause' : seconds ? 'Start' : 'Complete'}
-            </button>
-            <button
-              onClick={() => {
-                R(false)
-                S(1500)
-              }}
-            >
-              Reset
-            </button>
-          </>
-        )}
+        ) : d==='manage'?<Manage/>:d==='find'?<FindRoadmap/>:d==='reopen'?<Reopen/>:<Focus/>}
       </article>
     </dialog>
   )
@@ -220,7 +190,7 @@ function App() {
     <MotionConfig reducedMotion={prefs.animations ? 'user' : 'always'}>
       <TopHud />
       <ErrorBoundary area={page} key={page}>
-      {map ? (
+      {map&&!live(active(game))?<main><EmptyMap/></main>:map ? (
         <main className={page==='Map'?'journey':''}>
           {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id}/>:<Studio/>}
           <button
@@ -251,7 +221,7 @@ function App() {
           )}
           {game.demo && <Demo />}
         </main>
-      ) : page === 'Arena' ? (
+      ) : page === 'Quests'?<Today/>:page === 'Arena' ? (
         <Arena />
       ) : page === 'Profile' ? (
         <ProfileView />
@@ -275,11 +245,11 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
           >
-            {toast}
+            <span>{toast}</span><UndoTask/>
           </motion.div>
         )}
       </AnimatePresence>
     </MotionConfig>
   )
 }
-createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /><SaveNotice /></ErrorBoundary>)
+createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /><SaveNotice /><FindShortcut/><FocusMonitor/></ErrorBoundary>)

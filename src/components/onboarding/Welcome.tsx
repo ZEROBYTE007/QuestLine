@@ -47,6 +47,7 @@ function Identity() {
   </form>
 }
 
+import { Restore } from '../../productivity/Backup'
 export function Welcome() {
   const { setup, set, switchMode, game: {profile} } = useGame()
   const panel = useRef<HTMLDivElement>(null)
@@ -72,7 +73,7 @@ export function Welcome() {
           <h1>Your journey<br/>starts here<span>.</span></h1>
           <p>Turn a goal into a roadmap, complete daily quests and earn rewards for your cat.</p>
           <button className="black" onClick={() => set({setup:'identity'})}>Start my own Questline <ArrowRight/></button>
-          <button className="outline-btn" onClick={() => switchMode(true)}><Compass/> Explore the demo</button>
+          <button className="outline-btn" onClick={() => switchMode(true)}><Compass/> Explore the demo</button><Restore/>
         </div>}
         {setup === 'identity' && <Identity />}
         {setup === 'style' && <div className="first-form">
