@@ -1,14 +1,6 @@
 import { createId as id } from '../lib/id.ts'
-const bullet = /^(?:[\u2022\u2023\u25cf\u25cb\u25aa\u25e6\uf0b7\u2013\u2014*+-]|\[[ xX]?\]|[a-z]\))\s*/u
-const heading =
-  /^(?:week|day|lesson|chapter|part|section|unit|module|phase|semester|milestone|block|month|session|term|stage)\s+(?:\d+|[ivxlcdm]+|[a-z])\b/i
-export const safeUrl = (s) => {
-  try {
-    const u = new URL(s)
-    if (['https:', 'http:'].includes(u.protocol)) return u.href
-  } catch {}
-  return ''
-}
+import { arrowDiagram, outline, designated, safeUrl, attach } from './structure.js'
+export { safeUrl }
 const src = (p, t) => ({
   page: p.page,
   x: t.x / p.W,
@@ -17,14 +9,16 @@ const src = (p, t) => ({
   h: t.h / p.H,
   text: t.text,
   url: safeUrl(t.url),
+  urls: t.urls,
 })
 export const task = (title, source, url, level) => ({
   id: id(),
   title,
   source,
   level,
+  challenge: designated.test(title),
   optional: level === 'Optional' || /^\s*(?:\[optional\]|optional[:\s])/i.test(title),
-  resource: safeUrl(url || title.match(/https?:\/\/[^\s]+/i)?.[0]),
+  resource: safeUrl(url || source?.url || title.match(/https?:\/\/[^\s]+/i)?.[0]),
   steps: [],
   prompt: '',
   xp: 40,
@@ -32,7 +26,6 @@ export const task = (title, source, url, level) => ({
 export const phase = (title, source) => ({ ...task(title, source), quests: [] })
 export const chain = (phases) => phases.slice(1).map((p, i) => [phases[i].id, p.id])
 export const count = (d) => d.phases.reduce((n, p) => n + 1 + Math.max(1, p.quests.length), 0)
-const median = (a) => [...a].sort((a, b) => a - b)[Math.floor(a.length / 2)] || 1
 function category(title) {
   if (
     /running|walk|fitness|workout|sport|marathon|strength|dance|exercise|training plan|swim|yoga|cycling|nutrition|wellness/i.test(
@@ -77,6 +70,7 @@ function timetable(p, d) {
       return 'phase'
     if (/^(topic|assignment|task|quest|activity|exercise|project|session|objective|workout)s?$/.test(k))
       return 'task'
+    if (/^(subtopic|checklist|step)s?$/.test(k)) return 'step'
     if (/^(due|deadline|due date|date)$/.test(k)) return 'date'
     if (/^(url|link|resource|reading)s?$/.test(k)) return 'resource'
     return 'note'
@@ -108,6 +102,7 @@ function timetable(p, d) {
     }
     if (fields.phase && cur?.title !== text('phase')) {
       cur = phase(text('phase'), src(p, fields.phase[0]))
+      cur.table=true
       cur.review = 'Check table columns'
       groups.push(cur)
     }
@@ -120,115 +115,18 @@ function timetable(p, d) {
       .filter((t) => !fields.task.includes(t) && !fields.phase?.includes(t))
       .map((t) => t.text)
       .join('\n')
-    if (validDate(text('date'))) q.deadline = text('date')
+    if (/^(project|assignment)s?$/i.test(header.find(t=>key(t)==='task').text)) q.challenge=true
+    if (fields.step) q.steps=text('step').split(/\s*[;•]\s*/).filter(Boolean)
+    for(const t of cells){
+      if(fields.phase?.includes(t))continue
+      attach(q,{...t,source:fields.task[0]===t?q.source:src(p,t)},cur,!!fields.date?.includes(t))
+    }
     cur.quests.push(q)
   }
   if (!groups.length) return
   if (i === 1 && !d.phases.length) d.title = rows[0].map((t) => t.text).join(' ')
   d.notes.push(...notes)
   return groups
-}
-function validDate(s) {
-  return (
-    /^\d{4}-\d\d-\d\d$/.test(s) &&
-    Number.isFinite(Date.parse(s)) &&
-    new Date(s).toISOString().slice(0, 10) === s
-  )
-}
-
-function asOutline(pages, d, mode) {
-  const lines = pages.flatMap((p) => p.lines.map((t) => ({ ...t, source: src(p, t) })))
-  const size = median(lines.map((t) => t.h))
-  const first = lines[0]
-  if (!first) return
-  if (
-    mode !== 'list' &&
-    first.h > size * 1.25 &&
-    !heading.test(first.text) &&
-    !bullet.test(first.text) &&
-    lines.length > 1
-  ) {
-    d.title = first.text
-    d.notes.push(first.source)
-    lines.shift()
-  }
-  let cur,
-    last,
-    indent = 0,
-    prev
-  const numbered = lines.filter((t) => /^\d+[.)]\s+/.test(t.text)).length
-  const subheadings = lines.some((l) => bullet.test(l.text) || /^\d+\.\d+/.test(l.text))
-  const marked = lines.some(
-    (t) => heading.test(t.text) || /^#{1,3}\s/.test(t.text) || /^[A-Z][A-Z\s&/]{4,55}:?$/.test(t.text),
-  )
-  const dates = /\b(?:due|deadline)\s*:?\s*(\d{4}-\d\d-\d\d)\b/i
-  for (const t of lines) {
-    const txt = t.text,
-      list = bullet.test(txt),
-      h = heading.test(txt)
-    if (/^(?:page\s+)?\d+\s*(?:of|\/)\s*\d+$/i.test(txt) || (/^\d+$/.test(txt) && t.source.y > 0.9)) {
-      d.notes.push(t.source)
-      continue
-    }
-    const numberedHead = numbered >= 2 && !marked && /^\d+[.)]\s+/.test(txt) && subheadings
-    const large = t.h > size * 1.135 && !list && txt.length < 125
-    const top =
-      mode !== 'list' &&
-      (h ||
-        large ||
-        numberedHead ||
-        /^#{1,3}\s/.test(txt) ||
-        (!list && /^[A-Z][A-Z\s&/]{4,55}:?$/.test(txt)) ||
-        (!list && txt.endsWith(':') && txt.length < 65 && !/^(?:due|https?)/i.test(txt)))
-    if (top) {
-      cur = phase(txt.replace(/^#+\s+/, ''), t.source)
-      cur.resource = safeUrl(t.url)
-      d.phases.push(cur)
-      last = null
-      prev = t
-      continue
-    }
-    if (!cur) {
-      cur = phase(d.title, t.source)
-      cur.review = 'No section heading found. Check the grouping.'
-      d.phases.push(cur)
-    }
-    const space = prev && t.source.page === prev.source.page ? t.y - prev.y : Infinity
-    const value = txt.replace(bullet, '').trim() || txt
-    if (mode !== 'list' && last && list && t.x > indent + t.h * 0.85) {
-      last.steps.push(value)
-      if (!last.resource) last.resource = safeUrl(t.url)
-    } else if (
-      mode !== 'list' &&
-      last &&
-      !list &&
-      (/^https?:\/\//i.test(txt) || (dates.test(txt) && /^(due|deadline)/i.test(txt)))
-    ) {
-      last.resource ||= safeUrl(t.url || txt)
-      last.prompt += (last.prompt ? '\n' : '') + txt
-    } else if (
-      last &&
-      !list &&
-      space < t.h * 1.48 &&
-      space > 0 &&
-      mode !== 'list' &&
-      (prev.x + prev.w > (prev.w / prev.source.w) * 0.74 ||
-        (/^[a-z]/.test(txt) && !/[.!?]$/.test(prev.text))) &&
-      !/^\d+[.)]/.test(txt)
-    ) {
-      if (last.steps.length) last.steps[last.steps.length - 1] += ' ' + txt
-      else last.title += ' ' + txt
-      last.resource ||= safeUrl(t.url)
-    } else {
-      last = task(value, t.source, t.url)
-      indent = t.x
-      cur.quests.push(last)
-      if (!list && txt.length > 160) cur.review = 'Check paragraph breaks'
-    }
-    const due = txt.match(dates)?.[1]
-    if (last && validDate(due)) last.deadline = due
-    prev = t
-  }
 }
 export function draftFrom(pages, filename, meta = '', mode = 'auto') {
   const d = {
@@ -247,47 +145,61 @@ export function draftFrom(pages, filename, meta = '', mode = 'auto') {
   function flush() {
     if (!plain.length) return
     const sub = { title: d.title, notes: d.notes, phases: [] }
-    asOutline(plain, sub, mode)
+    outline(plain, sub, mode, {src, task, phase})
     if (!d.phases.length) d.title = sub.title
     append(sub.phases, chain(sub.phases))
     plain.length = 0
   }
   function append(group, links) {
     if (!group.length) return
-    if (d.phases.length) d.links.push([d.phases.at(-1).id, group[0].id])
+    if (d.phases.length) {
+      group[0].review ||= 'Check the connection between pages'
+      d.links.push([d.phases.at(-1).id, group[0].id])
+    }
     d.phases.push(...group)
     d.links.push(...links)
   }
   for (const p of pages) {
+    d.notes.push(...(p.unlinked??[]).map(t=>src(p,t)))
     if (!p.lines.length) {
       d.empty.push(p.page)
       continue
     }
-    if (mode === 'auto' && !p.diagram) {
+    const diagram=mode==='auto' && (p.diagram || arrowDiagram(p))
+    if (mode === 'auto' && !diagram) {
       const table = timetable(p, d)
       if (table) {
         flush()
-        append(table, chain(table))
+        // Adjacent pages often repeat the column header and the final row group.
+        const prior=d.phases.at(-1)
+        if(prior?.table && prior.title===table[0].title)prior.quests.push(...table.shift().quests)
+        if(table.length)append(table,chain(table))
         continue
       }
     }
-    if (mode !== 'auto' || !p.diagram) {
+    if (!diagram) {
       plain.push(p)
       continue
     }
     flush()
-    const group = p.diagram.groups.map((t) => {
+    const title=diagram.remaining.find(t=>t.y<Math.min(...diagram.groups.map(g=>g.y))&&t.text.length<160)
+    if(title&&!d.phases.length&&(!meta||title.h>diagram.groups[0].h*.35))d.title=title.text
+    const group = diagram.groups.map((t) => {
       const a = phase(t.text, src(p, t))
       a.review = t.review
-      a.resource = safeUrl(t.url)
+      attach(a,t,a)
       a.level = t.level
-      a.quests = t.children.map((v) => task(v.text, src(p, v), v.url, v.level))
+      a.quests = t.children.map(v=>{
+        const q=task(v.text,src(p,v),v.url,v.level)
+        attach(q,v,a)
+        return q
+      })
       return a
     })
-    d.notes.push(...p.diagram.remaining.map((t) => src(p, t)))
+    d.notes.push(...diagram.remaining.map((t) => src(p, t)))
     append(
       group,
-      p.diagram.links.map(([a, b]) => [group[a].id, group[b].id]),
+      diagram.links.map(([a, b]) => [group[a].id, group[b].id]),
     )
   }
   flush()
@@ -303,6 +215,11 @@ export function draftFrom(pages, filename, meta = '', mode = 'auto') {
 export function roadmap(d) {
   if (!d.title.trim() || !d.phases.length)
     throw Error('Give the roadmap a title and at least one phase.')
+  // A saved PDF map must also fit a restorable JSON blueprint.
+  if(d.title.length>2000 || d.phases.some(p=>[p,...p.quests].some(v=>
+    v.title.length>2000 || v.prompt?.length>8000 || v.notes?.length>8000 ||
+    v.steps.length>5500 || v.steps.some(t=>t.length>2000))))
+    throw Error('Shorten the long title, description, notes or checklist in preview before importing.')
   if (d.links.length + count(d) - d.phases.length > 900)
     throw Error('Use up to 900 connections. Remove some links first.')
   if (count(d) > 300) throw Error('Use up to 300 nodes at a time. Select fewer pages or remove phases.')
@@ -326,7 +243,7 @@ export function roadmap(d) {
       challenge: kind === 'Quest' && !!v.challenge,
       source,
       position: { x, y },
-      mobile: { x: kind === 'Phase' ? 125 : 335, y: 120 + nodes.length * 126 },
+      mobile: { x: kind === 'Phase' ? 150 : 186, y: 164 + nodes.length * 148 },
       due,
       unscheduled: !Number.isFinite(date),
       xp: kind === 'Phase' ? 0 : v.xp,
@@ -334,18 +251,22 @@ export function roadmap(d) {
       checked: steps.map(() => false),
       done: false,
       prompt,
+      notes:v.notes||'',
       resource: safeUrl(v.resource),
+      resources:(v.resources||[]).map(safeUrl).filter(Boolean),
     })
   }
   d.phases.forEach((p, i) => {
-    const x = 125 + i * 258
+    const x = 150 + i * 260
     add(p, 'Phase', x, 160)
     const children = p.quests.length ? p.quests : [{ ...p, id: id() }]
     children.forEach((q, j) => {
-      add(q, 'Quest', x, 310 + j * 104)
+      add(q, 'Quest', x+36, 308 + j * 136)
       connect(p.id, q.id)
     })
   })
+  const ids = new Set(d.phases.map(p=>p.id))
+  if(d.links.some(([a,b])=>!ids.has(a)||!ids.has(b)||a===b))throw Error('Check phase connections before importing.')
   for (const [a, b] of d.links) connect(a, b)
   return {
     id: id(),

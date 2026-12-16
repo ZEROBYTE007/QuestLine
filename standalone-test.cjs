@@ -2,8 +2,11 @@
 const { JSDOM, VirtualConsole } = require('jsdom'),
   { readFileSync } = require('node:fs'),
   assert = require('node:assert/strict')
-const html = readFileSync('dist/Questline-V5.7.html', 'utf-8')
+const html = readFileSync('dist/Questline-V5.8.html', 'utf-8')
 assert.ok(html.match(/\.ql-menu/) && html.includes('map-search'))
+assert(!/<(?:script|link)\b[^>]*(?:src|href)=["'](?!data:)/i.test(html.split('<script>')[0]))
+assert(!/<script\s+[^>]*src=/i.test(html.slice(0,html.indexOf('<script>')+8)))
+assert(html.includes('Watercolor-syllabus.pdf')&&html.includes('PDFWorker'))
 const problems = []
 const out = new VirtualConsole()
 out.on('jsdomError', (ex) => {
@@ -69,7 +72,7 @@ async function click(s) {
 }
 async function run() {
   await wait(330)
-  assert.equal(d.title, 'Questline V5.7')
+  assert.equal(d.title, 'Questline V5.8')
   assert.match(query('.first-intro').textContent, /Restore backup/)
   await click('.first-intro > .outline-btn')
   assert.equal(d.documentElement.dataset.theme, 'Dark')
@@ -90,6 +93,32 @@ async function run() {
   assert.match(query('.season-ladder').textContent, /36,000/)
   await click('dialog .close')
   await click('header nav button[title="Edit your roadmap"]')
+  // Exercise the packaged editor, including cancellation and reversible edits.
+  const tool=name=>'.studio-bar [aria-label="'+name+'"]'
+  await click(tool('Add Phase'))
+  assert.equal(query('.properties input').value,'New Phase')
+  await click(tool('Add Quest'))
+  assert.equal(query('.properties input').value,'New Quest')
+  assert.match(query('[aria-label="Move to phase"]').textContent,/New Phase/)
+  await click('.q-link button')
+  assert.match(query('.q-confirm').textContent,/Disconnect nodes/)
+  await click('.q-confirm .black')
+  assert.match(query('.studio-warning').textContent,/Disconnected/)
+  await click(tool('Undo'))
+  assert.ok(query('.q-link'))
+  await click('.q-edit .outline-btn')
+  assert.match(query('.q-confirm').textContent,/Delete node/)
+  await click('.q-confirm .outline-btn')
+  assert.equal(query('.properties input').value,'New Quest')
+  await click(tool('Undo'))
+  await click(tool('Redo'))
+  assert.match(query('.studio-outline').textContent,/New Quest/)
+  await click(tool('Undo'))
+  await click(tool('Undo'))
+  assert(!query('.studio-outline').textContent.includes('New Phase'))
+  await click(tool('Import PDF'))
+  assert.match(query('.pdf-start').textContent,/Try sample PDF/)
+  await click('.pdf-start .box > button:last-child')
   await click('.switch-map')
   assert.equal(query('[role=listbox]').parentElement, d.body)
   assert.ok(query('.ql-menu [aria-selected=true] svg'))
@@ -110,7 +139,7 @@ async function run() {
   assert.equal(d.querySelectorAll('select').length, 0)
   assert.deepEqual(problems, [])
   console.log(
-    'Standalone DOM smoke passed: welcome, dark demo, day 90, season recap, ranks, Studio, themed switcher, manage, search, Today, nested focus list and running timer',
+    'Standalone DOM smoke passed: welcome, dark demo, day 90, season recap, ranks, Studio creation, disconnect, cancel, undo/redo, PDF entry, themed switcher, manage, search, Today, nested focus list and running timer',
   )
 }
 run()

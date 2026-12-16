@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { samplePdf } from './src/pdf/sample.js'
 import { basename } from 'node:path'
 import * as pdf from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { WorkerMessageHandler } from 'pdfjs-dist/legacy/build/pdf.worker.mjs'
@@ -9,7 +10,7 @@ import { extractPage } from './src/pdf/extract.js'
 import { draftFrom, roadmap, task, phase, safeUrl, count } from './src/pdf/model.js'
 
 // A small PDF fixture builder. Reverse the stream order so tests rely on the printed coordinates.
-function documentBytes(pages) {
+function documentBytes(pages, drawing='', annotation='') {
   const entries = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Count ' +
@@ -20,7 +21,7 @@ function documentBytes(pages) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]
   for (const lines of pages) {
-    const stream = lines
+    const stream = drawing + lines
       .map(
         ([line, size = 12, x = 48, row], i) =>
           'BT /F1 ' +
@@ -36,7 +37,7 @@ function documentBytes(pages) {
       .reverse()
       .join('')
     entries.push(
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ' +
+      '<< /Type /Page /Parent 2 0 R '+annotation+' /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ' +
         (entries.length + 2) +
         ' 0 R >>',
       '<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream',
@@ -215,6 +216,82 @@ assert.equal(table.title, 'Dance training')
 console.log(
   'PDF fixtures passed for arts, fitness, history, unstructured notes, lists, skipped pages, links, deadlines, checklists and import limits',
 )
+// V5.8: preserve the wording and hierarchy, including a continuation across pages.
+const syllabus=documentBytes([
+  [
+    ['Watercolor painting',25],
+    ['Module 1 - Paper and brushes',17],
+    ['1. Choose a brush',14],
+    ['1.1 Round brushes',12,78],
+    ['1.2 Flat brushes',12,78],
+    ['Description: Compare the marks on wet paper.'],
+    ['Notes: Keep a swatch for each brush.'],
+    ['Resources: https://example.org/brushes https://example.org/paper'],
+    ['- Wash the brush'],
+    ['- Paint a line',12,78],
+    ['Assignment: Make a swatch card',14],
+    ['Deadline: 12 May 2027'],
+    ['Page 1 of 2',10]
+  ],
+  [
+    ['Module 2 - Color',17],
+    ['- Mix blue and yellow'],
+    ['- Wash the brush'],
+    ['- Optional: Mix violet'],
+    ['Project: Paint a landscape',15],
+    ['Due date: 2027-06-01'],
+    ['Page 2 of 2',10],
+  ]
+])
+assert.deepEqual(new Uint8Array(await samplePdf().arrayBuffer()),syllabus)
+const lesson=(await read(syllabus,'painting.pdf')).draft
+assert.equal(lesson.phases.length,2)
+const [paper,color]=lesson.phases
+assert.equal(paper.quests.length,3)
+assert.deepEqual(paper.quests[0].steps,['1.1 Round brushes','1.2 Flat brushes'])
+assert.equal(paper.quests[0].prompt,'Description: Compare the marks on wet paper.\nResources: https://example.org/brushes https://example.org/paper')
+assert.equal(paper.quests[0].notes,'Notes: Keep a swatch for each brush.')
+assert.deepEqual(paper.quests[0].resources,['https://example.org/paper'])
+assert.equal(paper.quests[1].title,color.quests[1].title)
+assert.notEqual(paper.quests[1].id,color.quests[1].id)
+assert.equal(paper.quests[2].deadline,'2027-05-12')
+assert.equal(color.quests[3].deadline,'2027-06-01')
+assert.equal(roadmap(lesson).nodes.filter(q=>q.challenge).length,2)
+assert.equal(roadmap(lesson).nodes.find(n=>n.title==='1. Choose a brush').notes,paper.quests[0].notes)
+const ambiguous=(await read(documentBytes([[['Week 1'],['- Study'],['Due: 04/05/27']]]),'due.pdf')).draft
+assert.match(ambiguous.phases[0].review,/deadline/)
+assert.equal(ambiguous.phases[0].quests[0].deadline,undefined)
+assert.match(ambiguous.phases[0].quests[0].prompt,/04\/05/)
+const web=(await read(documentBytes([[['Week 1'],['- Reference']]],'',
+  '/Annots [<< /Subtype /Link /Rect [42 702 160 720] /A << /S /URI /URI (https://example.org/course) >> >>]'),'web.pdf')).draft
+assert.equal(web.phases[0].quests[0].resource,'https://example.org/course')
+const twoColumns=(await read(documentBytes([[
+  ['Module 1',16,42,0],['Module 2',16,338,0],['- One',12,42,1],['- Three',12,338,1],
+  ['- Two',12,42,2],['- Four',12,338,2],
+]]),'columns.pdf')).draft
+assert.deepEqual(twoColumns.phases.map(p=>p.quests.map(q=>q.title)),[['One','Two'],['Three','Four']])
+const header=[['Module',12,42,0],['Assignment',12,156,0],['Checklist',12,310,0],['Due',12,471,0]]
+const continuation=(await read(documentBytes(['One','Two'].map(name=>[
+  ...header,['A',12,42,1],[name,12,156,1],['Part A; Part B',12,310,1],['2027-05-02',12,471,1]
+])),'tasks.pdf')).draft
+assert.equal(continuation.phases.length,1)
+assert.equal(continuation.phases[0].quests[1].challenge,true)
+assert.deepEqual(continuation.phases[0].quests[1].steps,['Part A','Part B'])
+const arrow=(await read(documentBytes([[['Tree',24],['Root -> Left'],['Root -> Right'],['Leaf <- Right']]]),'tree.pdf')).draft
+assert.deepEqual(arrow.links.map(([a,b])=>[a,b].map(id=>arrow.phases.find(p=>p.id===id).title)),[['Root','Left'],['Root','Right'],['Right','Leaf']])
+// The fork is a single rendered path. Never add a synthetic Left -> Right edge.
+for(const fill of ['1 1 0','0.72 0.85 1']){
+  const image=fill+' rg 220 656 150 42 re f 50 496 150 42 re f 390 496 150 42 re f '+
+    '0.1 0.5 0.95 RG 2 w 295 655 m 295 600 l 125 600 l 125 540 l S 295 600 m 465 600 l 465 540 l S 0 0 0 rg\n'
+  const branches=(await read(documentBytes([[
+    ['Root',12,264,2],['Left',12,99,7],['Right',12,428,7]
+  ]],image),'branches.pdf')).draft
+  assert.deepEqual(branches.phases.map(p=>p.title),['Root','Left','Right'])
+  assert.deepEqual(branches.links.map(([a,b])=>[a,b].map(id=>branches.phases.findIndex(p=>p.id===id))),[[0,1],[0,2]])
+  assert.ok(branches.phases.some(p=>p.review))
+}
+console.log('V5.8 PDF structure passed: descriptions, resources, links, named dates, repeated topics, projects, columns, tables and branching diagrams')
+
 for (const filename of process.argv.slice(2)) {
   const { draft, pages } = await read(new Uint8Array(fs.readFileSync(filename)), basename(filename))
   const m = roadmap(draft)

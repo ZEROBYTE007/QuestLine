@@ -47,6 +47,7 @@ import {FocusMonitor,Focus} from './productivity/Focus'
 import {live} from './productivity/tasks'
 import './productivity/style.css'
 import './components/profile/season.css'
+import './components/roadmap/studio.css'
 import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
@@ -193,7 +194,7 @@ function App() {
     <MotionConfig reducedMotion={prefs.animations ? 'user' : 'always'}>
       <TopHud />
       <ErrorBoundary area={page} key={page}>
-      {map&&!live(active(game))?<main><EmptyMap/></main>:map ? (
+      {map&&!live(active(game))?<main><EmptyMap/></main>:page==='Studio' ? <Studio key={active(game).id}/> : map ? (
         <main className={page==='Map'?'journey':''}>
           {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id} onPhaseChange={setExpandedPhase}/>:<Studio/>}
           <button

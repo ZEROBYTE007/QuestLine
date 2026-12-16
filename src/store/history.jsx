@@ -1,3 +1,4 @@
+import {tasks} from '../components/map/tasks'
 import {canEdit} from '../world'
 import * as K from 'react'
 import * as x from 'react/jsx-runtime'
@@ -18,11 +19,33 @@ function studioRemember(g,next,title,group=""){
 function studioChange(patch,group){
  const s=mt.getState(),g=s.game,a=yi(g),b={...a,...patch}
  if(patch.edges===a.edges&&!patch.nodes)return
+ if(patch.edges||group?.endsWith(":optional")) refreshPhases(b)
  const game={...g,maps:g.maps.map((v,i)=>i===g.active?b:v)}
  if(s.page==="Studio"){
-   const title=patch.edges?"connect nodes":b.nodes.length>a.nodes.length?"add node":group?.startsWith("drag:")?"move node":"edit node"
+   const title=b.nodes.length>a.nodes.length?"add node":patch.edges&&patch.nodes?"move quest":patch.edges?"connect nodes":patch.nodes&&!group?"arrange nodes":group?.startsWith("drag:")?"move node":"edit node"
    studioRemember(g,game,title,group)
  }
+ s.set({game})
+}
+// Reorder play and outline entries independently of the hand-positioned canvas.
+export function reorderStudio(id,otherId){
+ const s=mt.getState(),g=s.game,m=yi(g)
+ if(!canEdit(g)||s.page!=='Studio'||id===otherId)return
+ const nodes=m.nodes.slice(),a=nodes.findIndex(n=>n.id===id),b=nodes.findIndex(n=>n.id===otherId)
+ if(a<0||b<0||(nodes[a].kind==='Quest')!==(nodes[b].kind==='Quest'))return
+ const milestones=list=>list.filter(n=>n.kind!=='Quest')
+ const before=milestones(nodes)
+ const moving=nodes[a]
+ nodes[a]=nodes[b]
+ nodes[b]=moving
+ const after=milestones(nodes),updated={...m,nodes}
+ refreshPhases(updated)
+ const members=g.squad.members.map(v=>{
+   const spot=after.indexOf(before[v.spot])
+   return spot<0?v:{...v,spot}
+ })
+ const game={...g,maps:g.maps.map(t=>t===m?updated:t),squad:{...g.squad,members}}
+ studioRemember(g,game,'change play order')
  s.set({game})
 }
 function studioPatch(id,data){
@@ -43,13 +66,13 @@ function studioStep(redo){
  const members=g.squad.members.map((v,i)=>{
   const pair=op.spots[i]
   if(pair&&v.spot===pair[redo?0:1])return {...v,spot:pair[redo?1:0]}
-  const newSpot=target.nodes.findIndex(n=>n.id===map.nodes[v.spot]?.id)
+  const newSpot=target.nodes.filter(n=>n.kind!=='Quest').findIndex(n=>n.id===map.nodes.filter(t=>t.kind!=='Quest')[v.spot]?.id)
   return {...v,spot:newSpot<0?0:newSpot}
  })
  op.group=""
  studioMemory.delete(map);studioMemory.set(target,redo?{past:[...past,op],future:future.slice(0,-1)}:{past:past.slice(0,-1),future:[...future,op]})
  if(!redo&&past.length>1)past.at(-2).group=""
- s.set({game:{...g,maps:g.maps.map((v,i)=>i===g.active?target:v),squad:{...g.squad,members}},selected:"",jump:undefined,toast:""})
+ s.set({game:{...g,maps:g.maps.map((v,i)=>i===g.active?target:v),squad:{...g.squad,members}},selected:target.nodes.some(n=>n.id===s.selected)?s.selected:"",searchHit:undefined,jump:undefined,toast:""})
 }
 function StudioHistory(){
  const {game}=mt(),{past,future}=studioStack(yi(game))
@@ -70,6 +93,14 @@ function StudioHistory(){
 }
 
 
+// A new required child reopens a finished phase without changing any credits.
+function refreshPhases(map){
+ map.nodes=map.nodes.map(p=>{
+  if(p.kind!=="Phase")return p
+  const list=tasks(map,p),done=list.some(t=>t.done)&&list.every(t=>t.done||t.optional)
+  return done===p.done?p:{...p,done}
+ })
+}
 function qRemove(g,id){
  const m=yi(g),idx=m.nodes.findIndex(v=>v.id===id)
  if(idx<0||(m.nodes.length<2||m.nodes[idx].kind==="Phase"&&m.nodes.filter(v=>v.kind==="Phase").length===1))return g
@@ -96,6 +127,7 @@ function qConfirm({request}){
  function apply(){
   if(del&&m.nodes.length<2)return close()
   const game=del?qRemove(s.game,node.id):{...s.game,maps:s.game.maps.map((v,i)=>i===s.game.active?{...v,edges:v.edges.filter(k=>k.id!==edge.id)}:v)}
+  if(game!==s.game)refreshPhases(yi(game))
   studioRemember(s.game,game,del?"delete node":"disconnect nodes");s.set({game,qRequest:null,selected:del?"":s.selected,jump:undefined})
   s.notify(del?"Node deleted":"Connection removed")
  }

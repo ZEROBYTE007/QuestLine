@@ -5,10 +5,10 @@ import { upgrade } from './progress'
 import { newProfile } from './profile'
 import { newProgression, readProgression } from './season'
 
-export const saveVersion = '5.7'
+export const saveVersion = '5.8'
 export const saveKey = 'questline.v' + saveVersion
 export const demoKey = saveKey + '.demo'
-const versions = [saveKey, 'questline.v5.6', 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
+const versions = [saveKey, 'questline.v5.7', 'questline.v5.6', 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
 
 export function freshGame(): Game {
   const game = start(upgrade(initial()))
@@ -68,6 +68,10 @@ export function migrate(value: unknown): Game {
     if (!map?.id || typeof map.title !== 'string' || !Array.isArray(map.nodes) || !Array.isArray(map.edges)) throw Error('Invalid roadmap')
     for (const node of map.nodes) {
       if (!node?.id || typeof node.title !== 'string' || !record(node.position)) throw Error('Invalid node')
+      if (node.notes!=null && typeof node.notes!=='string' ||
+          node.resources!=null && (!Array.isArray(node.resources)||node.resources.some(s=>typeof s!=='string')) ||
+          node.proofType!=null && !['any','link','image','text'].includes(node.proofType))
+        throw Error('Invalid node details')
       node.steps ??= []
       node.checked ??= node.steps.map(() => false)
       if (!Array.isArray(node.steps) || !Array.isArray(node.checked)) throw Error('Invalid checklist')
@@ -89,12 +93,17 @@ export function migrate(value: unknown): Game {
   if ([...game.proofs, ...(game.social?.posts ?? [])].some(post => !post || (post.image != null && typeof post.image !== 'string')))
     throw Error('Invalid proof')
   if (value.teams != null && !record(value.teams)) throw Error('Invalid teams')
-  const progression = readProgression(saved.version === saveVersion ? saved : { ...game, version: saved.version })
+  const progression = readProgression(saved.version === saveVersion || saved.version === '5.7' ? saved : { ...game, version: saved.version })
   if (!Number.isSafeInteger(profile.goalDays) || profile.goalDays < 0 ||
       !Number.isSafeInteger(profile.coins) || profile.coins < 0 ||
       !Array.isArray(profile.wallet) || profile.wallet.some((v) => !v || typeof v.label !== 'string'
         || !Number.isInteger(v.day) || !Number.isInteger(v.amount))) throw Error('Invalid gold balance')
-  return start(upgrade({ ...game, ...progression }))
+  const upgraded=upgrade({ ...game, ...progression })
+  // A current save already has its active team and inbox. Starting a new
+  // session can filter out a previous group conversation on Solo maps.
+  if ((saved.version==='5.7'||saved.version===saveVersion) && saved.social &&
+      saved.teams?.[game.maps[game.active].id] && saved.squad) return upgraded
+  return start(upgraded)
 }
 
 type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>
@@ -112,7 +121,7 @@ export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame
   let original: string | null = null
   let recovery: string | undefined
   let blocked = false
-  for (const key of demo ? [demoKey,'questline.v5.6.demo','questline.v5.5.demo'] : versions) {
+  for (const key of demo ? [demoKey,'questline.v5.7.demo','questline.v5.6.demo','questline.v5.5.demo'] : versions) {
     let raw: string | null
     try {
       raw = storage().getItem(key)

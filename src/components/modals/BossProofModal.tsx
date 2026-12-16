@@ -28,8 +28,10 @@ export function BossProofModal() {
         </button>
       </>
     )
-  const valid =
-    /^https?:\/\/\S+$/i.test(url) || text.split('\n').filter((l) => l.trim()).length >= 2 || image
+  const type=n.proofType??'any'
+  const show=(kind:string)=>type==='any'||type===kind
+  const valid=(show('link')&&/^https?:\/\/\S+$/i.test(url)) ||
+    (show('text')&&text.split('\n').filter(l=>l.trim()).length>=2) || (show('image')&&!!image)
   return (
     <form
       onSubmit={(e) => {
@@ -46,7 +48,7 @@ export function BossProofModal() {
       <h1>Upload Boss Proof</h1>
       <b>{n.title}</b>
       <p>{n.prompt}</p>
-      <label>
+      {show("image")&&<label>
         Image
         <input
           type="file"
@@ -57,7 +59,7 @@ export function BossProofModal() {
             I('')
           }}
         />
-      </label>
+      </label>}
       {preview && (
         <img
           key={preview}
@@ -74,8 +76,8 @@ export function BossProofModal() {
           }}
         />
       )}
-      <label>
-        Or project link
+      {show("link")&&<label>
+        Project link
         <input
           type="url"
           placeholder="https://"
@@ -83,13 +85,13 @@ export function BossProofModal() {
           value={url}
           onChange={(e) => U(e.target.value)}
         />
-      </label>
-      <label>
-        Or two lines of takeaways
+      </label>}
+      {show("text")&&<label>
+        Two lines of takeaways
         <textarea value={text} onChange={(e) => T(e.target.value)} />
-      </label>
+      </label>}
       <p role="status">
-        {valid ? 'Proof ready' : 'Add a link, an image, or at least two lines of takeaways.'}
+        {valid ? 'Proof ready' : type!=='any'?'Provide the required proof above.':'Add a link, an image, or at least two lines of takeaways.'}
       </p>
       <button className="black" disabled={!valid}>
         Post proof & claim XP

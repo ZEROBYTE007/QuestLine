@@ -33,6 +33,7 @@ import { categories } from '../data/mockData'
 import { team } from '../world'
 import { draftFrom, roadmap, phase, task, count, chain, safeUrl } from './model'
 import { readFile } from './read'
+import { samplePdf } from './sample'
 
 function Tool({ label, icon: Icon, onClick, ...props }) {
   return (
@@ -71,6 +72,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
     [parent, move] = useState(group.id),
     [links, L] = useState(draft.links.filter((e) => e[0] === group.id).map((e) => e[1]))
   const [pos, P] = useState(isPhase ? draft.phases.indexOf(group) : group.quests.indexOf(item))
+  const urls=[v.resource??'',...v.resources??[]]
   const edit = (patch) => set({ ...v, ...patch })
   const dest = draft.phases.find((p) => p.id === parent)
   const list = isPhase ? draft.phases : dest.quests
@@ -78,7 +80,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
     const d = structuredClone(draft)
     if (isPhase) {
       d.phases = d.phases.filter((p) => p.id !== v.id)
-      if (!remove) d.phases.splice(pos, 0, { ...v, review: '' })
+      if (!remove) d.phases.splice(pos, 0, { ...v })
       if (
         pos !== draft.phases.indexOf(group) &&
         !remove &&
@@ -111,7 +113,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
           .find((p) => p.id === parent)
           .quests.splice(pos, 0, { ...v, steps: v.steps.map((t) => t.trim()).filter(Boolean) })
     }
-    commit(d, remove && isPhase ? d.phases[0].id : parent)
+    commit(d, remove && isPhase ? d.phases[0].id : parent, remove ? undefined : v.source)
     close()
   }
   return (
@@ -223,17 +225,21 @@ function Editor({ draft, group, item, commit, close, creating }) {
         </>
       )}
       <label>
-        Notes
+        Description
         <textarea rows={2} value={v.prompt} onChange={(e) => edit({ prompt: e.target.value })} />
       </label>
       <label>
-        Resource
-        <input
-          value={v.resource || ''}
-          placeholder="https://"
-          onChange={(e) => edit({ resource: e.target.value })}
-        />
+        Notes
+        <textarea rows={2} value={v.notes||''} onChange={e=>edit({notes:e.target.value})}/>
       </label>
+      <label>
+        Learning resources · one URL per line
+        <textarea rows={2} value={urls.join('\n')} placeholder="https://" onChange={e=>{
+          const [resource,...resources]=e.target.value.split('\n')
+          edit({resource,resources})
+        }}/>
+      </label>
+      {urls.some(url=>url&&!safeUrl(url))&&<p role="alert">Use an HTTP or HTTPS link on each line.</p>}
       {v.source && (
         <p>
           Page {v.source.page} · {v.source.text}
@@ -247,7 +253,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
           <Trash2 /> {isPhase ? 'Remove phase and tasks' : 'Remove quest'}
         </button>
         <button
-          disabled={!v.title.trim() || (!!v.resource && !safeUrl(v.resource))}
+          disabled={!v.title.trim() || (urls.some(url=>url&&!safeUrl(url)))}
           className="black"
           onClick={() => finish()}
         >
@@ -257,7 +263,7 @@ function Editor({ draft, group, item, commit, close, creating }) {
     </Sheet>
   )
 }
-function Source({ doc, source, locate, visible }) {
+function Source({ doc, source, related, locate, visible }) {
   const [num, N] = useState(1),
     [zoom, Z] = useState(1),
     viewport = useRef(),
@@ -334,6 +340,7 @@ function Source({ doc, source, locate, visible }) {
               locate(num, (e.clientX - rect.x) / rect.width, (e.clientY - rect.y) / rect.height)
             }}
           />
+          {related.filter(t=>t!==source&&t.page===num).map((t,i)=><span key={i} className="pdf-related" style={box(t)}/>)}
           {num === source?.page && <span ref={marker} className="pdf-marker" style={box(source)} />}
         </div>
       </div>
@@ -352,7 +359,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
     o.observe(screen.current)
     return () => o.disconnect()
   }, [])
-  const cols = width < 495 ? 1 : 2,
+  const cols = width < 560 ? 1 : 2,
     step = Math.min(390, Math.max(245, width / cols)),
     card = Math.min(314, step - 36)
   const starts = [],
@@ -410,6 +417,10 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
   useLayoutEffect(() => {
     if ((jump || layout === 'spatial') && group && width > 0) center(points[group.id])
   }, [jump, layout, width])
+  useLayoutEffect(()=>{
+    const active=screen.current?.querySelector('.pdf-tasks .focused')
+    if(active)active.scrollIntoView?.({block:'nearest',inline:'nearest'})
+  },[jump,source])
   function zoom(z) {
     const el = screen.current
     const x = (el.scrollLeft + el.clientWidth / 2) / scale,
@@ -447,6 +458,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
               {draft.title} <Pencil />
             </button>
             <svg className="pdf-paths" width={w} height={h}>
+              <defs><marker id="pdf-arrow" orient="auto" markerWidth="8" markerHeight="8" refX="7" refY="4"><polygon points="0 0,8 4,0 8" fill="var(--ink)"/></marker></defs>
               {draft.links.map(([i, j]) => {
                 const a = points[i],
                   b = points[j]
@@ -475,7 +487,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
                   v
                 return (
                   <g key={i + j}>
-                    <path d={path} />
+                    <path d={path} markerEnd="url(#pdf-arrow)" />
                     <path
                       className="pdf-wire"
                       d={path}
@@ -561,7 +573,7 @@ function Graph({ draft, group, select, edit, commit, source, jump, add, layout, 
                   {expanded && (
                     <div className="pdf-tasks">
                       {p.quests.map((q) => (
-                        <div key={q.id} className={q.source && source === q.source ? 'focused' : ''}>
+                        <div key={q.id} className={source && (source === q.source || q.fragments?.includes(source)) ? 'focused' : ''}>
                           <button title={q.title} onClick={() => select(p, q)}>
                             <span />
                             {q.challenge ? 'Boss · ' : ''}
@@ -695,14 +707,18 @@ export function Workspace({ doc, exit, replace }) {
     [error, E] = useState('')
   const { set, addJourney, notify } = useGame()
   const group = draft.phases.find((p) => p.id === selected)
+  const matched=group&&[group,...group.quests].find(item=>focus&&(item.source===focus||item.fragments?.includes(focus)))
+  const related=[(matched||group)?.source,...(matched||group)?.fragments??[]].filter(Boolean)
   const issue = draft.phases.filter((p) => p.review)
   const [destination, R] = useState(selected)
   const dest = draft.phases.find((p) => p.id === destination) || draft.phases[0]
   const length = count(draft)
+  const [assign,assignTo]=useState('')
+  const target=dest?.quests.find(q=>q.id===assign)
   const dirty = past.length > 0 || draft !== initial.current
   const cancel = () => (dirty ? P('discard') : exit())
   const close = () => P('')
-  function commit(d, next) {
+  function commit(d, next, source) {
     B([...past.slice(-29), draft])
     F([])
     D(d)
@@ -710,7 +726,7 @@ export function Workspace({ doc, exit, replace }) {
     if (next) {
       S(next)
       R(next)
-      H(null)
+      H(source??null)
       J((x) => x + 1)
     }
   }
@@ -760,8 +776,7 @@ export function Workspace({ doc, exit, replace }) {
     let found,
       dist = Infinity
     for (const p of draft.phases)
-      for (const q of [p, ...p.quests]) {
-        const a = q.source
+      for (const q of [p, ...p.quests]) for(const a of [q.source,...q.fragments??[]]) {
         if (!a || a.page !== num) continue
         const d = Math.hypot(
           Math.max(0, Math.abs(a.x + a.w / 2 - x) - a.w / 2),
@@ -770,10 +785,10 @@ export function Workspace({ doc, exit, replace }) {
         )
         if (d < dist) {
           dist = d
-          found = [p, q]
+          found = [p, q, a]
         }
       }
-    if (found && dist < 0.035) select(...found, true)
+    if (found && dist < 0.035) {select(found[0],found[1],true);H(found[2])}
     else {
       const i = draft.notes.findIndex(
         (a) =>
@@ -821,7 +836,9 @@ export function Workspace({ doc, exit, replace }) {
       E(e.message)
     }
   }
-  const review = issue.length + draft.empty.length + Number(length > 300)
+  const review = issue.length + draft.empty.length + Number(length > 300) + Number(draft.notes.length>0)
+  const totalLabel = (n,name)=>n+' '+name+(n===1?'':'s')
+  const bosses = draft.phases.reduce((total,p)=>total+(p.quests.length?p.quests:[p]).filter(q=>q.challenge).length,0)
   return (
     <div className="pdf-view" data-tab={tab}>
       <div className="pdf-head">
@@ -854,7 +871,7 @@ export function Workspace({ doc, exit, replace }) {
         </button>
       </div>
       <div className="pdf-panes">
-        <Source visible={tab === 'pdf'} doc={doc} source={focus || group?.source} locate={locate} />
+        <Source related={related} visible={tab === 'pdf'} doc={doc} source={focus || group?.source} locate={locate} />
         {length > 550 ? (
           <section className="pdf-pane pdf-overflow">
             <h2>Choose a shorter section</h2>
@@ -876,11 +893,11 @@ export function Workspace({ doc, exit, replace }) {
         <div className="pdf-buttons">
           <Info />
           <span>
-            {draft.phases.length} phases · {length - draft.phases.length} quests
+            {totalLabel(draft.phases.length,'phase')} · {totalLabel(length-draft.phases.length,'quest')}
           </span>
           {draft.notes.length > 0 && (
             <button className="pdf-extra" onClick={() => P('notes')}>
-              {draft.notes.length} other lines
+              {totalLabel(draft.notes.length,'other line')}
             </button>
           )}
         </div>
@@ -889,7 +906,7 @@ export function Workspace({ doc, exit, replace }) {
           <button className="outline-btn" onClick={cancel}>
             Cancel
           </button>
-          <button className="black" onClick={() => (review ? P('review') : launch())}>
+          <button className="black" onClick={() => P('review')}>
             Open in Studio <ArrowRight />
           </button>
         </div>
@@ -907,9 +924,12 @@ export function Workspace({ doc, exit, replace }) {
       {panel === 'review' && (
         <Sheet title="Review import" close={close}>
           <p>
-            Check the order and grouping before starting. Selecting a phase highlights it in the PDF. Use
-            the pencil to change its connections or move tasks.
+            {draft.title} · {totalLabel(draft.phases.length,'phase')} · {totalLabel(length-draft.phases.length,'quest')} · {totalLabel(bosses,'boss challenge')} · {totalLabel(draft.links.length,'phase link')}
           </p>
+          <p>
+            Check the grouping, deadlines and arrows against the PDF. Only the preview will be saved as a new Solo roadmap. The original PDF stays on this device.
+          </p>
+          {draft.mode!=='list'&&<p>Review flags can miss mistakes. Select a phase or a quest to highlight its source.</p>}
           {draft.empty.length > 0 && (
             <p role="alert">Skipped pages without readable text · {draft.empty.join(', ')}</p>
           )}
@@ -942,12 +962,11 @@ export function Workspace({ doc, exit, replace }) {
           </div>
           {draft.notes.length > 0 && (
             <button className="outline-btn" onClick={() => P('notes')}>
-              Review {draft.notes.length} lines outside the map
+              Review {draft.notes.length} excluded {draft.notes.length===1?'line':'lines'}
             </button>
           )}
           <p>
-            Studio places the quests under each phase in the order shown. A single topic becomes one
-            quest. New maps start in Solo mode.
+            A phase without tasks gets one quest with the same title. You can continue editing in Studio.
           </p>
           {length > 300 ? (
             <p role="alert">Over 300 nodes. Reduce the page range in settings.</p>
@@ -966,15 +985,22 @@ export function Workspace({ doc, exit, replace }) {
       )}
       {panel === 'notes' && (
         <Sheet title="Other PDF text" close={close}>
-          <p>These lines stay outside the roadmap unless you add them. Select a line to locate it.</p>
+          <p>These lines are excluded from the map. Select one to locate it or use + to add it to a phase.</p>
           <label>
             Add to phase
-            <Choice value={dest?.id} onChange={(e) => R(e.target.value)}>
+            <Choice value={dest?.id} onChange={(e) => {R(e.target.value);assignTo('')}}>
               {draft.phases.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
                 </option>
               ))}
+            </Choice>
+          </label>
+          <label>
+            Add as
+            <Choice value={target?.id||''} onChange={e=>assignTo(e.target.value)}>
+              <option value="">New quest</option>
+              {dest?.quests.map(q=><option key={q.id} value={q.id}>Checklist · {q.title}</option>)}
             </Choice>
           </label>
           <div className="pdf-choices">
@@ -987,17 +1013,22 @@ export function Workspace({ doc, exit, replace }) {
                     close()
                   }}
                 >
-                  {a.text}
+                  <span><small>Page {a.page}</small>{a.text}</span>
                 </button>
                 <Tool
-                  label="Add as quest"
+                  label={target?'Add to checklist':'Add as quest'}
                   icon={Plus}
                   onClick={() => {
                     commit(
                       {
                         ...draft,
                         phases: draft.phases.map((p) =>
-                          p === dest ? { ...p, quests: [...p.quests, task(a.text, a, a.url)] } : p,
+                          p === dest ? { ...p, quests: target ? p.quests.map(q=>{
+                            if(q!==target)return q
+                            const copy={...q,steps:[...q.steps,a.text],fragments:[...q.fragments??[],a]}
+                            const links=[...new Set([q.resource,...q.resources??[],a.url,...a.urls??[]].filter(Boolean))]
+                            return {...copy,resource:links[0]??'',resources:links.slice(1)}
+                          }) : [...p.quests, task(a.text, a, a.url)] } : p,
                         ),
                         notes: draft.notes.filter((n) => n !== a),
                       },
@@ -1027,7 +1058,7 @@ export function Workspace({ doc, exit, replace }) {
   )
 }
 export function PdfImport() {
-  const { pdfFile, set } = useGame()
+  const { pdfFile, set, game } = useGame()
   const [doc, D] = useState(null),
     [status, S] = useState(''),
     [error, E] = useState('')
@@ -1101,7 +1132,7 @@ export function PdfImport() {
         <p>
           {status
             ? 'Reading your document on this device.'
-            : 'Drop a roadmap, syllabus or outline here. Review the result before adding it to Studio.'}
+            : 'Drop a roadmap, syllabus or outline here. Compare the original with editable phases and quests before saving.'}
         </p>
         <input
           type="file"
@@ -1119,8 +1150,10 @@ export function PdfImport() {
             Choose PDF
           </button>
         )}
+        {!status&&game.demo&&<button className="outline-btn" onClick={()=>read(samplePdf())}>Try sample PDF</button>}
         {error && <p role="alert">{error}</p>}
         <small>Text PDFs · 25 MB · 60 pages · Local only</small>
+        {!status&&<p className="pdf-limit">Uses selectable text and page layout. Scans need OCR first. Check ambiguous links and unassigned lines in the preview.</p>}
         <button onClick={exit}>Cancel</button>
       </div>
     </div>

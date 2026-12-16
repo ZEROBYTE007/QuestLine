@@ -719,3 +719,27 @@
   max-height: 90%;
   overflow: auto;
 }
+
+.pdf-start .pdf-limit {color:var(--muted);font-size:13px;line-height:1.55}
+.pdf-related{position:absolute;outline:1px solid #ae790c;outline-offset:2px;background:#ffdb5c47;pointer-events:none}
+.pdf-view .pdf-tasks .focused{background:var(--accent-tint);box-shadow:inset 3px 0 var(--accent-ink)}
+.pdf-view .pdf-flag{color:var(--accent-ink)}
+.pdf-view .pdf-sheet .pdf-option{flex-direction:row}
+.pdf-view .pdf-paper{background:var(--soft)}
+#root>.pdf-view:first-child{top:0}
+@media(max-width:780px){
+  .pdf-view .pdf-sheet{margin:auto auto 0;max-height:93dvh;width:100%;max-width:100%;border-radius:18px 18px 0 0}
+  .pdf-view .pdf-head button,.pdf-view .pdf-bar button,.pdf-mobile button{min-height:38px}
+  .pdf-view .pdf-head .pdf-tool{min-width:32px}
+  .pdf-view .pdf-foot{padding-bottom:max(9px,env(safe-area-inset-bottom))}
+  .pdf-view .pdf-sheet input,.pdf-view .pdf-sheet textarea{font-size:16px}
+  .pdf-graph>.pdf-bar>.pdf-buttons{min-width:0;max-width:100%}
+}
+
+@media(max-width:600px){
+  .pdf-view .pdf-head .pdf-filename{display:none}
+  .pdf-view .pdf-head h1{white-space:nowrap}
+  .pdf-view .pdf-zoom{bottom:8px}
+  .pdf-view .pdf-head .pdf-review{white-space:nowrap}
+  .pdf-view .pdf-head .pdf-buttons{gap:2px}
+}

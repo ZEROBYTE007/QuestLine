@@ -67,7 +67,7 @@ export function readProgression(saved: Game): Progression {
   if (!valid(saved.xp) || !valid(saved.daily) || saved.daily > dailyCap ||
       !Number.isInteger(saved.day) || saved.day < 1 || saved.day > seasonDays)
     throw Error('Invalid XP or season day')
-  if (saved.version !== '5.7') {
+  if (saved.version !== '5.7' && saved.version !== '5.8') {
     const start = saved.lastDay - saved.day + 1
     const tasks = Object.entries(saved.activityDays ?? {}).reduce((n, [date, v]) =>
       +date >= start && +date <= saved.lastDay ? n + v.tasks : n, 0)

@@ -1,6 +1,6 @@
-# Questline V5.7
+# Questline V5.8
 
-The single-file edition is in `dist/Questline-V5.7.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
+Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
 ## First visit
 
@@ -29,23 +29,34 @@ Choose **Explore the demo** to try a sample map and local social features. The D
 - Start focus from Today, a quest or the map. Use the header countdown to pause, resume, switch the linked quest or discard the session. Click the linked roadmap to open the quest. Under **Profile → Activity → Focus**, select a day to review completed sessions. The session is recorded against the final linked quest and earns no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
 - Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
+## Build a roadmap in Studio
+
+1. Choose **New Questline → Start from scratch**, name your goal and create the roadmap. In Studio, select the first phase and change its title. Double-click a card title on desktop to edit it in place.
+2. Use **Phase**, **Quest** or **Boss** in the toolbar. A new quest attaches to the selected phase, the selected quest’s phase or the current phase. Select a quest and change **Phase** to move it with its progress. A standalone boss is a milestone. A quest marked **Boss challenge** stays in its phase. Choose any proof, an image, a project link or two lines of takeaways.
+3. Edit descriptions, notes, base XP, deadlines, checklists, optional status and learning resources in the inspector. Enter one URL per line. Phases with built-in tasks let you rename those tasks without changing their completion records. Use **Play order** to change the sequence within the outline and playable Map. Existing positions and connections stay in place.
+4. Drag cards to move them. Drag from the right or bottom handle to a left or top handle, or use **Connect to** in the inspector. Drag a link endpoint to reconnect it. Select a line or **Disconnect** to review a removal. Deleting a phase keeps its quests. Reassign any disconnected quests to make them available in that phase on Map.
+5. Filter the outline by title, description, notes or checklist. Press Enter to jump to the first match. Use the side buttons to toggle each panel. On touch screens the panels slide up over the canvas. Pinch or use the zoom controls, pan on blank canvas, and use **Fit roadmap** or **Focus node** to recover your bearings.
+6. **Layout** arranges the whole map and replaces both desktop and mobile positions. Undo the layout to restore both. **Undo** and **Redo** also apply to node and link edits. Use Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z outside text fields. The editor keeps up to 50 changes in memory. Saving, playing and backup restoration use the normal profile system. Reloading clears undo history.
+7. The header reports local save status. **Export** downloads a JSON blueprint. Use **New Questline → Import blueprint** to reopen it. Choose **Restore PDF blueprint** for a PDF-derived export. Use the settings menu beside the roadmap name for templates, duplication and management. The people icon opens play mode.
+
 ## Turn a PDF into a Questline
 
-1. Choose **New Questline → Import PDF** or **Studio → ⋯ → Import PDF**. Drop a PDF or choose a file.
-2. Compare the original page and the roadmap preview. On a small screen, switch between Original PDF and Roadmap. Select a phase or quest to locate its source. Select a source label to find the matching card.
+1. Choose **New Questline → Import PDF** or **Studio → Import PDF**. Drop a PDF or choose a file. In demo mode, **Try sample PDF** runs a two-page watercolor syllabus through the same local reader.
+2. Compare the original page and the roadmap preview. On a small screen, switch between Original PDF and Roadmap. Select a phase or quest to locate its source. Select a source label to find the matching card. Secondary highlights show related lines, such as steps, notes and resources.
 3. Open **Roadmap settings** to adjust the title, category, pages or reading mode. Try **Headings and lists** for a syllabus or **One task per line** for a simple list. Changing how pages are read rebuilds the preview. Undo restores the preceding version.
 4. Use a pencil to edit a title, change its position in the sequence, move a quest to another phase or change phase connections. Select a line to disconnect it. Use + to add a phase. Expand a phase to add a quest. The preview layout and drag handles help inspect the source. Studio gives its editable nodes a separate layout with quests under their phases.
-5. Inspect **Review** and **Other lines**. Add any relevant unassigned text to a phase. Review flags mark estimates and may miss errors. Only the content in the preview becomes part of your saved roadmap.
-6. Choose **Open in Studio**. If a review appears, confirm with **Import as shown**. A new Solo roadmap opens with editable nodes. Set a different play mode from the existing lobby. Use **Map** to play, expand phases and complete or reopen quests.
+5. Inspect **Review** and **Other lines**. Add relevant unassigned text as a new quest or an existing quest’s checklist item. Review flags mark estimates and may miss errors. Only the content in the preview becomes part of your saved roadmap.
+6. Choose **Open in Studio**. Review the totals, excluded lines and warnings. Confirm with **Import as shown**. Cancel before confirmation to leave your existing maps unchanged. A new Solo roadmap opens with editable nodes. Set a different play mode from the existing lobby. Use **Map** to play, expand phases and complete or reopen quests.
 
 A topic with no children gets a quest of the same name. Quests start at 40 base XP, with no deadline unless one is detected. Set base XP, checklists, notes, links, optional status, dates and proof requirements in the editor. Select **Boss challenge** to require proof on a quest within its phase. The Studio toolbar can also add independent Boss milestones.
 
 ## What the reader supports
 
-PDF.js renders pages and extracts selectable text, positions, font sizes and web link annotations. The importer uses document structure, with no topic dictionary for phase or quest names.
+PDF.js renders pages and extracts selectable text, positions, font sizes and web link annotations on the device. Deterministic rules interpret structure. No AI or external service generates, rewrites or summarizes the document.
 
-- Diagrams with yellow main topics, light subtopics, frames and blue connectors, including the tested roadmap.sh layouts. Automatic reading estimates order and links.
-- Outlines with headings, numbered sections, nested bullets and simple tables with explicit headers such as Week, Activity and Deadline. Clearly labelled dates in YYYY-MM-DD format can become deadlines. Other date formats may need manual entry.
+- Diagrams with yellow main topics, light subtopics, frames and blue connectors, some tinted boxes, and simple text arrow lists. Connector placement, direction and group membership are estimates. Missing connections can leave disconnected phases. Check the arrows in preview before accepting them.
+- Multi-page outlines, chapter and module headings, numbered topics, indented lists, and some two-column syllabuses. The reader retains repeated quest names under separate phases. Nested steps become a flat checklist. Labeled descriptions, notes, multiple HTTP(S) links and explicit projects or assignments are carried into the editor. Verify boss and proof settings.
+- Header-based tables with phase, topic, assignment, checklist, resource and deadline columns. Clearly labeled ISO dates and English dates such as 12 May 2027 can become deadlines. Check ambiguous numeric dates manually. The source wording stays visible in the preview.
 - Creative, Fitness, Academics and Tech are the existing app categories. A category is suggested from the title and can be changed independently of the content.
 
 Different colors, overlapping connectors, decorative labels, multiple columns, nonstandard fonts and fragmented text can lead to incorrect grouping. Use the preview to correct the result. Image-only scans need OCR first. Unlock password-protected documents before importing. A document with mixed text and scanned pages reports skipped pages.
@@ -56,7 +67,7 @@ The file limit is 25 MB and 60 pages. There are safeguards for long-running jobs
 
 The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. The game and social features use local browser state. External resource links open only when selected.
 
-V5.7 stores personal progress in `questline.v5.7` and demo progress in `questline.v5.7.demo`. Returning players with a readable save skip setup. The app looks for V5.6, V5.5, V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. V5.6 personal XP becomes both lifetime and current season XP. The demo retains its starting level offset. Gold history and the seven-goal counter begin with V5.7. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
+V5.8 stores personal progress in `questline.v5.8` and demo progress in `questline.v5.8.demo`. On first use in each mode, it reads the corresponding V5.7 key, preserving XP, season history, gold, the profile, social data, activity, timers and roadmaps. The V5.7 keys and IndexedDB proof references remain available. If your browser isolates standalone file locations, export a full backup in V5.7 and restore it in V5.8. Returning players with a readable save skip setup. The app looks for V5.6, V5.5, V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. V5.6 personal XP becomes both lifetime and current season XP. The demo retains its starting level offset. Gold history and the seven-goal counter begin with V5.7. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
 
 Proof images are stored in IndexedDB when available. **Profile → Settings → Chat & data → Export local data** downloads a snapshot including the images. A full snapshot is separate from an importable roadmap blueprint. Use **Restore PDF blueprint** in the blueprint dialog for JSON exported from a PDF roadmap.
 
@@ -82,4 +93,4 @@ npm run standalone
 
 The dev server prints its local address. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML and exercise the compiled app in a simulated DOM. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
-The test suite exercises rank thresholds, season changes, XP reversals, gold bonuses, migration, the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.
+The test suite includes V5.7 save migration in both modes, a 300-node layout and blueprint round trip, graph editing, generated two-page syllabuses, branching graphics, URL annotations, review and cancellation. It also exercises rank thresholds, season changes, XP reversals, gold bonuses, migration, the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.

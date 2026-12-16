@@ -45,7 +45,7 @@ export async function readWithEngine(file, signal, status, getEngine, openWorker
       status('Reading page ' + i + ' of ' + doc.numPages)
       const page = await wait(doc.getPage(i))
       const record = await wait(extractPage(pdf, page, canvas, i))
-      total += record.lines.length
+      total += record.lines.length+(record.unlinked?.length??0)
       if (total > 5500)
         throw Error('Too many lines for one import. Save a smaller range of pages as a PDF.')
       const blob = await wait(new Promise((resolve) => canvas.toBlob(resolve, 'image/png')))

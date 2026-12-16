@@ -27,7 +27,7 @@ export async function verifyStability() {
     assert.equal(restored.game.profile.outfit.coat, 'Panda')
     assert.equal(restored.game.profile.outfit.effect, 'No effect')
     assert.equal(restored.game.profile.accent, 'Gold')
-    assert.equal(restored.game.version, '5.7')
+    assert.equal(restored.game.version, '5.8')
     assert([...saved].some(([key, value]) => key.startsWith('questline.backup.') && value === '{broken'))
   }
   const blocked = loadGame(() => ({

@@ -59,7 +59,7 @@ export function score(g,f){
  return Math.round(.7*progress+30*consistency/7)
 }
 export function blueprint(m){
- return {format:'Questline-5',imported:m.imported,pdfName:m.pdfName,title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,stepDue,position,resource,unscheduled,optional,challenge,level,source})=>({id,kind,title,steps,prompt,xp,due,stepDue,position,resource,unscheduled,optional,challenge,level,source})),edges:m.edges.map(({source,target})=>({source,target}))}
+ return {format:'Questline-5',imported:m.imported,pdfName:m.pdfName,title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,stepDue,position,mobile,resource,resources,notes,proofType,unscheduled,optional,challenge,level,source})=>({id,kind,title,steps,prompt,xp,due,stepDue,position,mobile,resource,resources,notes,proofType,unscheduled,optional,challenge,level,source})),edges:m.edges.map(({source,target,sourceHandle,targetHandle})=>({source,target,sourceHandle,targetHandle}))}
 }
 const clean=(x,n=90)=>typeof x==='string'?x.trim().slice(0,n):''
 const num=(x,min,max,d)=>Number.isFinite(x)?Math.min(max,Math.max(min,Math.round(x))):d
@@ -106,25 +106,28 @@ export function parse(raw, {fromPdf = false} = {}){
  if(!Array.isArray(data.nodes)||data.nodes.length>300||!data.nodes.some(n=>n?.kind==='Phase')||!Array.isArray(data.edges)||data.edges.length>900)throw Error('Include at least one phase and at most 300 nodes.')
  if(data.title?.length>(data.imported?2000:90))throw Error('Shorten the roadmap title or restore it as a PDF blueprint.')
  if(data.nodes.some(node=>node && (node.title?.length>(data.imported?2000:90) ||
-   node.prompt?.length>(data.imported?8000:1600) || node.steps?.length>(data.imported?5500:80) ||
+   node.prompt?.length>(data.imported?8000:1600) || node.notes?.length>8000 || node.steps?.length>(data.imported?5500:80) ||
    (Array.isArray(node.steps)&&node.steps.some(step=>step?.length>(data.imported?2000:180)))))){
    throw Error(data.imported?'A PDF task exceeds the supported title or checklist length.':'A task exceeds the blueprint limits of 90 title characters or 80 steps. For a PDF export, choose Restore PDF blueprint.')
  }
  const m=build(clean(data.title,data.imported?2000:90)||'My journey'),ids=new Map()
  m.nodes=data.nodes.map((v,i)=>{
  if(!v||!['Quest','Phase','Boss'].includes(v.kind)||!clean(v.title)||!clean(v.id)||ids.has(v.id))throw Error('Check node titles, types and unique IDs.')
- const n=node(v.kind,clean(v.title,data.imported?2000:90),num(v.position?.x,-50000,50000,i*175),num(v.position?.y,-50000,50000,145),num(v.due,data.imported?-1000000:-365,data.imported?3000000:365,0),num(v.xp,0,500,50))
+ const n=node(v.kind,clean(v.title,data.imported?2000:90),num(v.position?.x,-100000,100000,i*175),num(v.position?.y,-100000,100000,145),num(v.due,-1000000,3000000,0),num(v.xp,0,500,50))
  ids.set(v.id,n.id)
  if(v.steps!=null && (!Array.isArray(v.steps) || v.steps.some(step=>typeof step!=='string')))throw Error('Checklist steps must be a list of text items.')
  if(Array.isArray(v.steps))n.steps=v.steps.slice(0,data.imported?5500:80).map(t=>clean(t,data.imported?2000:180)).filter(Boolean)
  if(n.kind==='Phase'&&v.stepDue){
    const dates={}
-   n.steps.forEach((_,i)=>{if(Number.isFinite(v.stepDue[i]))dates[i]=num(v.stepDue[i],data.imported?-1000000:-365,data.imported?3000000:365,0)})
+   n.steps.forEach((_,i)=>{if(Number.isFinite(v.stepDue[i]))dates[i]=num(v.stepDue[i],-1000000,3000000,0)})
    if(Object.keys(dates).length)n.stepDue=dates
  }
- return {...n,checked:n.steps.map(()=>false),prompt:data.imported?clean(v.prompt,8000):clean(v.prompt,1600)||n.prompt,resource:link(v.resource),unscheduled:!!v.unscheduled,optional:!!v.optional,challenge:v.kind==='Quest'&&!!v.challenge,level:clean(v.level),source:v.source&&Number.isInteger(v.source.page)?{page:v.source.page,text:clean(v.source.text,2000)}:undefined}
+ return {...n,checked:n.steps.map(()=>false),prompt:typeof v.prompt==='string'?clean(v.prompt,data.imported?8000:1600):n.prompt,
+   notes:clean(v.notes,8000),proofType:['text','image','link','any'].includes(v.proofType)?v.proofType:undefined,
+   mobile:Number.isFinite(v.mobile?.x)&&Number.isFinite(v.mobile?.y)?{x:num(v.mobile.x,-100000,100000,0),y:num(v.mobile.y,-100000,100000,0)}:undefined,
+   resource:link(v.resource),resources:Array.isArray(v.resources)?v.resources.map(link).filter(Boolean):[],unscheduled:!!v.unscheduled,optional:!!v.optional,challenge:v.kind==='Quest'&&!!v.challenge,level:clean(v.level),source:v.source&&Number.isInteger(v.source.page)?{page:v.source.page,text:clean(v.source.text,2000)}:undefined}
  })
- m.edges=data.edges.map(e=>{if(!e||!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})
+ m.edges=data.edges.map(e=>{if(!e||!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target),sourceHandle:e.sourceHandle==="branch"?"branch":undefined,targetHandle:e.targetHandle==="leaf"?"leaf":undefined}})
  m.current=m.nodes.find(n=>n.kind==='Phase').id
  return {...m,imported:!!data.imported,pdfName:clean(data.pdfName,300),reference:link(data.reference),category:['Tech','Fitness','Creative','Academics'].includes(data.category)?data.category:'Tech',level:clean(data.level)||'Beginner',days:num(data.days,1,365,90),hours:num(data.hours,1,30,5)}
 }

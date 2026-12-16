@@ -99,7 +99,7 @@ export function Side({children}){
 }
 export function Options(){return <button className="vmore" aria-label="Questline settings" title="Questline settings" onClick={()=>show('options')}><Ellipsis/></button>}
 
-function download(m){
+export function download(m){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(blueprint(m),null,2)],{type:'application/json'}));a.download=m.title.replace(/[^a-z0-9]+/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function Copy({value,label}){const [status,S]=useState('')

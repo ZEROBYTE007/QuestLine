@@ -8,6 +8,7 @@ node_modules/
 !/dist/Questline-V5.5.html
 !/dist/Questline-V5.6.html
 !/dist/Questline-V5.7.html
+!/dist/Questline-V5.8.html
 dist-ssr/
 build/
 

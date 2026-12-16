@@ -206,8 +206,9 @@ export async function verifyProductivity() {
   console.log(
     'V5.6 passed Today, cross-map completion, undo, reopen confirmation, XP cap, archive, restore, deletion, dropdown and search',
   )
-  const target = { mapId: b.id, id: q.id },
-    now = Date.now()
+  const target = { mapId: b.id, id: q.id }
+  // Keep the simulated session and its pause on the day selected in Activity.
+  const now = new Date().setHours(12, 0, 0, 0)
   const paused = toggleClock(startClock(25, target, 'Walk', now), now + 30000)
   assert.equal(clock(left(paused, now + 90000)), '24:30')
   const running = toggleClock(paused, now + 120000)
@@ -290,7 +291,7 @@ export async function verifyProductivity() {
   assert.throws(() => validateBackup(json, true), /personal/)
   assert.throws(() => validateBackup('not json', false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, welcome: true }), false))
-  assert.equal(validateBackup(JSON.stringify({ ...p, version: '5.5' }), false).version, '5.7')
+  assert.equal(validateBackup(JSON.stringify({ ...p, version: '5.5' }), false).version, '5.8')
   assert.throws(() => validateBackup(JSON.stringify({ ...source, active: 91 }), false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, maps: [b, b] }), false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, focusLog: [{ ...ended.focusLog![0], label: {} }] }), false))

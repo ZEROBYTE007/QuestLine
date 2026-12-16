@@ -3,7 +3,7 @@ import {MapStatus} from '../../productivity/Maps'
 import type {Roadmap,SkillNode} from '../../types/game'
 import {tasks} from '../map/tasks'
 import {canEdit,link} from '../../world'
-import {EditActions} from '../../store/history'
+import {Properties} from './Properties'
 import {
   Check,
   ChevronRight, ListChecks, Timer,
@@ -42,16 +42,17 @@ function QuestList({map,quests}:{map:Roadmap;quests:SkillNode[]}) {
 export function NodeInspector({phaseId}: {phaseId?:string}) {
   const { game: g, page, selected, set, patch } = useGame(),
     m = active(g),
-    n = taskById(m,selected),
+    n = page==='Studio' && !m.nodes.some(v=>v.id===selected) ? phaseOf(m,selected) : taskById(m,selected),
     phases=m.nodes.filter(v=>v.kind==='Phase'),
     current=phases.find(v=>v.id===phaseId)??phaseOf(m,m.current)??phases.find(v=>!v.done)??phases[0],
     upcoming=phases.slice(phases.indexOf(current)+1).find(v=>!v.done),
-    all=entries(m),
+    all=n?[]:entries(m),
     byPhase = !!current && (page==='Map' || m.imported),
-    quests = byPhase ? tasks(m,current) : all.filter(n=>n.kind==='Quest'),
+    quests = n?[]:byPhase ? tasks(m,current) : all.filter(n=>n.kind==='Quest'),
     boss = m.nodes.find((n) => (n.kind === 'Boss'||n.challenge) && !n.done),
     edit = page === 'Studio' && canEdit(g),
     boost = multiplier(g.streak)
+  if(edit && n) return <aside className="inspector"><Properties n={n}/></aside>
   return (
     <aside className="box inspector">
       <MapStatus />
@@ -70,53 +71,11 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
             {n.challenge?'Boss':n.kind} · {edit ? n.xp+' base XP' : xpLabel(g,m,n)}
           </small>
           {n.source&&<small title={n.source.text}>{m.pdfName} · p. {n.source.page} {n.level} {n.optional?'· Optional':''}</small>}
-          {edit && m.nodes.includes(n) ? (
-            <>
-              <label>
-                Title
-                <input
-                  maxLength={n.source?Math.max(n.title.length,500):90}
-                  value={n.title}
-                  onChange={(e) => patch(n.id, { title: e.target.value })}
-                />
-              </label>
-              <label>
-                Base XP
-                <input
-                  type="number"
-                  min={0}
-                  max={500}
-                  value={n.xp}
-                  onChange={(e) =>
-                    patch(n.id, {
-                      xp: Math.min(
-                        500,
-                        Math.max(0, Math.round(+e.target.value)),
-                      ),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Prompt
-                <textarea
-                  value={n.prompt}
-                  onChange={(e) => patch(n.id, { prompt: e.target.value })}
-                />
-              </label>
-              {n.kind!=='Phase'&&<>
-              <label className="step"><input type="checkbox" checked={!!n.optional} onChange={e=>patch(n.id,{optional:e.target.checked})}/> Optional quest</label>
-              <label className="step"><input type="checkbox" checked={!!n.challenge} disabled={n.done} onChange={e=>patch(n.id,{challenge:e.target.checked})}/> Boss challenge · require proof</label>
-              <label>Due in days · blank for none<input type="number" value={n.unscheduled?'':n.due} onChange={e=>patch(n.id,{due:Math.trunc(+e.target.value),unscheduled:e.target.value===''} )}/></label>
-              <label>Checklist · one per line<textarea rows={3} value={n.steps.join('\n')} onChange={e=>{const steps=e.target.value.split('\n');patch(n.id,{steps,checked:steps.map((s,i)=>!!n.checked[i]&&s===n.steps[i])})}}/></label></>}
-              <label>Resource link<input type="url" placeholder="https://" value={n.resource||''} onChange={e=>patch(n.id,{resource:e.target.value})}/></label><button className="black" onClick={() => set({ selected: '' })}>
-                Done
-              </button><EditActions node={n} map={m}/>
-            </>
-          ) : (
-            <>
+          <>
               <h3>{n.title}</h3>
               <p>{n.prompt}</p>
+              {n.notes&&<p style={{whiteSpace:"pre-wrap"}}>{n.notes}</p>}
+              {n.resources?.filter(link).map((url,i)=><a key={i} href={link(url)} target="_blank" rel="noreferrer">{url}<ExternalLink/></a>)}
               {n.kind!=='Phase'&&!n.done&&!locked(m)&&g.profile.timer&&<button className="outline-btn" onClick={()=>set({dialog:'focus',focusTarget:{mapId:m.id,id:n.id}})}><Timer/>{g.focus?'View focus':'Focus on quest'}</button>}
               {n.kind!=='Phase'&&n.steps.map((step, i) => step.trim()&&(
                 <label className="step" key={i}>
@@ -157,8 +116,7 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
                     ? 'Upload Boss Proof'
                     : 'Complete ' + n.kind}
               </button>
-            </>
-          )}
+          </>
         </>
       ) : (
         <>
@@ -171,7 +129,7 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
           {byPhase && <b className="phase-summary" title={current.title}>{current.title}</b>}
             {!quests.length && <div className="empty-action">
               {byPhase ? 'No quests in this phase.' : 'No quests yet.'}
-              {canEdit(g) && (edit ? <p>Use + Quest to add a task, then connect it to a phase.</p> :
+              {canEdit(g) && (edit ? <p>Select a phase, then choose Quest in the toolbar.</p> :
                 <button className="outline-btn" onClick={() => set({page:'Studio', selected:''})}>Add quests in Studio</button>)}
             </div>}
           {quests.length > 0 && <QuestList map={m} quests={quests}/>}

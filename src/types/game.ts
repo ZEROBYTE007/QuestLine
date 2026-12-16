@@ -2,7 +2,7 @@ import type {XYPosition,Edge} from '@xyflow/react'
 import type { Progression } from '../store/season'
 export type Kind='Phase'|'Quest'|'Boss'
 export type Category='Tech'|'Fitness'|'Academics'|'Creative'
-export interface SkillNode {challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;stepDue?:Record<number,number>;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
+export interface SkillNode {notes?:string;resources?:string[];proofType?:'any'|'image'|'link'|'text';challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;stepDue?:Record<number,number>;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
 export interface Roadmap {archivedAt?:number;vacant?:boolean;imported?:boolean;pdfName?:string;paused?:boolean;start?:string;reference?:string;id:string;title:string;category:Category;days:number;nodes:SkillNode[];edges:Edge[];current:string;level:string;hours:number}
 export interface CatState {idleDays:number}
 export interface Member extends CatState{name:string;xp:number;spot:number}

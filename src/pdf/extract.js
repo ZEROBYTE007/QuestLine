@@ -26,7 +26,7 @@ export async function extractPage(pdf, page, canvas, pageNo) {
     throw Error('Too many text fragments. Try a smaller selection of pages.')
   const annotations = (await page.getAnnotations())
     .filter((a) => /^https?:\/\//i.test(a.url) && a.rect)
-    .slice(0, 1000)
+    .slice(0, 5501)
     .map((a) => {
       const [x, y, x2, y2] = viewport.convertToViewportRectangle(a.rect)
       return {
@@ -37,6 +37,7 @@ export async function extractPage(pdf, page, canvas, pageNo) {
         url: a.url,
       }
     })
+  if(annotations.length>5500)throw Error('Too many links. Select a smaller PDF.')
   const runs = []
   for (const item of content.items) {
     if (!item.str?.trim()) continue
@@ -45,8 +46,9 @@ export async function extractPage(pdf, page, canvas, pageNo) {
       w = item.width * scale
     if (!h || !Number.isFinite(x + base + h + w)) continue
     const y = base - 0.79 * h
-    const link = annotations.find((a) => x + w > a.x && x < a.x + a.w && y + h > a.y && y < a.y + a.h)
-    runs.push({ text: item.str.replace(/\s+/gu, ' ').trim(), x, y, w, h, url: link?.url })
+    const links = annotations.filter((a) => x + w > a.x && x < a.x + a.w && y + h > a.y && y < a.y + a.h)
+    for (const link of links) link.matched=true
+    runs.push({ urls:links.map(l=>l.url), text: item.str.replace(/\s+/gu, ' ').trim(), x, y, w, h, url: links[0]?.url })
   }
   const lines = []
   for (const item of ordered(runs)) {
@@ -61,32 +63,37 @@ export async function extractPage(pdf, page, canvas, pageNo) {
       prev.text += (gap > 0.14 * item.h ? ' ' : '') + item.text
       prev.w = item.x + item.w - prev.x
       prev.url ||= item.url
+      prev.urls=[...new Set([...prev.urls,...item.urls])]
     } else lines.push({ ...item })
   }
   await page.render({ canvas, canvasContext: ctx, viewport, background: 'white' }).promise
   const pix = ctx.getImageData(0, 0, W, H).data
   const diagram = detectDiagram(pix, W, H, lines)
-  return { page: pageNo, W, H, lines, diagram }
+  const unlinked=annotations.filter(a=>!a.matched).map(a=>({...a,text:a.url}))
+  return { page: pageNo, W, H, lines, diagram, unlinked }
 }
 
 // Group flat fills, then trace connector pixels. No dependence on particular topic names.
 function detectDiagram(pix, W, H, lines) {
   const label = new Uint8Array(W * H)
-  let yellow = 0
+  let yellow = 0, tinted = 0
   for (let k = 0, i = 0; k < label.length; k++, i += 4) {
     const r = pix[i],
       g = pix[i + 1],
       b = pix[i + 2]
+    if(Math.min(r,g,b)>105&&Math.max(r,g,b)-Math.min(r,g,b)>18)tinted++
     if (r > 228 && g > 220 && b < 85) {
       label[k] = 1
       yellow++
     } else if (r > 230 && g > 200 && g < 248 && b > 97 && b < 200) label[k] = 2
     else if (r < 95 && g < 70 && b > 174 && b - r > 100) label[k] = 7
-    else if (b > 175 && b - r > 70 && g > 65 && b - g > 34) label[k] = 3
+    else if (b > 175 && r < 165 && b - r > 70 && g > 65 && b - g > 34) label[k] = 3
+    else if(Math.min(r,g,b)>105&&Math.max(r,g,b)-Math.min(r,g,b)>18)label[k]=8
     else if (r < 38 && g < 38 && b < 38) label[k] = 6
     else if (r === g && g === b && ((r >= 239 && r <= 247) || (r >= 30 && r <= 60))) label[k] = 4
   }
-  if (yellow < 350 || lines.length < 2) return null
+  const generic=yellow<350
+  if ((generic && tinted<3500) || lines.length < 2) return null
   const queue = new Int32Array(W * H),
     boxes = [],
     wires = [],
@@ -119,7 +126,10 @@ function detectDiagram(pix, W, H, lines) {
     }
     const w = right - left + 1,
       h = bottom - top + 1
+    if(!generic&&c===8)continue
     if (c === 6) {
+      if(generic && Math.max(h,w)>45 && end<18000 && dots.length<12000)
+        dots.push({x:left,y:top,w,h,points:queue.slice(0,end)})
       if (h > 42 && w > 55 && w < W * 0.58 && end > 1.5 * (w + h) && frames.length < 500)
         frames.push({ x: left, y: top, w, h })
       continue
@@ -146,7 +156,7 @@ function detectDiagram(pix, W, H, lines) {
     )
       continue
     if (c === 4 && !/check\s*point|milestone|project|challenge/i.test(text) && pix[4 * k] < 100) continue
-    boxes.push({ x: left, y: top, w, h, text, url: inside.find((t) => t.url)?.url, type: c, inside })
+    boxes.push({ x: left, y: top, w, h, text, url: inside.find((t) => t.url)?.url, type: generic?1:c, inside })
   }
   const phases = boxes.filter((t) => t.type === 1)
   if (phases.length < 2 || phases.length > 350) return null
@@ -192,6 +202,7 @@ function detectDiagram(pix, W, H, lines) {
       }
     if (wire.length > 20 && wires.length < 1000) wires.push(wire)
   }
+  if(generic&&!wires.length)return null
   // Small nested labels in a white or grey frame, e.g. a group of pointer types.
   const insideFrame = (f, t) =>
     t.x + t.w / 2 > f.x && t.x + t.w / 2 < f.x + f.w && t.y + t.h / 2 > f.y && t.y + t.h / 2 < f.y + f.h
@@ -275,7 +286,26 @@ function detectDiagram(pix, W, H, lines) {
       }
     }
     const heads = hits.filter((t) => t.type === 1)
-    if (heads.length === 2) pairs.push(heads)
+    if (heads.length >= 2) {
+      // A continuous fork can touch several boxes. Resolve a common stem by
+      // reading order and flag its direction, without linking sibling branches.
+      // A filled arrowhead leaves more ink next to its target than a plain stem.
+      const weight=new Map(heads.map(box=>[box,0]))
+      const radius=Math.min(25,unit*.38)
+      for(const idx of wire){
+        const x=idx%W,y=idx/W
+        for(const box of heads){
+          const dx=Math.max(box.x-x,x-box.x-box.w,0),dy=Math.max(box.y-y,y-box.y-box.h,0)
+          if(dx*dx+dy*dy<radius*radius)weight.set(box,weight.get(box)+1)
+        }
+      }
+      const sortedHeads=ordered(heads)
+      const lightest=sortedHeads.reduce((a,b)=>weight.get(a)<=weight.get(b)?a:b)
+      const stem=sortedHeads.every(h=>h===lightest||weight.get(h)>weight.get(lightest)*1.55+10)
+        ?lightest:sortedHeads[0]
+      for(const end of heads) if(end!==stem)pairs.push([stem,end,stem===lightest&&weight.get(end)>weight.get(stem)*1.55+10])
+      stem.review ||= heads.length>2?'Check branch direction':'Check connector direction'
+    }
     if (heads.length === 1 && wire.length < unit * unit * 1.25)
       for (const item of hits) if (item.type !== 1) spokes.set(item, heads[0])
   }
@@ -290,23 +320,20 @@ function detectDiagram(pix, W, H, lines) {
     const row = rest.filter((t) => t.y < top + unit * 0.7)
     const dist = (t) => (last ? Math.hypot(t.x + t.w / 2 - last.x - last.w / 2, t.y - last.y) : t.x)
     const adjacent = last ? rest.filter((t) => connected(t, last) && t.y <= top + unit * 2) : []
-    const next = (adjacent.length ? adjacent : row).sort((a, b) => dist(a) - dist(b))[0]
+    const next = (adjacent.length ? adjacent : row).sort((a, b) =>
+      Math.abs(dist(a)-dist(b))<unit*.12 && Math.abs(a.y-b.y)<unit*.5 ? a.x-b.x : dist(a)-dist(b))[0]
     sorted.push(next)
     remaining.delete(next)
   }
   const links = []
-  for (let i = 1; i < sorted.length; i++) {
-    const a = sorted[i - 1],
-      b = sorted[i]
-    if (!connected(a, b)) b.review = 'Check the incoming connection'
-    links.push([i - 1, i])
+  for (const [a,b,directed] of pairs) {
+    const i=sorted.indexOf(a), j=sorted.indexOf(b)
+    const from=directed?i:Math.min(i,j),to=directed?j:Math.max(i,j)
+    if(!links.some(([a,b])=>a===from&&b===to))links.push([from,to])
   }
-  for (const [a, b] of pairs) {
-    const i = sorted.indexOf(a),
-      j = sorted.indexOf(b)
-    if (Math.abs(i - j) > 1 && !links.some(([a, b]) => a === Math.min(i, j) && b === Math.max(i, j)))
-      links.push([Math.min(i, j), Math.max(i, j)])
-  }
+  for (let i=1;i<sorted.length;i++)
+    if(!links.some(([a,b])=>a===i||b===i)) sorted[i].review='No connector detected. Check this topic.'
+  if(generic&&!links.length)return null
   const others = ordered(boxes.filter((b) => b.type !== 1))
   for (const p of sorted) {
     p.children = []
@@ -404,7 +431,9 @@ function detectDiagram(pix, W, H, lines) {
       b.parent.review ||= 'Check grouped topics'
     b.parent.children.push(b)
   }
-  const plain = ({ text, x, y, w, h, url, review, level }) => ({ text, x, y, w, h, url, review, level })
+  const plain = ({ text, x, y, w, h, url, review, level, inside }) => ({
+    text, x, y, w, h, url, review, level, urls:inside.flatMap(t=>t.urls??[])
+  })
   return {
     groups: sorted.map((p) => ({ ...plain(p), children: p.children.map(plain) })),
     links,

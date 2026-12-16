@@ -37,6 +37,7 @@ const { createRoot } = require('react-dom/client')
 const source = es.buildSync({
   stdin: {
     contents: [
+      "export {verifyStudio} from './studio.test'",
       "export {verifySeason} from './season.test'",
       "export {verifyProductivity} from './productivity.test'",
       "export {verifyStability} from './stability.test'",
@@ -137,12 +138,20 @@ async function start() {
   assert(button('Run'))
   assert.equal(map().id, original)
   await press('Open in Studio')
-  if (button('Import as shown')) await press('Import as shown')
+  assert.equal(map().id,original)
+  assert(button('Import as shown'))
+  await press('Close')
+  await press('Cancel')
+  assert(button('Discard edits'))
+  await press('Keep editing')
+  assert.equal(map().id,original)
+  await press('Open in Studio')
+  await press('Import as shown')
   assert.equal(state().page, 'Studio')
   assert.equal(state().game.maps.length, savedCount + 1)
   assert.equal(state().game.squad.mode, 'Solo')
   assert.notEqual(map().id, original)
-  assert.equal(JSON.parse(localStorage.getItem('questline.v5.7')).maps.at(-1).id, map().id)
+  assert.equal(JSON.parse(localStorage.getItem('questline.v5.8')).maps.at(-1).id, map().id)
   const m = map(),
     q = tasks(m, m.nodes[0]),
     next = m.nodes.find((n) => n.title === 'Week 2')
@@ -158,7 +167,7 @@ async function start() {
   await act(async () => root.render(createElement(NodeInspector)))
   assert(document.body.textContent.includes('Phase quests'))
   await act(async () => state().set({ selected: q[0].id }))
-  assert(document.body.textContent.includes('Due in days'))
+  assert(document.body.textContent.includes('Deadline'))
   await act(async () => state().set({ page: 'Map', selected: '' }))
   const xp = state().game.xp
   await act(async () => state().finish(q[0].id))
@@ -195,6 +204,7 @@ start()
   .then(mod.exports.verifyStability)
   .then(mod.exports.verifySeason)
   .then(mod.exports.verifyProductivity)
+  .then(mod.exports.verifyStudio)
   .then(() => {
     window.close()
     process.exit(0)
