@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Archive,
   ArchiveRestore,
@@ -8,15 +8,34 @@ import {
   Search,
   Plus,
   Map as MapIcon,
-  FolderOpen,
+  CalendarDays,
+  Pause,
+  Play,
 } from 'lucide-react'
 import { useGame, active } from '../store/useGameStore'
-import { createId } from '../lib/id'
-import { canEdit, team } from '../world'
+import { canEdit } from '../world'
 import { Choice } from './Choice'
 import { entries, live, locked, selectMap } from './tasks'
 import type { Game, Roadmap } from '../types/game'
-import { phaseOf } from '../components/map/tasks'
+import { phaseOf, taskById } from '../components/map/tasks'
+
+export function MapStatus() {
+  const { game, save } = useGame()
+  const map = active(game)
+  const reason = locked(map)
+  if (!reason) return null
+  return (
+    <div className="map-status">
+      {map.paused ? <Pause /> : <CalendarDays />}
+      {reason}
+      {map.paused && (
+        <button onClick={() => save({ maps: game.maps.map((m) => m === map ? { ...m, paused: false } : m) })}>
+          <Play />Resume
+        </button>
+      )}
+    </div>
+  )
+}
 
 function progress(m: Roadmap) {
   const items = entries(m)
@@ -53,6 +72,7 @@ export function Switcher() {
       >
         <Search size={17} />
       </button>
+      <MapStatus />
     </>
   )
 }
@@ -75,44 +95,28 @@ export function EmptyMap() {
     </section>
   )
 }
-type WithTeams = Game & { teams: Record<string, Game['squad']> }
-export function manage(g: Game, id: string, action: string, name = '') {
-  const s = g as WithTeams,
-    m = g.maps.find((v) => v.id === id)
+type Operation = 'rename' | 'archive' | 'restore' | 'delete' | 'pause' | 'resume'
+export function manage(g: Game, id: string, action: Operation, name = '') {
+  const m = g.maps.find((v) => v.id === id)
   if (!m || m.vacant) throw Error('This roadmap is no longer available.')
   if (action === 'rename' && !name.trim()) throw Error('Enter a title.')
-  const teams = { ...s.teams },
-    chatLog = { ...s.chatLog }
+  if (action === 'delete' && !g.maps.some((v) => v !== m && !v.vacant))
+    throw Error('Create another Questline before deleting your last roadmap.')
+  const teams = { ...g.teams },
+    chatLog = { ...g.chatLog }
   const owner = teams[id] || g.squad
   if (action === 'rename' && !canEdit({ ...g, squad: owner }))
     throw Error('You do not have edit access.')
-  let maps = g.maps.map((v) =>
-    v !== m
-      ? v
-      : action === 'rename'
-        ? { ...m, title: name.trim() }
-        : { ...m, archivedAt: action === 'archive' ? Date.now() : undefined },
-  )
+  let maps = g.maps.map((v) => {
+    if (v !== m) return v
+    if (action === 'rename') return { ...m, title: name.trim() }
+    if (action === 'pause' || action === 'resume') return { ...m, paused: action === 'pause' }
+    return { ...m, archivedAt: action === 'archive' ? Date.now() : undefined }
+  })
   if (action === 'delete') {
     maps = maps.filter((v) => v.id !== id)
     delete teams[id]
     if (!Object.values(teams).some((t) => t.code === owner.code)) delete chatLog[owner.code]
-  }
-  if (!maps.length) {
-    const blank: Roadmap = {
-      title: 'No active roadmaps',
-      vacant: true,
-      id: createId(),
-      hours: 0,
-      days: 90,
-      category: 'Academics',
-      level: 'Beginner',
-      nodes: [],
-      edges: [],
-      current: '',
-    }
-    maps = [blank]
-    teams[blank.id] = team()
   }
   const stay = maps.findIndex((v) => v.id === active(g).id && live(v))
   const index =
@@ -121,25 +125,31 @@ export function manage(g: Game, id: string, action: string, name = '') {
       : stay >= 0
         ? stay
         : Math.max(0, maps.findIndex(live))
-  const unlink = (action === 'archive' || action === 'delete') && g.focus?.target?.mapId === id
+  let focus = g.focus
+  if (focus?.target?.mapId === id) {
+    if (action === 'archive' || action === 'delete' || action === 'pause')
+      focus = { ...focus, target: undefined, label: undefined }
+    if (action === 'rename')
+      focus = { ...focus, label: (taskById(m, focus.target!.id)?.title ?? 'Quest') + ' · ' + name.trim() }
+  }
   return {
-    ...s,
+    ...g,
     maps,
     teams,
     chatLog,
     active: index,
-    focus: unlink ? { ...g.focus!, target: undefined, label: undefined } : g.focus,
+    focus,
   }
 }
 export function Manage() {
   const { game: g, set, notify } = useGame()
   const [archived, A] = useState(!live(active(g))),
-    [action, F] = useState(''),
+    [action, F] = useState<Operation | ''>(''),
     [id, I] = useState(''),
     [name, N] = useState(''),
     [error, E] = useState('')
   const m = g.maps.find((v) => v.id === id)
-  function commit(item: Roadmap, op: string) {
+  function commit(item: Roadmap, op: Operation) {
     try {
       const game = manage(g, item.id, op, name)
       set({
@@ -158,6 +168,8 @@ export function Manage() {
             archive: 'Roadmap archived',
             restore: 'Roadmap restored',
             delete: 'Roadmap deleted',
+            pause: 'Roadmap paused',
+            resume: 'Roadmap resumed',
           } as Record<string, string>
         )[op],
       )
@@ -165,13 +177,14 @@ export function Manage() {
       E((e as Error).message)
     }
   }
-  function ask(item: Roadmap, op: string) {
+  function ask(item: Roadmap, op: Operation) {
     I(item.id)
     F(op)
     N(item.title)
     E('')
   }
   const shown = g.maps.filter((v) => !v.vacant && !!v.archivedAt === archived)
+  const last = g.maps.filter((v) => !v.vacant).length === 1
   return (
     <div className="ql-manage">
       {action && m ? (
@@ -194,7 +207,7 @@ export function Manage() {
               <input
                 autoFocus
                 value={name}
-                maxLength={Math.max(160, m.title.length)}
+                maxLength={Math.max(m.imported ? 2000 : 90, m.title.length)}
                 onChange={(e) => N(e.target.value)}
               />
             </label>
@@ -232,7 +245,7 @@ export function Manage() {
               </button>
             ))}
           </div>
-          {!shown.length && <p>No {archived ? 'archived' : 'active'} roadmaps.</p>}
+          {!shown.length && <p>{archived ? 'Archived roadmaps will appear here with their progress.' : 'Restore a roadmap from Archived or create a new one.'}</p>}
           {shown.map((v) => (
             <div className="manage-item" key={v.id}>
               <button
@@ -243,7 +256,12 @@ export function Manage() {
                 <b>{v.title}</b>
                 <span>{archived ? 'Archived' : progress(v)}</span>
               </button>
-              <button title={'Rename ' + v.title} onClick={() => ask(v, 'rename')}>
+              {!archived && <button title={(v.paused ? 'Resume ' : 'Pause ') + v.title}
+                onClick={() => commit(v, v.paused ? 'resume' : 'pause')}>
+                {v.paused ? <Play size={16} /> : <Pause size={16} />}
+              </button>}
+              <button title={'Rename ' + v.title} onClick={() => ask(v, 'rename')}
+                disabled={!canEdit({ ...g, squad: g.teams?.[v.id] ?? g.squad })}>
                 <Pencil size={16} />
               </button>
               {archived ? (
@@ -255,11 +273,12 @@ export function Manage() {
                   <Archive size={17} />
                 </button>
               )}
-              <button title={'Delete ' + v.title} onClick={() => ask(v, 'delete')}>
+              <button title={'Delete ' + v.title} disabled={last} onClick={() => ask(v, 'delete')}>
                 <Trash2 size={16} />
               </button>
             </div>
           ))}
+          {last && shown.length > 0 && <p>Create another Questline before deleting your last roadmap.</p>}
           <button className="outline-btn" onClick={() => set({ dialog: 'architect' })}>
             <Plus />
             New Questline
@@ -297,32 +316,48 @@ export function FindRoadmap() {
   const { game, set, page } = useGame(),
     map = active(game)
   const [value, V] = useState(''),
-    [index, I] = useState(0)
+    [index, I] = useState(0),
+    [kind, setKind] = useState('All')
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const id = requestAnimationFrame(() => field.current?.focus())
     return () => cancelAnimationFrame(id)
   }, [])
   const query = value.trim().toLowerCase()
-  const list = [...map.nodes.filter((n) => n.kind === 'Phase'), ...entries(map)].filter((n) =>
-    n.title.toLowerCase().includes(query),
-  )
-  const ids = list.map((v) => v.id)
+  const results = useMemo(() => {
+    const phases = map.nodes.filter((n) => n.kind === 'Phase')
+    const nodes = new Set(map.nodes.map((n) => n.id))
+    return [...phases, ...entries(map)].map((task) => {
+      const phase = task.kind === 'Quest' ? phaseOf(map, task.id) : undefined
+      const type = task.challenge ? 'Boss' : task.kind
+      return {
+        task, phase, type, title: task.title.toLowerCase(),
+        nodeId: nodes.has(task.id) ? task.id : phase?.id ?? task.id,
+      }
+    })
+  }, [map])
+  const list = useMemo(() => results.filter((r) =>
+    (kind === 'All' || r.type === kind) && r.title.includes(query)
+  ), [results, kind, query])
   useEffect(() => {
-    set({ searchMatches: query ? ids : [] })
+    set({ searchMatches: query || kind !== 'All' ? list.map((r) => r.nodeId) : [] })
     return () => set({ searchMatches: undefined })
-  }, [query, map.id])
+  }, [list, kind, query, set])
+  useEffect(() => {
+    I(0)
+    document.getElementById('find-0')?.scrollIntoView?.({ block: 'nearest' })
+  }, [list])
   function go(i: number) {
-    const t = list[i]
-    if (!t) return
-    const phase = phaseOf(map, t.id)
+    const result = list[i]
+    if (!result) return
+    const { task: t, phase, nodeId } = result
     const orphan = t.kind === 'Quest' && !phase && map.nodes.some((v) => v.kind !== 'Quest')
-    const id = page === 'Studio' && !map.nodes.includes(t) && phase ? phase.id : t.id
+    const studio = page === 'Studio' || orphan
     set({
       dialog: '',
       page: orphan ? 'Studio' : page,
-      selected: '',
-      searchHit: { mapId: map.id, id, key: Date.now() },
+      selected: studio || t.kind === 'Boss' ? t.id : '',
+      searchHit: { mapId: map.id, id: studio ? nodeId : t.id, key: Date.now() },
     })
   }
   return (
@@ -331,6 +366,10 @@ export function FindRoadmap() {
       <input
         ref={field}
         autoFocus
+        role="combobox"
+        aria-controls="find-results"
+        aria-expanded="true"
+        aria-activedescendant={list[index] ? 'find-' + index : undefined}
         aria-label="Search phases and quests"
         placeholder="Search phases, quests and bosses"
         value={value}
@@ -351,27 +390,41 @@ export function FindRoadmap() {
           }
         }}
       />
-      <small>{list.length} results</small>
-      <div className="ql-results">
+      <div className="ql-segments" role="group" aria-label="Type of result">
+        {['All', 'Phase', 'Quest', 'Boss'].map((label) =>
+          <button key={label} aria-pressed={kind === label} onClick={() => {
+            setKind(label)
+            field.current?.focus()
+          }}>{label}</button>)}
+      </div>
+      <small aria-live="polite">{list.length} {list.length === 1 ? 'result' : 'results'}</small>
+      <div className="ql-results" id="find-results" role="listbox" aria-label="Roadmap results">
         {!list.length && <p>No matches. Try another title.</p>}
-        {list.map((t, i) => (
+        {list.map(({ task: t, type, phase, title }, i) => {
+          const start = title.indexOf(query)
+          const end = start + query.length
+          return (
           <button
             className="row"
+            role="option"
+            aria-selected={i === index}
+            tabIndex={-1}
             key={t.id}
             id={'find-' + i}
             data-current={i === index}
             onClick={() => go(i)}
           >
             <span>
-              {t.title}
+              {query ? <>{t.title.slice(0, start)}<mark>{t.title.slice(start, end)}</mark>{t.title.slice(end)}</> : t.title}
               <em>
-                {t.kind}
-                {t.kind === 'Quest' ? ' · ' + (phaseOf(map, t.id)?.title || 'Unconnected') : ''}
+                {type}
+                {t.kind === 'Quest' ? ' · ' + (phase?.title || 'Unconnected') : ''}
+                {t.done ? ' · Done' : ''}
               </em>
             </span>
             <ArrowRight size={15} />
           </button>
-        ))}
+        )})}
       </div>
     </div>
   )

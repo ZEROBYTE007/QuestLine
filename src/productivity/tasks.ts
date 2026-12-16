@@ -1,6 +1,8 @@
 import { phaseOf, tasks, taskById } from '../components/map/tasks'
 import type { Game, Roadmap, SkillNode } from '../types/game'
 import { useGame } from '../store/useGameStore'
+import { canEdit } from '../world'
+import type { Target } from './time'
 
 export const live = (m: Roadmap) => !m.archivedAt && !m.vacant
 export function locked(m: Roadmap) {
@@ -25,6 +27,38 @@ export const completePhase = (rows: SkillNode[]) =>
 export const todayRows = (game: Game) =>
   game.maps.filter((m) => !locked(m)).flatMap((map) => entries(map).map((task) => ({ map, task })))
 export const dueNow = (t: SkillNode) => !t.unscheduled && t.due === 0
+export const overdue = (t: SkillNode) => !t.done && !t.unscheduled && t.due < 0
+export function canSchedule(game: Game, map: Roadmap) {
+  return !locked(map) && canEdit({ ...game, squad: game.teams?.[map.id] ?? game.squad })
+}
+
+// A phase step normally inherits its parent's date. Override just the scheduled
+// step so its siblings (including completed ones) keep their original dates.
+export function moveToToday(game: Game, target?: Target) {
+  let count = 0
+  const maps = game.maps.map((map) => {
+    if ((target && target.mapId !== map.id) || !canSchedule(game, map)) return map
+    const ids = new Set(entries(map).filter((t) =>
+      target ? t.id === target.id && !t.done && !dueNow(t) : overdue(t)
+    ).map((t) => t.id))
+    if (!ids.size) return map
+    count += ids.size
+    const nodes = map.nodes.map((node) => {
+      if (ids.has(node.id)) return { ...node, due: 0, unscheduled: false }
+      if (node.kind !== 'Phase') return node
+      let dates: Record<number, number> | undefined
+      node.steps.forEach((_, i) => {
+        if (ids.has(node.id + ':' + i)) {
+          dates ??= { ...node.stepDue }
+          dates[i] = 0
+        }
+      })
+      return dates ? { ...node, stepDue: dates } : node
+    })
+    return { ...map, nodes }
+  })
+  return { maps, count }
+}
 type Award = { day: number; xp: number }
 export function reward(m: Roadmap, t: SkillNode) {
   if (!t.done) return
@@ -51,9 +85,26 @@ export function selectMap(index: number) {
   if (!s.game.maps[index] || !live(s.game.maps[index])) return
   s.set({
     game: { ...s.game, active: index },
+    page: s.page === 'Studio' ? 'Studio' : 'Map',
     selected: '',
     jump: undefined,
     dialog: '',
     searchHit: undefined,
+  })
+}
+
+export function openOnMap(map: Roadmap, task?: SkillNode) {
+  const { game, set } = useGame.getState()
+  const index = game.maps.findIndex((v) => v.id === map.id)
+  if (index < 0 || !live(game.maps[index])) return
+  const orphan = task?.kind === 'Quest' && !phaseOf(map, task.id) && map.nodes.some((v) => v.kind !== 'Quest')
+  set({
+    page: orphan ? 'Studio' : 'Map',
+    dialog: '',
+    focusTarget: undefined,
+    selected: task?.id ?? '',
+    game: index === game.active ? game : { ...game, active: index },
+    jump: undefined,
+    searchHit: task && { mapId: map.id, id: task.id, key: Date.now() },
   })
 }

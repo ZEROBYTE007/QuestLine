@@ -1,9 +1,9 @@
 import { useState, useRef } from 'react'
 import { Upload } from 'lucide-react'
 import { migrate } from '../store/migration'
-import { stageImages, removeUnusedImages } from '../store/images'
+import { portableSave, stageImages, removeUnusedImages } from '../store/images'
 import { useGame, restoreGame } from '../store/useGameStore'
-import { ExportSave } from '../components/Recovery'
+import { download } from '../components/Recovery'
 import type { Game } from '../types/game'
 
 export function validateBackup(raw: string, demo: boolean) {
@@ -118,6 +118,11 @@ export function validateBackup(raw: string, demo: boolean) {
         n.steps.some((x: unknown) => typeof x !== 'string')
       )
         bad()
+      if (n.stepDue != null && (
+        n.kind !== 'Phase' || !isObject(n.stepDue) ||
+        Object.entries(n.stepDue).some(([key, value]) =>
+          !/^\d+$/.test(key) || +key >= n.steps.length || !Number.isSafeInteger(value))
+      )) bad()
       ids.add(n.id)
     }
     for (const e of m.edges) if (!ids.has(e?.source) || !ids.has(e?.target)) bad()
@@ -131,6 +136,7 @@ export function validateBackup(raw: string, demo: boolean) {
       data.focusLog.some(
         (v: any) =>
           !safeId(v?.id) ||
+          (v.label != null && typeof v.label !== 'string') ||
           !Number.isFinite(v?.seconds) ||
           v.seconds < 0 ||
           !Number.isFinite(v.ended) ||
@@ -163,7 +169,8 @@ export function validateBackup(raw: string, demo: boolean) {
 export function Restore({ close }: { close?: () => void }) {
   const [preview, P] = useState<Game>(),
     [error, E] = useState(''),
-    [busy, B] = useState(false)
+    [busy, B] = useState(false),
+    [keepCopy, setKeepCopy] = useState(true)
   const file = useRef<HTMLInputElement>(null)
   const { game, setup } = useGame()
   async function read(f: File) {
@@ -184,6 +191,10 @@ export function Restore({ close }: { close?: () => void }) {
     B(true)
     let staged: Game | undefined
     try {
+      if (!setup && keepCopy) {
+        const current = await portableSave(game)
+        download(current, 'Questline-before-restore-' + Date.now() + '.json')
+      }
       staged = await stageImages(preview)
       restoreGame(staged, game)
       close?.()
@@ -224,9 +235,12 @@ export function Restore({ close }: { close?: () => void }) {
               ? 'Restore this profile on this device?'
               : 'Replace the current ' +
                 (game.demo ? 'demo' : 'personal') +
-                ' profile, including progress, chats and proofs? Export your current save first if you want to keep it.'}
+                ' profile, including progress, chats and proofs?'}
           </p>
-          {!setup && <ExportSave label="Export current data" />}
+          {!setup && <label className="row">
+            Download a copy of the current profile before restoring
+            <input type="checkbox" checked={keepCopy} disabled={busy} onChange={(e) => setKeepCopy(e.target.checked)} />
+          </label>}
           <div className="row">
             <button
               disabled={busy}

@@ -59,7 +59,7 @@ export function score(g,f){
  return Math.round(.7*progress+30*consistency/7)
 }
 export function blueprint(m){
- return {format:'Questline-5',imported:m.imported,pdfName:m.pdfName,title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,position,resource,unscheduled,optional,challenge,level,source})=>({id,kind,title,steps,prompt,xp,due,position,resource,unscheduled,optional,challenge,level,source})),edges:m.edges.map(({source,target})=>({source,target}))}
+ return {format:'Questline-5',imported:m.imported,pdfName:m.pdfName,title:m.title,days:m.days,hours:m.hours,level:m.level,category:m.category,reference:m.reference,nodes:m.nodes.map(({id,kind,title,steps,prompt,xp,due,stepDue,position,resource,unscheduled,optional,challenge,level,source})=>({id,kind,title,steps,prompt,xp,due,stepDue,position,resource,unscheduled,optional,challenge,level,source})),edges:m.edges.map(({source,target})=>({source,target}))}
 }
 const clean=(x,n=90)=>typeof x==='string'?x.trim().slice(0,n):''
 const num=(x,min,max,d)=>Number.isFinite(x)?Math.min(max,Math.max(min,Math.round(x))):d
@@ -117,6 +117,11 @@ export function parse(raw, {fromPdf = false} = {}){
  ids.set(v.id,n.id)
  if(v.steps!=null && (!Array.isArray(v.steps) || v.steps.some(step=>typeof step!=='string')))throw Error('Checklist steps must be a list of text items.')
  if(Array.isArray(v.steps))n.steps=v.steps.slice(0,data.imported?5500:80).map(t=>clean(t,data.imported?2000:180)).filter(Boolean)
+ if(n.kind==='Phase'&&v.stepDue){
+   const dates={}
+   n.steps.forEach((_,i)=>{if(Number.isFinite(v.stepDue[i]))dates[i]=num(v.stepDue[i],data.imported?-1000000:-365,data.imported?3000000:365,0)})
+   if(Object.keys(dates).length)n.stepDue=dates
+ }
  return {...n,checked:n.steps.map(()=>false),prompt:data.imported?clean(v.prompt,8000):clean(v.prompt,1600)||n.prompt,resource:link(v.resource),unscheduled:!!v.unscheduled,optional:!!v.optional,challenge:v.kind==='Quest'&&!!v.challenge,level:clean(v.level),source:v.source&&Number.isInteger(v.source.page)?{page:v.source.page,text:clean(v.source.text,2000)}:undefined}
  })
  m.edges=data.edges.map(e=>{if(!e||!ids.has(e.source)||!ids.has(e.target)||e.source===e.target)throw Error('Invalid connection.');return {id:uid(),source:ids.get(e.source),target:ids.get(e.target)}})

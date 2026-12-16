@@ -4,7 +4,7 @@ import { useGame, flushSave } from '../store/useGameStore'
 import { blockedMessage, conflictMessage } from '../store/persistence'
 import { portableSave } from '../store/images'
 
-function download(contents: string, filename: string) {
+export function download(contents: string, filename: string) {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url

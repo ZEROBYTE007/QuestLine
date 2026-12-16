@@ -1,4 +1,5 @@
 import {Choice} from './productivity/Choice'
+import {manage} from './productivity/Maps'
 import {inboxCount,matchesPlayer,playerId} from './store/profile'
 import {Lobby,Picker,ModeGrid,ProfileCard,Comparison,ArenaRace} from './Lobby'
 import {useState,useEffect} from 'react'
@@ -87,7 +88,7 @@ export function Create({first=false}={}){
  <Field label="Category" values={categories} value={draft.category} on={category=>D({...draft,category})}/>
  <Field label="Current level" values={['Beginner','Intermediate','Advanced']} value={draft.level} on={level=>D({...draft,level})}/>
  <label>Weekly hours · {draft.hours}<input type="range" min="1" max="30" value={draft.hours} onChange={e=>D({...draft,hours:+e.target.value})}/></label>
- <Field label="Timeline in days" values={[...new Set([14,30,60,90,120,draft.days])]} value={draft.days} on={d=>D({...draft,days:+d,nodes:draft.nodes.map(n=>({...n,due:Math.round(n.due*d/draft.days)}))})}/>
+ <Field label="Timeline in days" values={[...new Set([14,30,60,90,120,draft.days])]} value={draft.days} on={d=>D({...draft,days:+d,nodes:draft.nodes.map(n=>({...n,due:Math.round(n.due*d/draft.days),stepDue:n.stepDue&&Object.fromEntries(Object.entries(n.stepDue).map(([i,due])=>[i,Math.round(due*d/draft.days)]))}))})}/>
  <label>Start date<input type="date" value={start} onChange={e=>A(e.target.value)}/></label><Field label="Visibility" values={['Private','Friends','Public']} value={privacy} on={P}/>
  <button className="black" disabled={!goal.trim()||!start} onClick={launch}>Create {t.mode} Questline</button>{back('mode')}</>}
  </div>
@@ -169,7 +170,7 @@ export function Hub(){
  {act('Spectator preview',()=>show('watch',m.id))}
  {m.reference&&<a href={m.reference} target="_blank" rel="noreferrer">Open roadmap.sh reference ↗</a>}
  <Field label="Map visibility" values={['Private','Friends','Public']} value={m.privacy||g.privacy} on={privacy=>prefs({privacy})}/>
- <Toggle label="Pause progress" value={m.paused} on={paused=>prefs({paused})}/>
+ <Toggle label="Pause progress" value={m.paused} on={paused=>save(manage(g,m.id,paused?'pause':'resume'))}/>
  <Toggle label="Hide other cats" value={g.hideCats} on={hideCats=>save({hideCats})}/>
  {solo&&<Toggle label="Show nearby rivals on the map" value={g.rivalCats} on={rivalCats=>save({rivalCats})}/>}
  </>:d==='watch'?<Watch id={name}/>:d==='group'?<>

@@ -192,7 +192,7 @@ function Graph({ mobile }: { mobile: boolean }) {
       : fitView({ padding: 0.09, maxZoom: 1.45, duration: 200 })
   useEffect(() => {
     if(searchHit?.mapId===m.id&&positions[searchHit.id])return
-    const timer = setTimeout(()=>{if(!useGame.getState().searchHit)fit()}, 90)
+    const timer = setTimeout(()=>{if(useGame.getState().searchHit?.mapId!==m.id)fit()}, 90)
     return () => clearTimeout(timer)
   }, [m.id, mobile, m.nodes.length, edit])
   return (
@@ -210,7 +210,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         nodesDraggable={edit}
         nodesConnectable={edit}
         deleteKeyCode={null}
-        onNodeClick={(_, n) => {set({selected:n.id});if(m.imported)setCenter(n.position.x,n.position.y,{zoom:1,duration:220})}}
+        onNodeClick={(_, n) => {set({selected:n.id,searchHit:undefined});if(m.imported)setCenter(n.position.x,n.position.y,{zoom:1,duration:220})}}
         onNodesChange={(changes) => {
           for (const change of changes)
             if (edit && change.type === 'position' && change.position)
@@ -244,7 +244,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         </ViewportPortal>
       </ReactFlow>
       <div className="tools box">
-        {m.imported&&m.nodes.length>8&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const id=e.target.value;set({selected:id});setCenter(positions[id].x,positions[id].y+110,{zoom:.91,duration:220})}}><option value="" disabled>Go to phase</option>{m.nodes.filter(n=>n.kind!=='Quest').map((n,i)=><option value={n.id} key={n.id}>{i+1}. {n.title}</option>)}</Choice>}
+        {m.imported&&m.nodes.length>8&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const id=e.target.value;set({selected:id,searchHit:undefined});setCenter(positions[id].x,positions[id].y+110,{zoom:.91,duration:220})}}><option value="" disabled>Go to phase</option>{m.nodes.filter(n=>n.kind!=='Quest').map((n,i)=><option value={n.id} key={n.id}>{i+1}. {n.title}</option>)}</Choice>}
         <button aria-label="Zoom out" onClick={() => zoomOut()}>
           <Minus />
         </button>
@@ -253,7 +253,7 @@ function Graph({ mobile }: { mobile: boolean }) {
         </button>
         <button
           aria-label="Fit roadmap"
-          onClick={() => fitView({ padding: 0.12, duration: 300 })}
+          onClick={() => {set({ searchHit: undefined }); fitView({ padding: 0.12, duration: 300 })}}
         >
           <Maximize />
         </button>

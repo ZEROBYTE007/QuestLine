@@ -1,7 +1,7 @@
 import type {XYPosition,Edge} from '@xyflow/react'
 export type Kind='Phase'|'Quest'|'Boss'
 export type Category='Tech'|'Fitness'|'Academics'|'Creative'
-export interface SkillNode {challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
+export interface SkillNode {challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;stepDue?:Record<number,number>;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
 export interface Roadmap {archivedAt?:number;vacant?:boolean;imported?:boolean;pdfName?:string;paused?:boolean;start?:string;reference?:string;id:string;title:string;category:Category;days:number;nodes:SkillNode[];edges:Edge[];current:string;level:string;hours:number}
 export interface CatState {idleDays:number}
 export interface Member extends CatState{name:string;xp:number;spot:number}
@@ -9,6 +9,7 @@ export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;nam
 export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
 export interface Game extends CatState,Season {
+ teams?:Record<string,Squad>
  focus?:import('../productivity/time').Session
  focusLog?:import('../productivity/time').SessionRecord[]
  version?:string;demo?:boolean;personal?:boolean

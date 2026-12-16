@@ -34,11 +34,16 @@ function Rider({point,from,name,days,variant,offset,boss}:{point:Point;from?:Poi
  <motion.div style={{x,y}} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={()=>openPlayer(name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar mine={name==='You'} days={days} variant={variant} size={variant?60:72}/></motion.div></motion.div></motion.div>
 }
 const readPoint=(p:Point)=>({x:p.x.get(),y:p.y.get()})
-function Journey(){
+type JourneyProps = { onPhaseChange?: (id: string) => void }
+function Journey({onPhaseChange}: JourneyProps){
  const {game:g,set,save,jump,searchHit,searchMatches}=useGame(),m=active(g),reduced=useReducedMotion() || !g.profile.animations,api=useReactFlow()
  const graph=useRef<HTMLDivElement>(null),[hostEl,setHostEl]=useState<HTMLDivElement|null>(null),[viewport,view]=useState<Viewport>(initial),[size,measure]=useState({w:0,h:0})
  const setGraphRef=useCallback((el:HTMLDivElement|null)=>{graph.current=el;setHostEl(prev=>prev===el?prev:el)},[])
  const [expandedPhaseId,expand]=useState(''),[rippleOrigin,ripple]=useState<RippleOrigin>(),before=useRef<Viewport>(initial)
+ useEffect(()=>{
+   onPhaseChange?.(expandedPhaseId)
+   return ()=>onPhaseChange?.('')
+ },[expandedPhaseId,onPhaseChange])
  const nodes=m.nodes.filter(n=>n.kind!=='Quest'),mobile=size.w<530, count=nodes.length
  const current=phaseOf(m,m.current)?.id??m.current
  const base=useMemo(()=>Array.from({length:count},(_,i)=>mobile?{x:i%2?46:-46,y:i*246}:{x:i*144,y:i%2?0:220}),[mobile,count])
@@ -84,7 +89,7 @@ function Journey(){
   if(!hit||!size.w||!size.h)return
   const i=nodes.findIndex(n=>n.id===owner)
   if(i<0)return
-  const phase=nodes[i],pos=base[i],show=phase.kind==='Phase'&&hit.id!==owner
+  const phase=nodes[i],pos=base[i],show=phase.kind==='Phase'
   const h=show?Math.min(276,tasks(m,phase).length*46+12):0
   before.current=api.getViewport()
   expand(show?owner:'')
@@ -100,14 +105,14 @@ function Journey(){
  },[hit?.key,size.w,size.h])
  const links=m.edges.map(e=>[nodes.findIndex(n=>n.id===e.source),nodes.findIndex(n=>n.id===e.target)]).filter(([a,b])=>a>=0&&b>=0)
  return <><RippleDotGrid origin={rippleOrigin} viewport={viewport} graph={graph} host={hostEl}/><section className="workspace">
- <div className="map-title"><small><Star/>{m.paused?'Paused':m.days+'-Day Questline'}<Star/></small><h1>{m.title}</h1><Switcher/><Options/></div>
+ <div className="map-title"><small><Star/>{m.days+'-Day Questline'}<Star/></small><h1>{m.title}</h1><Switcher/><Options/></div>
  <div className="journey-flow" ref={setGraphRef}><ReactFlow nodes={[]} edges={[]} style={{background:'transparent'}} minZoom={m.imported?.015:.24} maxZoom={2} onMove={(_,vp)=>view(vp)} onPaneClick={close} zoomOnDoubleClick={false} proOptions={{hideAttribution:true}}>
  <ViewportPortal><svg width="1" height="1" className="links">{links.map(([a,b],i)=><Edge key={i} a={points[a]} b={points[b]} vertical={mobile}/>)}</svg>
  {nodes.map((node,i)=><motion.div className={'waypoint nopan nodrag'+(owner===node.id||marks.has(node.id)?' found-node':'')} key={node.id} style={{...points[i],zIndex:selected===i?30:2}}><PhaseNode node={node} index={i} expanded={selected===i} current={current===node.id} toggle={()=>toggle(i)}/></motion.div>)}
  {players.map((p,i)=>{const group=players.filter(a=>a.spot===p.spot),offset=(group.indexOf(p)-(group.length-1)/2)*Math.min(60,180/group.length),target=nodes[p.spot];const moving=jump?.who===p.name&&jump.to===target.id;const from=moving?points[nodes.findIndex(n=>n.id===jump.from)]:undefined
  return <Rider key={p.name+(moving?jump.key:'')} point={points[p.spot]} from={from} offset={offset} name={p.name} variant={i} days={p.idleDays} boss={target.kind==='Boss'}/>})}
  </ViewportPortal></ReactFlow></div>
- <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</Choice>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
+ <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');set({searchHit:undefined,selected:''});const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</Choice>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');set({searchHit:undefined});fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
  </section></>
 }
-export function RoadmapCanvas(){const id=useGame(s=>active(s.game).id);return <ReactFlowProvider key={id}><Journey/></ReactFlowProvider>}
+export function RoadmapCanvas(props: JourneyProps){const id=useGame(s=>active(s.game).id);return <ReactFlowProvider key={id}><Journey {...props}/></ReactFlowProvider>}

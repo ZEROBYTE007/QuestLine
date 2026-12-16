@@ -8,7 +8,12 @@ export function phaseOf(m:Roadmap,id:string){
  return undefined
 }
 export function tasks(m:Roadmap,p:SkillNode):SkillNode[]{
- const steps=p.steps.map((title,i):SkillNode=>({...p,kind:'Quest',id:p.id+':'+i,title,done:p.done||p.checked[i],steps:[],checked:[],prompt:`${p.title} · ${title}. Complete the exercise independently and verify the result.`,xp:Math.floor(p.xp/p.steps.length)+Number(i<p.xp%p.steps.length)}))
+ const steps=p.steps.map((title,i):SkillNode=>({
+   ...p,kind:'Quest',id:p.id+':'+i,title,done:p.done||!!p.checked[i],steps:[],checked:[],
+   due:p.stepDue?.[i]??p.due,unscheduled:p.stepDue?.[i]==null&&p.unscheduled,
+   prompt:`${p.title} · ${title}. Complete the exercise independently and verify the result.`,
+   xp:Math.floor(p.xp/p.steps.length)+Number(i<p.xp%p.steps.length)
+ }))
  const children=new Set(m.edges.filter(e=>e.source===p.id).map(e=>e.target))
  return [...steps,...m.nodes.filter(n=>n.kind==='Quest'&&children.has(n.id)&&phaseOf(m,n.id)===p)]
 }

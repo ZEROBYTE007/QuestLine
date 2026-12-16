@@ -147,6 +147,42 @@ button.ql-choice {
   width: 28px;
   pointer-events: auto;
 }
+.map-title .vmore {
+  min-height: 28px;
+}
+.map-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  min-height: 32px;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  border-radius: 9px;
+  margin-top: 5px;
+}
+.map-status svg {
+  width: 14px;
+}
+.map-status button {
+  padding: 0 7px;
+  font-weight: 650;
+}
+.phase-summary {
+  color: var(--accent-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: none;
+}
+.ql-manage button:disabled:not(.today-name) {
+  opacity: .4;
+}
+.ql-manage > p {
+  font-size: 13px;
+}
 .sort-feed .ql-choice,
 .tools .ql-choice.pdf-jump,
 .pdf-buttons .ql-choice {
@@ -309,6 +345,37 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
 .ql-focus .sound-btn svg {
   width: 16px;
 }
+.ql-focus .focus-map {
+  max-width: 100%;
+  color: var(--accent-ink);
+  margin-top: -8px;
+}
+.focus-map span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.focus-sessions {
+  margin-top: 15px;
+  max-height: 210px;
+  overflow: auto;
+  text-align: left;
+}
+.focus-sessions > div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-block: 8px;
+  gap: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.focus-sessions time {
+  font-size: 12px;
+  color: var(--muted);
+}
 .ql-restore input[hidden],
 .activity-stats[hidden] {
   display: none;
@@ -341,6 +408,16 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
 }
 .ql-results span {
   min-width: 0;
+}
+.ql-results mark {
+  color: var(--accent-ink);
+  background: none;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ql-find .ql-segments button {
+  padding-inline: 6px;
 }
 .ql-results [data-current='true'] {
   background: var(--accent-tint);
@@ -387,7 +464,55 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
 }
 .ql-today.view {
   max-width: 970px;
-  gap: 22px;
+  gap: 18px;
+}
+.today-actions button {
+  padding-inline: 10px;
+}
+.today-actions button:first-child {
+  margin-right: auto;
+  margin-left: -10px;
+}
+.today-title,
+.today-carry,
+.today-cat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.today-cat {
+  justify-content: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+}
+.today-carry {
+  padding: 6px 10px 6px 16px;
+  border-radius: 12px;
+  justify-content: space-between;
+  background: var(--accent-tint);
+  font-size: 13px;
+}
+.today-carry button {
+  color: var(--accent-ink);
+  padding: 4px 8px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.today-task strong {
+  font-weight: 500;
+}
+.today-task strong[data-overdue=true] {
+  color: var(--accent-ink);
+}
+.today-group .row small,
+.today-task code {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.today-group .today-task:last-child {
+  padding-bottom: 0;
 }
 .ql-today .box {
   background: var(--card);
@@ -399,9 +524,23 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
   padding-bottom: 15px;
 }
 .ql-today h2 {
-  display: flex;
-  gap: 9px;
-  align-items: center;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: -.02em;
+}
+.ql-today h2 button {
+  max-width: 100%;
+  font-weight: 650;
+  font-size: 16px;
+  gap: 10px;
+}
+.ql-today h2 span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.ql-today h2 svg {
+  color: var(--accent-ink);
 }
 .ql-today > p {
   text-align: center;
@@ -478,10 +617,17 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
   width: 32px;
   height: 32px;
 }
-.today-empty {
+.ql-today .today-empty {
   text-align: center;
-  padding: 45px 10px;
-  border-top: 1px solid var(--line);
+  padding: 36px 10px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.today-empty > svg {
+  color: var(--accent-ink);
+  width: 30px;
+  height: 30px;
 }
 .today-empty p {
   margin-top: 5px;
@@ -573,6 +719,36 @@ dialog:has(.ql-find, .ql-manage, .ql-focus) {
   }
 }
 @media (max-width: 520px) {
+  .ql-today .ql-segments button {
+    flex-basis: 30%;
+  }
+  .manage-item .today-name > * {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .today-actions span {
+    display: none;
+  }
+  .today-actions, .today-carry {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .today-carry {
+    padding-inline: 10px 4px;
+  }
+  .today-task .today-name > * {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .today-task > button:last-child:not(.today-name) {
+    display: none;
+  }
+  .today-group .row small {
+    font-size: 10px;
+  }
+  .ql-today h2 button {
+    font-size: 14px;
+  }
   header .actions {
     gap: 6px;
   }

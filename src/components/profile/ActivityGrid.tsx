@@ -23,6 +23,7 @@ export function ActivityGrid({days,today,log=[]}: {days:ActivityDays;today:numbe
   const [selected, select] = useState(today)
   const [hover, preview] = useState<number>()
   const current = cells.find(c => c.date === (hover ?? selected)) ?? cells[364]
+  const sessions = focus ? log.filter((item) => item.date === selected).sort((a,b) => b.ended - a.ended) : []
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth
     select(today)
@@ -71,5 +72,13 @@ export function ActivityGrid({days,today,log=[]}: {days:ActivityDays;today:numbe
       <p>{describe(current)}</p>
       <div className="activity-key">Less{(focus?['No focus','Under 25 min','25–59 min','60–119 min','2 hours or more']:levels).map((label,i) => <i key={label} title={label} data-level={i}/>)}More</div>
     </div>
+    {focus && <div className="focus-sessions">
+      <small>{full.format(selected * millis)} · {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}</small>
+      {sessions.map((session) => <div key={session.id}>
+        <time>{new Date(session.ended).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</time>
+        <span>{session.label || 'Unlinked session'}</span>
+        <code>{duration(session.seconds)}</code>
+      </div>)}
+    </div>}
   </section>
 }

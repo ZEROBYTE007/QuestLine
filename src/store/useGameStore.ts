@@ -142,7 +142,10 @@ export const useGame = create<Store>((raw, get) => {
         streak: diff > 1 || !g.daily ? 0 : g.streak,
         maps: g.maps.map((m) => ({
           ...m,
-          nodes: m.nodes.map((n) => ({ ...n, due: n.unscheduled ? 0 : n.due - diff })),
+          nodes: m.nodes.map((n) => ({
+            ...n, due: n.unscheduled ? 0 : n.due - diff,
+            stepDue: n.stepDue && Object.fromEntries(Object.entries(n.stepDue).map(([i, due]) => [i, due - diff])),
+          })),
         })),
       })
   },

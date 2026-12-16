@@ -90,7 +90,7 @@ function VisibilityPreview() {
 }
 
 function Storage({ close }: { close: () => void }) {
-  const { game, reset } = useGame()
+  const { game, reset, saving } = useGame()
   const [id, select] = useState('')
   const [confirm, ask] = useState('')
   const threads = game.social!.threads
@@ -103,7 +103,7 @@ function Storage({ close }: { close: () => void }) {
     </Choice></label>
     <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button>
     <ExportSave label="Export local data" /><Restore close={close}/>
-    {warning && <p role="alert">{warning}</p>}
+    {warning ? <p role="alert">{warning}</p> : <p role="status">{saving ? 'Saving…' : 'Saved locally on this device'}</p>}
     <button onClick={() => ask('reset')}>{game.demo ? 'Reset demo' : 'Reset local account'}</button>
     {confirm && <div className="confirm-panel" role="alert">
       <b>{confirm === 'reset' ? (game.demo ? 'Reset the sample map and all demo progress? Your personal profile will stay unchanged.' : 'Reset your profile, maps, coins, chats and progress? Your demo will stay unchanged.') :

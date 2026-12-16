@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import { X, SlidersHorizontal, PanelLeft, PanelRight } from 'lucide-react'
-import { active, useGame } from './store/useGameStore'
+import { active, useGame, flushSave } from './store/useGameStore'
 import { CatAvatar } from './components/cat/CatAvatar'
 import { TopHud } from './components/hud/TopHud'
 import { RoadmapCanvas as Studio } from './components/roadmap/RoadmapCanvas'
@@ -60,7 +60,7 @@ if (race) {
   url.searchParams.delete('race')
   history.replaceState(null, '', url.href)
 }
-installNavigation()
+const stopNavigation = installNavigation()
 import {tasks} from './components/map/tasks'
 function Demo() {
   const { game: g, save, finish, friend, set, notify } = useGame()
@@ -167,7 +167,8 @@ function Modal() {
 function App() {
   const { game, page, dialog, toast, selected, set,qRequest, setup } = useGame(),
     [left, L] = useState(true),
-    [right, R] = useState(true)
+    [right, R] = useState(true),
+    [expandedPhase, setExpandedPhase] = useState('')
   const prefs = game.profile
   useLayoutEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -192,7 +193,7 @@ function App() {
       <ErrorBoundary area={page} key={page}>
       {map&&!live(active(game))?<main><EmptyMap/></main>:map ? (
         <main className={page==='Map'?'journey':''}>
-          {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id}/>:<Studio/>}
+          {page==='Map'&&active(game).nodes.some(n=>n.kind!=='Quest')?<RoadmapCanvas key={active(game).id} onPhaseChange={setExpandedPhase}/>:<Studio/>}
           <button
             className="collapse-btn left"
             aria-label="Toggle left panel"
@@ -211,7 +212,7 @@ function App() {
             <PanelRight />
           </button>
           {left && <SquadPanel />}
-          {(right || selected) && <NodeInspector />}
+          {(right || selected) && <NodeInspector phaseId={expandedPhase} />}
           {selected && (
             <button
               aria-label="Dismiss inspector"
@@ -252,4 +253,21 @@ function App() {
     </MotionConfig>
   )
 }
-createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /><SaveNotice /><FindShortcut/><FocusMonitor/></ErrorBoundary>)
+const root = createRoot(document.getElementById('root')!)
+root.render(
+  <ErrorBoundary>
+    <App />
+    <SaveNotice />
+    <FindShortcut />
+    <FocusMonitor />
+  </ErrorBoundary>,
+)
+
+// Vite can re-evaluate this entry point without replacing the document.
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    flushSave()
+    stopNavigation()
+    root.unmount()
+  })
+}

@@ -1,4 +1,6 @@
 import {reward,locked,entries,requestTask} from '../../productivity/tasks'
+import {MapStatus} from '../../productivity/Maps'
+import type {Roadmap,SkillNode} from '../../types/game'
 import {tasks} from '../map/tasks'
 import {canEdit,link} from '../../world'
 import {EditActions} from '../../store/history'
@@ -13,20 +15,46 @@ import {
 import { active, useGame, multiplier } from '../../store/useGameStore'
 import {taskById,phaseOf} from '../map/tasks'
 import { Meter } from '../hud/TopHud'
-export function NodeInspector() {
+function QuestList({map,quests}:{map:Roadmap;quests:SkillNode[]}) {
+  const {game,set} = useGame()
+  const reason = locked(map)
+  return <div className="questlist">
+    {quests.map((q) => {
+      const xp = reward(map,q)?.xp ?? Math.round(q.xp * multiplier(game.streak))
+      return <div className="task" key={q.id}>
+        <button className="tick" role="checkbox" aria-checked={q.done}
+          aria-label={(q.done?'Reopen ':'Complete ') + q.title}
+          disabled={!!reason} title={reason} onClick={() => requestTask(map,q.id)}>
+          {q.done && <Check />}
+        </button>
+        <button className="taskname" title={q.title} onClick={() => set({ selected: q.id })}>
+          <b className={q.done ? 'line-through' : ''}>{q.challenge?'Boss · ':''}{q.title}</b>
+          <small>
+            {xp ? '+'+xp+' XP' : '0 XP'} · {q.done ? 'Done' : q.optional ? 'Optional' : q.unscheduled
+              ? 'Open' : q.due < 0 ? `${-q.due}d overdue` : q.due ? `In ${q.due}d` : 'Today'}
+          </small>
+        </button>
+      </div>
+    })}
+  </div>
+}
+
+export function NodeInspector({phaseId}: {phaseId?:string}) {
   const { game: g, page, selected, set, patch } = useGame(),
     m = active(g),
     n = taskById(m,selected),
     phases=m.nodes.filter(v=>v.kind==='Phase'),
-    current=phaseOf(m,m.current)??phases.find(v=>!v.done)??phases[0],
+    current=phases.find(v=>v.id===phaseId)??phaseOf(m,m.current)??phases.find(v=>!v.done)??phases[0],
     upcoming=phases.slice(phases.indexOf(current)+1).find(v=>!v.done),
     all=entries(m),
-    quests = m.imported&&current?tasks(m,current):all.filter(n=>n.kind==='Quest'),
+    byPhase = !!current && (page==='Map' || m.imported),
+    quests = byPhase ? tasks(m,current) : all.filter(n=>n.kind==='Quest'),
     boss = m.nodes.find((n) => (n.kind === 'Boss'||n.challenge) && !n.done),
     edit = page === 'Studio' && canEdit(g),
     boost = multiplier(g.streak)
   return (
     <aside className="box inspector">
+      <MapStatus />
       {n ? (
         <>
           <div className="row">
@@ -117,8 +145,9 @@ export function NodeInspector() {
               >
                 Learning resources <ExternalLink />
               </a>
+              {n.kind==='Phase' && <QuestList map={m} quests={tasks(m,n)}/>}
               <button
-                className="black"
+                className={n.kind==='Phase' ? 'outline-btn' : 'black'}
 
                 disabled={n.kind!=='Phase'&&!!locked(m)} title={locked(m)} onClick={() => n.kind==='Phase'?set({page:'Studio',selected:n.id}):requestTask(m,n.id)}
               >
@@ -134,48 +163,18 @@ export function NodeInspector() {
       ) : (
         <>
           <div className="row quests-heading">
-            <h2><ListChecks/>{m.imported?"Phase quests":"Roadmap quests"}</h2>
+            <h2><ListChecks/>{byPhase ? (phaseId || m.imported ? "Phase quests" : "Current phase") : "Roadmap quests"}</h2>
             <code>
               {quests.filter((q) => q.done).length} / {quests.length}
             </code>
           </div>
-          {locked(m)&&<small>{locked(m)} · Progress disabled</small>}<div className="questlist">
+          {byPhase && <b className="phase-summary" title={current.title}>{current.title}</b>}
             {!quests.length && <div className="empty-action">
-              {m.imported ? 'No quests in this phase.' : 'No quests yet.'}
+              {byPhase ? 'No quests in this phase.' : 'No quests yet.'}
               {canEdit(g) && (edit ? <p>Use + Quest to add a task, then connect it to a phase.</p> :
                 <button className="outline-btn" onClick={() => set({page:'Studio', selected:''})}>Add quests in Studio</button>)}
             </div>}
-            {quests.map((q) => (
-              <div className="task" key={q.id}>
-                <button
-                  className="tick"
-                  role="checkbox"
-                  aria-checked={q.done}
-
-                  aria-label={(q.done?'Reopen ':'Complete ') + q.title}
-                  disabled={!!locked(m)} title={locked(m)} onClick={() => requestTask(m,q.id)}
-                >
-                  {q.done && <Check />}
-                </button>
-                <button
-                  className="taskname"
-                  onClick={() => set({ selected: q.id })}
-                >
-                  <b className={q.done ? 'line-through' : ''}>{q.challenge?'Boss · ':''}{q.title}</b>
-                  <small>
-                    +{reward(m,q)?.xp??Math.round(q.xp * boost)} XP ·{' '}
-                    {q.done
-                      ? 'Done'
-                      : q.optional?'Optional':q.unscheduled?'Open':q.due < 0
-                        ? `${-q.due}d overdue`
-                        : q.due
-                          ? `In ${q.due}d`
-                          : 'Today'}
-                  </small>
-                </button>
-              </div>
-            ))}
-          </div>
+          {quests.length > 0 && <QuestList map={m} quests={quests}/>}
           <div className="row">
             <span className="flex items-center gap-2">
               <Flame />

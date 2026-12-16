@@ -12,11 +12,12 @@ Choose **Explore the demo** to try a sample map and local social features. The D
 
 ## Daily workflow in V5.6
 
-- Select **Daily XP** to see Today across all active roadmaps. Filter by due date, completed work or unscheduled tasks. Paused, future-start and archived roadmaps stay out of the list. The daily goal and 500 XP cap are separate.
-- Click a phase to check off its quests. **Undo** immediately reverses a completion. Reopening later asks for confirmation. Posted proof stays in the feed.
-- Select the roadmap name to switch maps or open **Manage roadmaps**. Archive keeps progress and can be reversed. Deletion is permanent. **Edit in Studio** opens the editable canvas.
-- In Map or Studio, press **Ctrl+F** or **Cmd+F** to find a phase, quest or boss. Use the arrow keys and Enter to jump to a result. A disconnected quest opens in Studio.
-- Start focus from Today, a quest, or the map. Link a quest if you like. Use the countdown in the header to pause, resume or discard a session. Completed sessions count toward the focus heatmap in **Profile → Activity** and award no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
+- Select **Daily XP** to see overdue work, tasks due today and quests finished today, grouped by roadmap. Paused, future-start and archived roadmaps stay out of the list. The daily goal and 500 XP cap are separate.
+- **Move to today** reschedules overdue work on roadmaps you can edit. To change a single deadline, use the calendar button in Overdue, Upcoming or Unscheduled. A phase step can have its own date without moving the other steps.
+- Click a phase to see its tasks and progress in the drawer and side panel. **Undo** immediately reverses a completion. Reopening later asks for confirmation. Posted proof stays in the feed.
+- Open **Manage roadmaps** from Today, the roadmap name or Questline settings. Rename, pause, resume or archive a roadmap. Archived maps retain progress and can be restored. Deletion is permanent, so create another Questline before deleting your last one.
+- In Map or Studio, press **Ctrl+F** or **Cmd+F** to find a phase, quest or boss. Filter by type, then use the arrow keys and Enter to jump to a match. Map expands the corresponding phase. Studio opens the editor for the selected node. A disconnected quest opens in Studio.
+- Start focus from Today, a quest or the map. Use the header countdown to pause, resume, switch the linked quest or discard the session. Click the linked roadmap to open the quest. Under **Profile → Activity → Focus**, select a day to review completed sessions. The session is recorded against the final linked quest and earns no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
 - Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
 ## Turn a PDF into a Questline
@@ -52,7 +53,7 @@ Proof images are stored in IndexedDB when available. **Profile → Settings → 
 
 Navigation uses hashes such as `#/studio` and `#/profile/friends`. Back closes an open dialog first. The selected mode stays active when you reload the current tab. Resetting the personal profile returns to setup without importing an older save again.
 
-To transfer a profile to another device or a different file location, export the full JSON from the previous version first. Open **Restore backup** on the welcome screen or in **Profile → Settings → Chat & data**. Confirm the profile preview to replace only the current mode. Images are included in full backups. Files marked as local references cannot restore missing images. Backups include private progress and chats, so keep them in a safe place. Use **Reset local account** in the same settings section to start again.
+To transfer a profile to another device or a different file location, export the full JSON from the previous version first. Open **Restore backup** on the welcome screen or in **Profile → Settings → Chat & data**. Confirm the profile preview to replace only the current mode. When replacing a profile, the restore dialog offers to download a copy of the current data first. Images are included in full backups. Files marked as local references cannot restore missing images. Backups include private progress and chats, so keep them in a safe place. Use **Reset local account** in the same settings section to start again.
 
 The save indicator in the header shows whether local edits are saved. Tabs sharing the same browser storage follow the active session. If there is a conflict, export the unsaved edits before reloading. Avoid editing the same profile simultaneously in different tabs.
 

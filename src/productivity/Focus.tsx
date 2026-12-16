@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Timer, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Timer, Pause, Play, Volume2, VolumeX, ArrowUpRight } from 'lucide-react'
 import { useGame } from '../store/useGameStore'
 import { clock, left, settle, startClock, toggleClock, duration, type Target } from './time'
-import { todayRows } from './tasks'
+import { todayRows, openOnMap } from './tasks'
 import { Choice } from './Choice'
 import { CatAvatar } from '../components/cat/CatAvatar'
 
@@ -46,13 +46,18 @@ export function FocusMonitor() {
   const sounds = useGame((s) => s.game.profile.sounds)
   useEffect(() => {
     if (!end || warning) return
+    let t: ReturnType<typeof setTimeout>
     const check = () => {
-      if (end > Date.now()) return
+      clearTimeout(t)
+      if (end > Date.now()) {
+        t = setTimeout(check, Math.min(2147483647, end - Date.now()))
+        return
+      }
       if (navigator.locks)
         void navigator.locks.request('questline-focus', finishSession).catch(() => finishSession())
       else finishSession()
     }
-    const t = setTimeout(check, Math.min(2147483647, Math.max(0, end - Date.now())))
+    check()
     document.addEventListener('visibilitychange', check)
     if (sounds) document.addEventListener('pointerdown', enable, { once: true })
     return () => {
@@ -93,12 +98,25 @@ export function Focus() {
     s = g.focus
   const [minutes, M] = useState('25'),
     [target, T] = useState<Target | undefined>(focusTarget),
-    [confirm, C] = useState(false)
-  const list = todayRows(g).filter((r) => !r.task.done)
-  const index = list.findIndex((r) => r.map.id === target?.mapId && r.task.id === target?.id)
+    [confirm, C] = useState(false),
+    [watching, watch] = useState(s?.id)
+  useEffect(() => {
+    if (s) watch(s.id)
+  }, [s?.id])
+  const completed = !s && watching && g.focusLog?.find((item) => item.id === watching)
+  const linked = s ? s.target : target
+  const list = todayRows(g).filter((r) => !r.task.done || (s && r.map.id === linked?.mapId && r.task.id === linked.id))
+  const index = list.findIndex((r) => r.map.id === linked?.mapId && r.task.id === linked?.id)
   const row = list[index]
   const total = (g.focusLog ?? []).reduce((a, v) => a + v.seconds, 0)
   const sound = g.profile.sounds
+  function linkQuest(i: number) {
+    const item = list[i]
+    const ref = item ? { mapId: item.map.id, id: item.task.id } : undefined
+    if (!s) return T(ref)
+    if (s.end && s.end <= Date.now()) return finishSession()
+    save({ focus: { ...s, target: ref, label: item ? item.task.title + ' · ' + item.map.title : undefined } })
+  }
   function run() {
     if (sound) enable()
     if (s) {
@@ -115,14 +133,21 @@ export function Focus() {
     })
     set({ focusTarget: undefined, dialog: '' })
   }
+  if (completed) return (
+    <div className="ql-focus">
+      <CatAvatar mine days={g.idleDays} size={66} />
+      <h2>Focus complete</h2>
+      <p>{duration(completed.seconds)} recorded{completed.label && ' · ' + completed.label}</p>
+      <button className="black" onClick={() => set({ dialog: '', focusTarget: undefined })}>Done</button>
+      <button onClick={() => { watch(undefined); C(false) }}>Start another session</button>
+    </div>
+  )
   return (
     <div className="ql-focus">
       <CatAvatar mine days={g.idleDays} size={66} />
       <small>{s ? (s.end ? 'Focusing' : 'Paused') : 'Focus session'}</small>
       <h1>{s ? <Countdown /> : clock((+minutes || 0) * 60000)}</h1>
-      {s ? (
-        <p>{s.label || 'Unlinked session'}</p>
-      ) : (
+      {!s && (
         <>
           <div className="ql-segments">
             {[15, 25, 45, 60].map((n) => (
@@ -135,25 +160,22 @@ export function Focus() {
             Minutes
             <input type="number" min="1" max="180" value={minutes} onChange={(e) => M(e.target.value)} />
           </label>
-          <label>
-            Link a quest
-            <Choice
-              value={index}
-              onChange={(e) => {
-                const r = list[+e.target.value]
-                T(r ? { mapId: r.map.id, id: r.task.id } : undefined)
-              }}
-            >
-              <option value="-1">No linked quest</option>
-              {list.map(({ task, map }, i) => (
-                <option key={i} value={i} data-detail={map.title}>
-                  {task.title}
-                </option>
-              ))}
-            </Choice>
-          </label>
         </>
       )}
+      <label>
+        Link a quest
+        <Choice value={index} aria-label="Link a quest" onChange={(e) => linkQuest(+e.target.value)}>
+          <option value="-1">No linked quest</option>
+          {list.map(({ task, map }, i) => (
+            <option key={map.id + '/' + task.id} value={i} data-detail={map.title}>
+              {task.title}
+            </option>
+          ))}
+        </Choice>
+      </label>
+      {s && row && <button className="focus-map" onClick={() => openOnMap(row.map, row.task)}>
+        <span>{row.map.title}</span><ArrowUpRight size={16} />
+      </button>}
       <button
         className="sound-btn"
         aria-pressed={sound}

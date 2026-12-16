@@ -5,7 +5,9 @@ import type { MessageData } from '../data/social'
 export const dailyGoal = 250
 export const dailyPrize = 50
 export const goalFor = (game: Game) => [100, 250, 400].includes(game.profile.goal) ? game.profile.goal : dailyGoal
-export const levelFor = (game: Game) => game.personal ? 1 + Math.floor(game.xp / 500) : 18 + Math.floor((game.xp - 840) / 500)
+const levelXP = (game: Game) => game.personal ? game.xp : game.xp - 840
+export const levelFor = (game: Game) => (game.personal ? 1 : 18) + Math.floor(levelXP(game) / 500)
+export const levelProgress = (game: Game) => ((levelXP(game) % 500 + 500) % 500) / 5
 export const wardrobe = [
   { slot: 'coat', name: 'Tuxedo', price: 0 },
   { slot: 'coat', name: 'Tabby', price: 0 },
