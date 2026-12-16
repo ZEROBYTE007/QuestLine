@@ -19,7 +19,7 @@ import { ProfileView } from './components/profile/ProfileView'
 
 import { BossProofModal } from './components/modals/BossProofModal'
 
-import { SeasonRecapModal } from './components/modals/SeasonRecapModal'
+import { SeasonMonitor, SeasonRecapModal } from './components/modals/SeasonRecapModal'
 import { build } from './data/mockData'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
@@ -46,6 +46,7 @@ import {Today,Reopen,UndoTask} from './productivity/Today'
 import {FocusMonitor,Focus} from './productivity/Focus'
 import {live} from './productivity/tasks'
 import './productivity/style.css'
+import './components/profile/season.css'
 import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
@@ -95,6 +96,7 @@ function Demo() {
             Complete Next Node
           </button>
           <button onClick={friend}>Simulate Friend Move</button>
+          {g.day < 90 && <button onClick={() => { save({ day: 90 }); S(false) }}>Jump to day 90</button>}
           <button onClick={() => set({ dialog: 'reset' })}>
             Reset Demo State
           </button>
@@ -116,7 +118,7 @@ function Modal() {
   }, [])
   return (
     <dialog
-      aria-label={d}
+      aria-label={d === 'recap' ? 'Season recap' : d}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -260,6 +262,7 @@ root.render(
     <SaveNotice />
     <FindShortcut />
     <FocusMonitor />
+    <SeasonMonitor />
   </ErrorBoundary>,
 )
 

@@ -1,6 +1,6 @@
-# Questline V5.6
+# Questline V5.7
 
-The single-file edition is in `dist/Questline-V5.6.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
+The single-file edition is in `dist/Questline-V5.7.html`. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
 ## First visit
 
@@ -10,7 +10,16 @@ Reach your daily goal of 100, 250 or 400 XP to earn 50 gold once that day. The d
 
 Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Friends, messages and multiplayer interactions are simulated on this device.
 
-## Daily workflow in V5.6
+## Levels, seasons and gold
+
+- **Lifetime XP** raises your level every 500 XP. **Season XP** determines your rank for 90 local calendar days. Select the rank in the header or the season card in Profile to see your progress, rank thresholds and past results.
+- The 20 divisions start at Bronze III. Silver starts at 900 XP, Gold at 2,800, Platinum at 6,000, Diamond at 11,000, Master at 17,500, Grandmaster at 27,000 and Apex at 36,000. A seven-day streak gives a 25% XP boost within the 500 XP daily cap.
+- Day 90 opens the recap once. Play until midnight or choose **Start new season** and confirm. The closing rank goes into the trophy case. Your level, badges, roadmaps, activity, cat, purchases, streak and gold carry over. A manual start keeps today's XP total and gold claim. Returning after midnight automatically advances the season and shows a missed recap.
+- To preview the last day, choose **Explore the demo → Map → Demo Controls → Jump to day 90**. This changes only the demo save.
+- A daily goal pays 50 gold once per day. Every seventh goal pays an extra 100 gold, even if you missed days. **Profile → Cat Studio** shows bonus progress, the last 30 transactions and the number of daily goals needed to afford a selected item.
+- Reopening a quest on the same day and in the same season reverses its XP. Gold and unlocked badges stay earned. Older completions can be reopened for practice without affecting your XP or paying out twice.
+
+## Daily workflow
 
 - Select **Daily XP** to see overdue work, tasks due today and quests finished today, grouped by roadmap. Paused, future-start and archived roadmaps stay out of the list. The daily goal and 500 XP cap are separate.
 - **Move to today** reschedules overdue work on roadmaps you can edit. To change a single deadline, use the calendar button in Overdue, Upcoming or Unscheduled. A phase step can have its own date without moving the other steps.
@@ -47,7 +56,7 @@ The file limit is 25 MB and 60 pages. There are safeguards for long-running jobs
 
 The PDF and page images stay on the device and are released when the preview closes. The map stores the file name, source snippets, page references and imported content. No uploaded PDF is included in this package. The game and social features use local browser state. External resource links open only when selected.
 
-V5.6 stores personal progress in `questline.v5.6` and demo progress in `questline.v5.6.demo`. Returning players with a readable save skip setup. The app looks for V5.5, V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
+V5.7 stores personal progress in `questline.v5.7` and demo progress in `questline.v5.7.demo`. Returning players with a readable save skip setup. The app looks for V5.6, V5.5, V5.4, V5.3, V5.2, V5.1, V5 and V2 data on the same browser origin. It leaves older keys untouched. V5.6 personal XP becomes both lifetime and current season XP. The demo retains its starting level offset. Gold history and the seven-goal counter begin with V5.7. An unreadable save is copied to a timestamped backup before recovery. If the only copy cannot be protected, saving pauses. If another tab has changed your save, export before reloading.
 
 Proof images are stored in IndexedDB when available. **Profile → Settings → Chat & data → Export local data** downloads a snapshot including the images. A full snapshot is separate from an importable roadmap blueprint. Use **Restore PDF blueprint** in the blueprint dialog for JSON exported from a PDF roadmap.
 
@@ -73,4 +82,4 @@ npm run standalone
 
 The dev server prints its local address. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML and exercise the compiled app in a simulated DOM. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
-The test suite exercises the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.
+The test suite exercises rank thresholds, season changes, XP reversals, gold bonuses, migration, the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.

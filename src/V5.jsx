@@ -233,7 +233,7 @@ export function Hub(){
  {act(t.editors.includes(name)?'Revoke edit access':'Allow roadmap edits',()=>patch({editors:t.editors.includes(name)?t.editors.filter(x=>x!==name):[...t.editors,name]}))}
  {act('Transfer ownership',()=>show('transfer',name))}
  {act('Remove from group',()=>show('remove',name))}</>:null}
-<details><summary>Public roadmap & achievements</summary><div className="vstack">{templates.find(v=>v[0]===g.social.posts.find(p=>p.author===name)?.road)?.slice(0,6).map(v=><p key={v}>{v}</p>)}{g.social.posts.filter(p=>p.author===name).map(p=><p key={p.id}>{p.title||p.text}</p>)}<p>{rank(f.xp)} · Spring season</p></div></details>
+<details><summary>Public roadmap & achievements</summary><div className="vstack">{templates.find(v=>v[0]===g.social.posts.find(p=>p.author===name)?.road)?.slice(0,6).map(v=><p key={v}>{v}</p>)}{g.social.posts.filter(p=>p.author===name).map(p=><p key={p.id}>{p.title||p.text}</p>)}<p>{rank(f.xp)} · Season {g.seasonNumber}</p></div></details>
  {act('Block player',()=>show('block',name))}
  {act('Report player',()=>show('report',name))}
  </ProfileCard>

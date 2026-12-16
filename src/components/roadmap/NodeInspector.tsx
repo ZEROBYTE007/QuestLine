@@ -1,4 +1,4 @@
-import {reward,locked,entries,requestTask} from '../../productivity/tasks'
+import {xpLabel,reviewOnly,locked,entries,requestTask} from '../../productivity/tasks'
 import {MapStatus} from '../../productivity/Maps'
 import type {Roadmap,SkillNode} from '../../types/game'
 import {tasks} from '../map/tasks'
@@ -20,7 +20,7 @@ function QuestList({map,quests}:{map:Roadmap;quests:SkillNode[]}) {
   const reason = locked(map)
   return <div className="questlist">
     {quests.map((q) => {
-      const xp = reward(map,q)?.xp ?? Math.round(q.xp * multiplier(game.streak))
+      const xp = xpLabel(game,map,q)
       return <div className="task" key={q.id}>
         <button className="tick" role="checkbox" aria-checked={q.done}
           aria-label={(q.done?'Reopen ':'Complete ') + q.title}
@@ -30,7 +30,7 @@ function QuestList({map,quests}:{map:Roadmap;quests:SkillNode[]}) {
         <button className="taskname" title={q.title} onClick={() => set({ selected: q.id })}>
           <b className={q.done ? 'line-through' : ''}>{q.challenge?'Boss · ':''}{q.title}</b>
           <small>
-            {xp ? '+'+xp+' XP' : '0 XP'} · {q.done ? 'Done' : q.optional ? 'Optional' : q.unscheduled
+            {xp !== 'Done' && xp + ' · '}{q.done ? 'Done' : q.optional ? 'Optional' : q.unscheduled
               ? 'Open' : q.due < 0 ? `${-q.due}d overdue` : q.due ? `In ${q.due}d` : 'Today'}
           </small>
         </button>
@@ -67,7 +67,7 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
             </button>
           </div>
           <small>
-            {n.challenge?'Boss':n.kind} · +{reward(m,n)?.xp??Math.round(n.xp * boost)} XP
+            {n.challenge?'Boss':n.kind} · {edit ? n.xp+' base XP' : xpLabel(g,m,n)}
           </small>
           {n.source&&<small title={n.source.text}>{m.pdfName} · p. {n.source.page} {n.level} {n.optional?'· Optional':''}</small>}
           {edit && m.nodes.includes(n) ? (
@@ -152,7 +152,7 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
                 disabled={n.kind!=='Phase'&&!!locked(m)} title={locked(m)} onClick={() => n.kind==='Phase'?set({page:'Studio',selected:n.id}):requestTask(m,n.id)}
               >
                 {n.kind==='Phase'?'Open in Studio':n.done
-                  ? 'Undo completion'
+                  ? 'Undo completion' : reviewOnly(g,m,n) ? 'Finish review'
                   : n.kind === 'Boss' || n.challenge
                     ? 'Upload Boss Proof'
                     : 'Complete ' + n.kind}
@@ -192,7 +192,7 @@ export function NodeInspector({phaseId}: {phaseId?:string}) {
               <Crown />
               <span>
                 <b>{boss.title}</b>
-                <small>Boss · +{Math.round(boss.xp * boost)} XP</small>
+                <small>Boss · {xpLabel(g,m,boss)}</small>
               </span>
               <ChevronRight />
             </button>

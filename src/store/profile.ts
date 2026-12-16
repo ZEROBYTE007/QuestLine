@@ -1,13 +1,28 @@
 import { createId } from '../lib/id'
 import type { Game } from '../types/game'
 import type { MessageData } from '../data/social'
+export { levelFor, levelProgress } from './season'
 
 export const dailyGoal = 250
 export const dailyPrize = 50
 export const goalFor = (game: Game) => [100, 250, 400].includes(game.profile.goal) ? game.profile.goal : dailyGoal
-const levelXP = (game: Game) => game.personal ? game.xp : game.xp - 840
-export const levelFor = (game: Game) => (game.personal ? 1 : 18) + Math.floor(levelXP(game) / 500)
-export const levelProgress = (game: Game) => ((levelXP(game) % 500 + 500) % 500) / 5
+export const bonusInterval = 7
+export const bonusPrize = 100
+export function goalPayout(game: Game) {
+  const { claimedDay, goalDays } = game.profile
+  const count = goalDays + Number(claimedDay !== game.lastDay)
+  return dailyPrize + (count > 0 && count % bonusInterval === 0 ? bonusPrize : 0)
+}
+type WalletEntry = { day: number; label: string; amount: number }
+const recordGold = (p: Profile, entry: WalletEntry) => [entry, ...p.wallet].slice(0, 30)
+export function daysToAfford(p: Profile, price: number) {
+  let days = 0, coins = p.coins
+  while (coins < price) {
+    days++
+    coins += dailyPrize + ((p.goalDays + days) % bonusInterval === 0 ? bonusPrize : 0)
+  }
+  return days
+}
 export const wardrobe = [
   { slot: 'coat', name: 'Tuxedo', price: 0 },
   { slot: 'coat', name: 'Tabby', price: 0 },
@@ -33,6 +48,7 @@ export function newProfile() {
     id, name: 'You', username: 'player_' + id.slice(-5).toLowerCase(), bio: '', status: '',
     goal: dailyGoal, tourDone: true, title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
     catName: 'Mochi', coins: 0, claimedDay: -1, owned: [] as string[],
+    goalDays: 0, wallet: [] as WalletEntry[],
     outfit: { coat: 'Tuxedo', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
     theme: 'System', accent: 'Gold', visibility: 'Friends', online: true,
     messages: 'Friends only', friendRequests: true, messageRequests: [] as MessageData[],
@@ -44,7 +60,7 @@ export type Profile = ReturnType<typeof newProfile>
 export const titles = [
   { name: 'Explorer', hint: 'Start a journey', earned: () => true },
   { name: 'Consistent Learner', hint: 'Reach a 7-day streak', earned: (g: Game) => g.streak >= 7 },
-  { name: 'Trailblazer', hint: 'Earn 1,000 XP', earned: (g: Game) => g.xp >= 1000 },
+  { name: 'Trailblazer', hint: 'Earn 1,000 lifetime XP', earned: (g: Game) => g.lifetimeXp >= 1000 },
   { name: 'Quest Master', hint: 'Defeat a boss', earned: (g: Game) => g.maps.some(m => m.nodes.some(n => (n.kind === 'Boss'||n.challenge) && n.done)) },
   { name: 'Night Owl', hint: 'Finish a quest after 9 pm', earned: (g: Game) => g.daily > 0 && new Date().getHours() >= 21 },
 ]
@@ -54,17 +70,22 @@ export function awardProfile(game: Game, completed = false) {
   const badges = titles.filter(t => !p.badges.includes(t.name) && (t.name !== 'Night Owl' || completed) && t.earned(game))
   const reward = game.daily >= goalFor(game) && game.lastDay > p.claimedDay
   if (!reward && !badges.length) return game
-  return { ...game, profile: {
+  const goalDays = p.goalDays + Number(reward)
+  const bonus = reward && goalDays % bonusInterval === 0
+  const payout = reward ? goalPayout(game) : 0
+  return { ...game, seasonGold: game.seasonGold + payout, profile: {
     ...p, badges: [...p.badges, ...badges.map(t => t.name)],
-    coins: p.coins + (reward ? dailyPrize : 0),
+    coins: p.coins + payout, goalDays,
+    wallet: reward ? recordGold(p, { day: game.lastDay, label: bonus ? 'Daily goal + 7-goal bonus' : 'Daily goal', amount: payout }) : p.wallet,
     claimedDay: reward ? game.lastDay : p.claimedDay,
   }}
 }
 
-export function equip(p: Profile, item: Item): Profile {
+export function equip(p: Profile, item: Item, day = p.claimedDay): Profile {
   const cost = p.owned.includes(item.name) ? 0 : item.price
   if (cost > p.coins) return p
   return { ...p, coins: p.coins - cost, owned: cost ? [...p.owned, item.name] : p.owned,
+    wallet: cost ? recordGold(p, { day, label: item.name, amount: -cost }) : p.wallet,
     outfit: { ...p.outfit, [item.slot]: item.name } }
 }
 

@@ -83,7 +83,7 @@ function VisibilityPreview() {
       <code>{p.id}{p.online && ' · Online'}</code>
       {visible ? <>
         <p>{p.status}</p><p>{p.bio}</p>
-        <b>{p.title} · {g.xp} XP · {g.streak} day streak</b>
+        <b>{p.title} · {g.lifetimeXp} lifetime XP · {g.streak} day streak</b>
       </> : <p>This profile is private.</p>}
     </div>
   </details>

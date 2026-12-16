@@ -17,7 +17,7 @@ export async function verifyStability() {
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   const game = freshGame()
   const partial = JSON.stringify({ ...game, version: undefined, profile: { name: 'Kai', outfit: { coat: 'Panda' } } })
-  for (const version of ['5.5', '5.4', '5.3', '5.2', '5.1', '5', '2']) {
+  for (const version of ['5.6', '5.5', '5.4', '5.3', '5.2', '5.1', '5', '2']) {
     const saved = new Map([[saveKey, '{broken'], ['questline.v' + version, partial]])
     const restored = loadGame(() => ({
       getItem: key => saved.get(key) ?? null,
@@ -27,7 +27,7 @@ export async function verifyStability() {
     assert.equal(restored.game.profile.outfit.coat, 'Panda')
     assert.equal(restored.game.profile.outfit.effect, 'No effect')
     assert.equal(restored.game.profile.accent, 'Gold')
-    assert.equal(restored.game.version, '5.6')
+    assert.equal(restored.game.version, '5.7')
     assert([...saved].some(([key, value]) => key.startsWith('questline.backup.') && value === '{broken'))
   }
   const blocked = loadGame(() => ({
@@ -157,7 +157,7 @@ export async function verifyStability() {
   assert.equal(personal.profile.outfit.coat, 'Tabby')
   assert.equal(JSON.parse(localStorage.getItem(saveKey)!).profile.catName, 'Kumo')
   state().updateProfile({goal:400,tourDone:true})
-  state().save({daily:120,xp:120})
+  state().save({daily:120,xp:120,lifetimeXp:120})
   state().updateProfile({goal:100})
   assert.equal(state().game.profile.coins, 50)
   state().updateProfile({goal:250})

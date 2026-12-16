@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Coins, Heart } from 'lucide-react'
-import { goalFor, dailyPrize, equip, wardrobe, type Item } from '../../store/profile'
+import { goalFor, goalPayout, bonusInterval, bonusPrize, daysToAfford, equip, wardrobe, type Item } from '../../store/profile'
 import { useGame } from '../../store/useGameStore'
 import { CatAvatar } from '../cat/CatAvatar'
 import { Meter } from '../hud/TopHud'
@@ -12,7 +12,7 @@ export function DailyReward() {
   return <div className="reward">
     <div className="row"><b>Daily goal</b><code>{Math.min(g.daily,dailyGoal)} / {dailyGoal} XP</code></div>
     <Meter value={Math.min(100, 100 * g.daily / dailyGoal)} />
-    <p>{paid ? 'Collected today' : 'Daily reward'} <strong className="gold-count"><Coins /> +{dailyPrize}</strong></p>
+    <p>{paid ? 'Collected today' : 'Daily reward'} <strong className="gold-count"><Coins /> +{goalPayout(g)}</strong></p>
   </div>
 }
 
@@ -33,12 +33,14 @@ export function CatStudio() {
   }
 
   const cost = item && !p.owned.includes(item.name) ? item.price : 0
+  const remaining = daysToAfford(p, cost)
+  const progress = p.goalDays % bonusInterval
   const preview = item ? { ...p.outfit, [item.slot]: item.name } : p.outfit
 
   function apply() {
     if (!item) return
-    const current = useGame.getState().game.profile
-    const next = equip(current, item)
+    const { profile: current, lastDay } = useGame.getState().game
+    const next = equip(current, item, lastDay)
     if (current === next) return
     updateProfile(next)
     select(undefined)
@@ -57,6 +59,11 @@ export function CatStudio() {
         <button className="outline-btn" disabled={!name.trim() || name.trim() === p.catName}>Save</button>
       </form>
       <DailyReward />
+      <div className="gold-bonus">
+        <div className="row"><b>Goal bonus</b><code>{progress} / {bonusInterval}</code></div>
+        <div aria-hidden="true">{Array.from({length:bonusInterval}, (_, i) => <i key={i} data-filled={i < progress} />)}</div>
+        <p>Earn {bonusPrize} extra gold every {bonusInterval} daily goals. Missed days keep your progress.</p>
+      </div>
     </section>
     <section className="profile-panel">
       <div className="row"><h2>Cat Studio</h2><strong className="gold-count"><Coins /> {p.coins} gold</strong></div>
@@ -77,6 +84,15 @@ export function CatStudio() {
           {cost > p.coins ? (cost - p.coins) + ' more gold needed' : cost ? 'Buy & equip · ' + cost + ' gold' : 'Equip ' + item.name}
         </button>
       </div>}
+      {remaining > 0 && <p>Reach your daily goal {remaining === 1 ? 'once more' : remaining + ' more times'} to afford {item?.name}.</p>}
+      <details className="gold-log">
+        <summary>Gold history</summary>
+        {!p.wallet.length && <p>Your daily rewards and purchases will appear here.</p>}
+        {p.wallet.map(({day, label, amount}, i) => <div className="row" key={i}>
+          <small>{new Date(day * 86400000).toLocaleDateString('en', {month:'short',day:'numeric',timeZone:'UTC'})}</small>
+          <span>{label}</span><code>{amount > 0 ? '+' : ''}{amount}</code>
+        </div>)}
+      </details>
     </section>
   </div>
 }

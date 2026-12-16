@@ -9,23 +9,8 @@ import { blockedMessage, conflictMessage, gameWriter } from './persistence'
 import { day } from '../data/mockData'
 import type { Game, Page, Proof, Roadmap, SkillNode } from '../types/game'
 import { awardProfile, type Profile } from './profile'
-export const tiers = [
-  'Gold II',
-  'Gold I',
-  'Platinum III',
-  'Platinum II',
-  'Platinum I',
-  'Diamond III',
-  'Diamond II',
-  'Diamond I',
-  'Apex',
-]
-const personalTiers = ['Bronze III', 'Bronze II', 'Bronze I', 'Silver III', 'Silver II', 'Silver I', 'Gold III', ...tiers]
-export const rank = (xp: number, game?: Game) => {
-  const ladder = game?.personal ? personalTiers : tiers
-  return ladder[Math.min(ladder.length - 1, Math.floor(xp / 1200))]
-}
-export const multiplier = (s: number) => (s >= 7 ? 1.25 : 1)
+import { rollToDay, startNextSeason, dueRecap } from './season'
+export { rank, multiplier } from './season'
 interface Store {
   setup?: 'welcome' | 'identity' | 'style' | 'journey'
   switchMode: (demo: boolean) => void
@@ -60,6 +45,9 @@ interface Store {
   friend: () => void
   reset: () => void
   roll: () => void
+  recapSeason?: number
+  showRecap: (number?: number) => void
+  startSeason: (expected: number) => void
 }
 const sessionKey = 'questline.active-mode'
 function inDemo() {
@@ -94,7 +82,7 @@ export const useGame = create<Store>((raw, get) => {
     try { sessionStorage.setItem(sessionKey, demo ? 'demo' : 'personal') } catch { /* In-memory mode is still available. */ }
     clearTimeout(timer)
     raw({
-      game: target.welcome ? target.game : awardProfile(target.game), setup: target.welcome ? 'welcome' : undefined,
+      game: target.welcome ? target.game : awardProfile(rollToDay(target.game, day())), setup: target.welcome ? 'welcome' : undefined,
       storageWarning: target.blocked ? blockedMessage : '', recovery: target.recovery,
       page: 'Map', profileTab: 'Overview', selected: '', dialog: '', toast: '', pdfFile: null,
       pendingTask:undefined,undoTask:undefined,focusTarget:undefined,searchHit:undefined,searchMatches:undefined,saving:false,qRequest: null, typingFrom: undefined, player: undefined, chatOpen: undefined, arenaTab: undefined, jump: undefined,
@@ -131,23 +119,29 @@ export const useGame = create<Store>((raw, get) => {
     timer = window.setTimeout(() => set({ toast: '',undoTask:undefined }), undoTask?6500:3100)
   },
   roll: () => {
-    const { game: g, save } = get()
-    const diff = day() - g.lastDay
-    if (diff > 0)
-      save({
-        lastDay: day(),
-        day: Math.min(90, g.day + diff),
-        daily: 0,
-        idleDays: g.idleDays + diff,
-        streak: diff > 1 || !g.daily ? 0 : g.streak,
-        maps: g.maps.map((m) => ({
-          ...m,
-          nodes: m.nodes.map((n) => ({
-            ...n, due: n.unscheduled ? 0 : n.due - diff,
-            stepDue: n.stepDue && Object.fromEntries(Object.entries(n.stepDue).map(([i, due]) => [i, due - diff])),
-          })),
-        })),
-      })
+    const g = get().game
+    const next = rollToDay(g, day())
+    if (next !== g) set({ game: next, undoTask: undefined })
+  },
+  showRecap: (number) => {
+    const { game, setup } = get()
+    if (setup) return
+    const pending = dueRecap(game)
+    const target = number ?? game.seasonNumber
+    if (target !== game.seasonNumber && !game.seasonHistory.some((item) => item.number === target)) return
+    set({
+      dialog: 'recap', recapSeason: target,
+      ...(pending === target ? { game: { ...game, recapSeenThrough: target } } : {}),
+    })
+  },
+  startSeason: (expected) => {
+    get().roll()
+    const { game, setup, storageWarning } = get()
+    if (setup || storageWarning) return
+    const next = startNextSeason(game, expected)
+    if (next === game) return
+    set({ game: next, dialog: '', recapSeason: undefined, undoTask: undefined })
+    get().notify('Season ' + next.seasonNumber + ' started · Level and gold kept')
   },
   finish: (id,proof,step,mapId)=>{
  const g=get().game
@@ -248,7 +242,8 @@ useGame.subscribe((state, old) => {
   if (old.setup || state.game.demo !== old.game.demo) return writer.schedule(state.game, true)
   const imported = state.game.maps.length > old.game.maps.length
   if (imported) writer.flush()
-  writer.schedule(state.game, imported||state.game.focus!==old.game.focus)
+  writer.schedule(state.game, imported||state.game.focus!==old.game.focus||
+    state.game.seasonNumber!==old.game.seasonNumber||state.game.recapSeenThrough!==old.game.recapSeenThrough)
 })
 useGame.getState().roll()
 const boot = useGame.getState()
@@ -258,6 +253,9 @@ if (!boot.setup) {
   boot.set({game:{...awarded}})
 }
 window.setInterval(() => useGame.getState().roll(), 30000)
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') useGame.getState().roll()
+})
 export const active = (g: Game) => g.maps[g.active]
 
 export function restoreGame(game:Game,expected:Game){

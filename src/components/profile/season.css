@@ -1,0 +1,166 @@
+/* Rank badges and overview */
+.rank-crest { flex:none; overflow:visible; filter:drop-shadow(0 2px 1px #0002) }
+.hud .hud-rank>.rank-crest { margin-right:-1.3vw }
+.hud .hud-rank code { white-space:nowrap }
+.rank-meter .meter, .profile-level .meter, .season-level .meter {
+  margin:9px 0; height:7px; border:0;
+}
+.rank-meter .meter i,.profile-level .meter i,.season-level .meter i { background:var(--accent-ink) }
+.rank-meter p,.profile-level p { color:var(--muted);font-size:12px }
+.player-progress { grid-column:1/-1;gap:14px }
+.progress-title,.profile-level code,.season-level span,.season-actions,.season-eyebrow,
+.season-hub .season-hero p,.season-today>span,.season-ladder p,.result-row {
+  display:flex;align-items:center;gap:8px
+}
+.progress-title small { color:var(--muted) }
+.progress-title button { margin-left:auto;font-size:13px;color:var(--accent-ink) }
+.progress-cards { display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:12px }
+.progress-cards>div,.progress-cards .rank-snapshot {
+  padding:16px; border-radius:13px; background:var(--paper);text-align:left;min-width:0;
+}
+.progress-cards .rank-snapshot { background:var(--accent-tint);gap:12px }
+.progress-cards .rank-snapshot>div { flex:1;min-width:0 }
+.rank-snapshot small,.profile-level small { color:var(--muted);letter-spacing:.06em }
+.progress-cards .rank-meter .row,.profile-level>.row:nth-child(2) { margin-top:5px }
+.progress-cards b { font-size:17px;letter-spacing:-.035em }
+.progress-cards .row { flex-wrap:wrap;gap:3px 7px }
+.progress-cards code { font-size:11px }
+.profile-level .row svg { color:var(--accent-ink);width:14px;height:14px }
+.profile-level code { gap:4px }
+.progress-cards .reward { display:flex;flex-direction:column;justify-content:center }
+.progress-cards .reward p { align-items:center;font-size:12px;flex-wrap:wrap }
+.result-row { width:100%;padding:10px 3px;border-top:1px solid var(--line);text-align:left;gap:12px }
+.result-row span { flex:1 }
+.result-row small { color:var(--muted);margin-bottom:3px;font-size:10px }
+.result-row code { white-space:nowrap }
+
+/* Season details */
+dialog:has(.season-hub) {
+  width:min(94vw,600px);max-height:92dvh;overflow:auto;border:1px solid var(--line);border-radius:22px;
+  background:var(--card);box-shadow:0 16px 75px #0004;scrollbar-width:thin;
+}
+dialog:has(.season-hub) article { padding:0;display:block;position:relative }
+dialog:has(.season-hub) button.close {
+  top:13px;right:13px;width:30px;height:30px;z-index:3;
+  background:#1118;color:white;border-radius:50%;border:1px solid #fff5;
+}
+dialog:has(.season-hub) button.close:hover {background:#111}
+.season-hero {
+  isolation:isolate;position:relative;overflow:hidden;background:#20211f;color:#fffaf1;
+  padding:27px 30px 22px;text-align:left;
+}
+.season-hero::before,.season-hero::after { content:'';position:absolute;inset:0;z-index:-1 }
+.season-hero::before {
+  background:url('/summit.webp') 60% 47% / cover;filter:grayscale(1) contrast(1.12);opacity:.6;
+}
+.season-hero::after {
+  background:linear-gradient(90deg,#181916ed 0%,#17181593 53%,#18191619),
+    linear-gradient(0deg,#171816f5,transparent 62%);
+}
+.season-eyebrow { font:550 11px var(--font-mono);letter-spacing:.07em;text-transform:uppercase;gap:12px }
+.season-eyebrow span { color:var(--accent-light) }
+.season-hero h1 {
+  margin:16px 0 5px;font-size:clamp(26px,5vw,39px);letter-spacing:-.055em;line-height:1.08;
+  max-width:70%;overflow-wrap:anywhere;
+}
+.season-hub .season-hero p {color:#fffaf1;font-size:15px;font-weight:600;margin:0;gap:6px}
+.season-hero p svg { fill:var(--accent-light);color:var(--accent-light);width:15px }
+.season-hero>span { display:block;margin-top:18px;font-size:13px }
+.season-emblem {
+  position:absolute;right:10%;top:10%;filter:drop-shadow(0 6px 14px #0006);
+  width:min(24%,130px);aspect-ratio:1;display:grid;place-items:center;
+}
+.season-emblem svg { width:100%;height:auto }
+.season-goal {margin-top:29px}
+.season-goal .meter {background:#ffffff39;border:none;height:7px;margin-bottom:8px}
+.season-goal .meter::after,.season-hub .meter::after {display:none}
+.season-goal .meter i {background:var(--accent-light)}
+.season-goal .row {font-size:13px;color:#f4f0e9}
+.season-main {padding:20px 26px 22px;display:grid;gap:18px;text-align:left}
+.season-main p {font-size:13px;color:var(--muted);line-height:1.5}
+.season-scores {display:grid;grid-template-columns:1fr 1fr 1.2fr 1.35fr;align-items:stretch}
+.season-scores>div {display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center;text-align:center}
+.season-scores>div+div {border-left:1px solid var(--line)}
+.season-scores b {font-size:18px;letter-spacing:-.035em}
+.season-scores span,.season-level span,.season-actions span,.season-today span span span {
+  color:var(--muted);font-size:12px;font-weight:500;
+}
+.season-scores svg,.season-level svg { color:var(--accent-ink);width:19px;height:19px }
+.season-level {padding:14px 16px;border-radius:12px;background:var(--paper);border:1px solid var(--line)}
+.season-level b {font-size:16px}
+.season-level span {gap:4px}
+.season-level .row {flex-wrap:wrap;gap:4px}
+.season-today {justify-content:space-between;text-align:left;padding:0 10px}
+.season-today>span {gap:12px}
+.season-today span span span {display:block;margin-top:3px}
+.season-today>span>svg {width:22px;height:22px;color:var(--accent-ink)}
+.season-actions {justify-content:space-between;padding-top:15px;border-top:1px solid var(--line);flex-wrap:wrap}
+.season-actions textarea {width:100%;height:88px}
+.season-actions>button {font-size:13px}
+.season-final {display:grid;gap:9px;padding:14px;border-radius:12px;background:var(--accent-tint)}
+.season-history,.season-ladder {overflow-y:auto;max-height:43dvh;scrollbar-width:thin}
+.season-history p {margin-top:15px}
+.ladder-head,.ladder-line {display:grid;grid-template-columns:minmax(122px,1.9fr) repeat(3,1fr);align-items:center;text-align:center;gap:4px}
+.ladder-head {font:550 11px var(--font-mono);color:var(--muted);text-transform:uppercase;padding:0 0 8px}
+.ladder-head span:first-child {text-align:left}
+.ladder-line {border-top:1px solid var(--line);padding:4px 0;font-size:13px}
+.ladder-line>div {display:flex;align-items:center;gap:9px}
+.ladder-line code {color:var(--muted);padding:7px 0;border-radius:8px}
+.ladder-line code:only-of-type {grid-column:2 / -1}
+.ladder-line [data-reached=true] {color:var(--ink)}
+.ladder-line [aria-current=step] {background:var(--accent-tint);color:var(--accent-ink);font-weight:700;box-shadow:inset 0 0 0 1px var(--accent)}
+.season-ladder p {font-size:12px;margin-top:8px}
+.gold-bonus {margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.gold-bonus>div {display:flex;gap:5px;margin:8px 0}
+.gold-bonus i {background:var(--line);height:7px;flex:1;border-radius:9px}
+.gold-bonus [data-filled=true] {background:var(--accent-ink)}
+.gold-log summary {font-weight:650;padding:8px 0}
+.gold-log .row {padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.gold-log .row span {flex:1}
+.gold-log small {font-size:10px;color:var(--muted)}
+@media(max-width:1100px) {
+  .progress-cards {grid-template-columns:1fr 1fr}
+  .progress-cards .rank-snapshot {grid-column:1/-1}
+  .hud .hud-rank>.rank-crest {display:none}
+}
+@media(max-width:760px) {
+  .hud .hud-rank code span {display:none}
+  .progress-title small {font-size:10px}
+  .progress-title {flex-wrap:wrap;gap:6px}
+  .progress-title button {font-size:12px}
+}
+@media(max-width:530px) {
+  .progress-cards {grid-template-columns:1fr}
+  .progress-cards>div,.progress-cards .rank-snapshot {padding:13px}
+  .progress-cards .rank-crest {width:58px;height:58px}
+  .progress-title small {display:none}
+  .season-main {padding:15px;gap:15px}
+  .season-hero {padding:23px 18px 17px}
+  .season-hero h1 {font-size:clamp(21px,6.6vw,32px)}
+  .season-eyebrow {font-size:10px;gap:7px}
+  .season-emblem {top:22%;right:6%;width:23%}
+  .season-hub .season-hero p,.season-goal .row,.season-goal code {font-size:12px}
+  .season-goal {margin-top:22px}
+  .season-scores {grid-template-columns:repeat(2,1fr);row-gap:15px}
+  .season-scores>div:nth-child(3) {border:0}
+  .season-scores b {font-size:16px}
+  .season-level {padding:12px}
+  .season-level span,.season-actions span {font-size:11px}
+  .season-actions>button,.season-final button {font-size:12px;padding:6px 9px}
+  .ladder-line {font-size:12px}
+  .ladder-line code {font-size:11px}
+  .ladder-line>div {gap:4px}
+  .ladder-line svg {width:24px;height:26px}
+  .ladder-line,.ladder-head {grid-template-columns:minmax(109px,1.8fr) repeat(3,1fr);gap:2px}
+  .season-main .ql-segments button {padding-inline:5px}
+  .result-row {gap:5px}
+}
+@media(max-width:365px) {
+  .hud .hud-rank .row b {font-size:10px}
+  .ladder-line svg {display:none}
+  .ladder-head,.ladder-line {grid-template-columns:88px repeat(3,1fr)}
+  .ladder-line code {font-size:10px}
+  .season-main {padding:12px}
+  .season-scores {row-gap:10px}
+  .season-actions>button {min-height:32px}
+}

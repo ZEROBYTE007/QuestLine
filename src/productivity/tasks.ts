@@ -2,6 +2,7 @@ import { phaseOf, tasks, taskById } from '../components/map/tasks'
 import type { Game, Roadmap, SkillNode } from '../types/game'
 import { useGame } from '../store/useGameStore'
 import { canEdit } from '../world'
+import { availableXP, banked, type Credit } from '../store/season'
 import type { Target } from './time'
 
 export const live = (m: Roadmap) => !m.archivedAt && !m.vacant
@@ -59,13 +60,22 @@ export function moveToToday(game: Game, target?: Target) {
   })
   return { maps, count }
 }
-type Award = { day: number; xp: number }
-export function reward(m: Roadmap, t: SkillNode) {
-  if (!t.done) return
-  const direct = (t as SkillNode & { award?: Award }).award
+function credit(m: Roadmap, t: SkillNode) {
+  const direct = (t as SkillNode & { award?: Credit }).award
   if (direct) return direct
-  const parent = phaseOf(m, t.id) as (SkillNode & { parts?: Record<string, Award> }) | undefined
+  const parent = phaseOf(m, t.id) as (SkillNode & { parts?: Record<string, Credit> }) | undefined
   return parent?.parts?.[t.id]
+}
+export const reward = (m: Roadmap, t: SkillNode) => t.done ? credit(m, t) : undefined
+export function reviewOnly(g: Game, m: Roadmap, t: SkillNode) {
+  const paid = credit(m, t)
+  return paid ? banked(g, paid) : t.done
+}
+export function xpLabel(g: Game, m: Roadmap, t: SkillNode) {
+  if (!t.done && reviewOnly(g, m, t)) return 'Review'
+  if (t.done && !reward(m,t)) return 'Done'
+  const amount = reward(m, t)?.xp ?? availableXP(g, t)
+  return amount ? '+' + amount + ' XP' : '0 XP'
 }
 export const completedToday = (m: Roadmap, t: SkillNode, day: number) => {
   const when = reward(m, t)?.day

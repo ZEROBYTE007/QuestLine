@@ -37,6 +37,7 @@ const { createRoot } = require('react-dom/client')
 const source = es.buildSync({
   stdin: {
     contents: [
+      "export {verifySeason} from './season.test'",
       "export {verifyProductivity} from './productivity.test'",
       "export {verifyStability} from './stability.test'",
       "export {Workspace} from './src/pdf/Preview'",
@@ -141,7 +142,7 @@ async function start() {
   assert.equal(state().game.maps.length, savedCount + 1)
   assert.equal(state().game.squad.mode, 'Solo')
   assert.notEqual(map().id, original)
-  assert.equal(JSON.parse(localStorage.getItem('questline.v5.6')).maps.at(-1).id, map().id)
+  assert.equal(JSON.parse(localStorage.getItem('questline.v5.7')).maps.at(-1).id, map().id)
   const m = map(),
     q = tasks(m, m.nodes[0]),
     next = m.nodes.find((n) => n.title === 'Week 2')
@@ -192,6 +193,7 @@ async function start() {
 }
 start()
   .then(mod.exports.verifyStability)
+  .then(mod.exports.verifySeason)
   .then(mod.exports.verifyProductivity)
   .then(() => {
     window.close()

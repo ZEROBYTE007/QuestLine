@@ -30,8 +30,8 @@ export async function verifyProductivity() {
   const q = b.nodes.find((n: any) => n.kind === 'Quest')!
   Object.assign(q, { xp: 70, due: 0, unscheduled: false })
   const g = { ...p, maps: [a, b], teams: { [a.id]: team(), [b.id]: team() } }
-  assert.equal(levelProgress({ ...g, xp: 600, daily: 10 }), 20)
-  assert.equal(levelProgress({ ...g, personal: false, xp: 965, daily: 10 }), 25)
+  assert.equal(levelProgress({ ...g, lifetimeXp: 600, daily: 10 }), 20)
+  assert.equal(levelProgress({ ...g, personal: false, lifetimeXp: 8625, xp: 965, daily: 10 }), 25)
   state().set({ game: g, page: 'Quests', setup: undefined, dialog: '' })
   flushSave()
   assert.ok(todayRows(g).find((r) => r.map.id === b.id))
@@ -144,7 +144,7 @@ export async function verifyProductivity() {
   assert.equal(document.querySelectorAll('.questlist .task').length, 3)
   await render(null)
   state().set({ game: g, page: 'Quests' })
-  state().save({ daily: 490, xp: 490 })
+  state().save({ daily: 490, xp: 490, lifetimeXp: 490 })
   requestTask(b, q.id)
   assert.equal(state().game.xp, 500)
   state().finish(q.id, undefined, undefined, b.id)
@@ -290,7 +290,7 @@ export async function verifyProductivity() {
   assert.throws(() => validateBackup(json, true), /personal/)
   assert.throws(() => validateBackup('not json', false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, welcome: true }), false))
-  assert.equal(validateBackup(JSON.stringify({ ...p, version: '5.5' }), false).version, '5.6')
+  assert.equal(validateBackup(JSON.stringify({ ...p, version: '5.5' }), false).version, '5.7')
   assert.throws(() => validateBackup(JSON.stringify({ ...source, active: 91 }), false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, maps: [b, b] }), false))
   assert.throws(() => validateBackup(JSON.stringify({ ...source, focusLog: [{ ...ended.focusLog![0], label: {} }] }), false))

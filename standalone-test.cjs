@@ -2,7 +2,7 @@
 const { JSDOM, VirtualConsole } = require('jsdom'),
   { readFileSync } = require('node:fs'),
   assert = require('node:assert/strict')
-const html = readFileSync('dist/Questline-V5.6.html', 'utf-8')
+const html = readFileSync('dist/Questline-V5.7.html', 'utf-8')
 assert.ok(html.match(/\.ql-menu/) && html.includes('map-search'))
 const problems = []
 const out = new VirtualConsole()
@@ -69,11 +69,26 @@ async function click(s) {
 }
 async function run() {
   await wait(330)
-  assert.equal(d.title, 'Questline V5.6')
+  assert.equal(d.title, 'Questline V5.7')
   assert.match(query('.first-intro').textContent, /Restore backup/)
   await click('.first-intro > .outline-btn')
   assert.equal(d.documentElement.dataset.theme, 'Dark')
   assert.ok(query('.meter'))
+  await click('.demo button[aria-expanded]')
+  assert.equal(d.querySelector('.season-hub'), null)
+  const jump = Array.from(d.querySelectorAll('.demo button')).find(button => button.textContent === 'Jump to day 90')
+  assert.ok(jump)
+  jump.click()
+  await wait()
+  assert.match(query('.season-final').textContent, /Your final day/)
+  await click('.season-final button:first-child')
+  assert.equal(d.querySelector('.season-hub'), null)
+  await click('.hud-rank')
+  assert.match(query('.season-hub').textContent, /8,500 lifetime XP/)
+  await click('.season-main .ql-segments button:nth-child(2)')
+  assert.equal(d.querySelectorAll('.ladder-line code').length, 20)
+  assert.match(query('.season-ladder').textContent, /36,000/)
+  await click('dialog .close')
   await click('header nav button[title="Edit your roadmap"]')
   await click('.switch-map')
   assert.equal(query('[role=listbox]').parentElement, d.body)
@@ -95,7 +110,7 @@ async function run() {
   assert.equal(d.querySelectorAll('select').length, 0)
   assert.deepEqual(problems, [])
   console.log(
-    'Standalone DOM smoke passed: welcome, dark demo, Studio, themed switcher, manage, search, Today, nested focus list and running timer',
+    'Standalone DOM smoke passed: welcome, dark demo, day 90, season recap, ranks, Studio, themed switcher, manage, search, Today, nested focus list and running timer',
   )
 }
 run()

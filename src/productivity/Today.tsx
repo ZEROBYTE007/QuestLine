@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight, Check, Timer, ArrowLeft, CalendarPlus, Map as MapIcon, FolderOpen, CalendarCheck } from 'lucide-react'
-import { useGame, multiplier } from '../store/useGameStore'
+import { useGame } from '../store/useGameStore'
+import { reviewOnly, xpLabel } from './tasks'
 import { goalFor } from '../store/profile'
 import { taskById, phaseOf } from '../components/map/tasks'
 import { CatAvatar } from '../components/cat/CatAvatar'
@@ -125,7 +126,7 @@ export function Today() {
           {items.map((t) => {
             const ref = { mapId: map.id, id: t.id }
             const phase = phaseOf(map, t.id)
-            const xp = reward(map, t)?.xp ?? Math.round(t.xp * multiplier(g.streak))
+            const xp = xpLabel(g, map, t)
             return (
               <div className="today-task" key={t.id}>
                 <button className="tick" role="checkbox" aria-checked={t.done}
@@ -142,7 +143,7 @@ export function Today() {
                     {t.optional ? ' · Optional' : ''}
                   </span>
                 </button>
-                <code>{xp ? '+' + xp + ' XP' : '0 XP'}</code>
+                <code>{xp}</code>
                 {!t.done && (tab === 'Upcoming' || tab === 'Unscheduled' || tab === 'Overdue') && canSchedule(g, map) && (
                   <button title={'Move to today · ' + t.title} onClick={() => schedule(ref)}><CalendarPlus size={17} /></button>
                 )}
@@ -173,7 +174,9 @@ export function Reopen() {
       <small>{m?.title}</small>
       <h1>Reopen quest?</h1>
       <p>{q?.title}</p>
-      <p>This reverses its XP and updates your progress. Published proof stays in the feed.</p>
+      <p>{q && m && reviewOnly(s.game, m, q)
+        ? 'You can practice this quest again. Its original XP stays on record and repeating it earns no extra XP.'
+        : 'This reverses today’s XP and updates your progress. Published proof stays in the feed.'}</p>
       <div className="row">
         <button onClick={close}>Keep completed</button>
         <button

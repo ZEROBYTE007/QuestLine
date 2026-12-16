@@ -3,11 +3,12 @@ import { day, initial } from '../data/mockData'
 import { start, team } from '../world'
 import { upgrade } from './progress'
 import { newProfile } from './profile'
+import { newProgression, readProgression } from './season'
 
-export const saveVersion = '5.6'
+export const saveVersion = '5.7'
 export const saveKey = 'questline.v' + saveVersion
 export const demoKey = saveKey + '.demo'
-const versions = [saveKey, 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
+const versions = [saveKey, 'questline.v5.6', 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
 
 export function freshGame(): Game {
   const game = start(upgrade(initial()))
@@ -19,7 +20,7 @@ export function freshGame(): Game {
 export function personalGame(profile: Game['profile'], map: Roadmap): Game {
   const solo = team()
   return start(upgrade({
-    version: saveVersion, personal: true, demo: false,
+    ...newProgression(), version: saveVersion, personal: true, demo: false,
     profile: {
       ...newProfile(), id: profile.id, name: profile.name, username: profile.username,
       catName: profile.catName, outfit: { ...profile.outfit }, theme: profile.theme,
@@ -88,7 +89,12 @@ export function migrate(value: unknown): Game {
   if ([...game.proofs, ...(game.social?.posts ?? [])].some(post => !post || (post.image != null && typeof post.image !== 'string')))
     throw Error('Invalid proof')
   if (value.teams != null && !record(value.teams)) throw Error('Invalid teams')
-  return start(upgrade(game))
+  const progression = readProgression(saved.version === saveVersion ? saved : { ...game, version: saved.version })
+  if (!Number.isSafeInteger(profile.goalDays) || profile.goalDays < 0 ||
+      !Number.isSafeInteger(profile.coins) || profile.coins < 0 ||
+      !Array.isArray(profile.wallet) || profile.wallet.some((v) => !v || typeof v.label !== 'string'
+        || !Number.isInteger(v.day) || !Number.isInteger(v.amount))) throw Error('Invalid gold balance')
+  return start(upgrade({ ...game, ...progression }))
 }
 
 type StorageAccess = Pick<Storage, 'getItem' | 'setItem'>
@@ -106,7 +112,7 @@ export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame
   let original: string | null = null
   let recovery: string | undefined
   let blocked = false
-  for (const key of demo ? [demoKey,'questline.v5.5.demo'] : versions) {
+  for (const key of demo ? [demoKey,'questline.v5.6.demo','questline.v5.5.demo'] : versions) {
     let raw: string | null
     try {
       raw = storage().getItem(key)

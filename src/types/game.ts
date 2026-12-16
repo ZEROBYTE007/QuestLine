@@ -1,4 +1,5 @@
 import type {XYPosition,Edge} from '@xyflow/react'
+import type { Progression } from '../store/season'
 export type Kind='Phase'|'Quest'|'Boss'
 export type Category='Tech'|'Fitness'|'Academics'|'Creative'
 export interface SkillNode {challenge?:boolean;optional?:boolean;level?:string;unscheduled?:boolean;stepDue?:Record<number,number>;source?:{page:number;text:string};resource?:string;id:string;kind:Kind;title:string;position:XYPosition;mobile?:XYPosition;xp:number;due:number;done:boolean;prompt:string;steps:string[];checked:boolean[]}
@@ -8,7 +9,7 @@ export interface Member extends CatState{name:string;xp:number;spot:number}
 export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;name:string;members:Member[]}
 export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
-export interface Game extends CatState,Season {
+export interface Game extends CatState,Season,Progression {
  teams?:Record<string,Squad>
  focus?:import('../productivity/time').Session
  focusLog?:import('../productivity/time').SessionRecord[]

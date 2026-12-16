@@ -64,9 +64,11 @@ export function Guide() {
 const entries = [
   ['Questline', 'A roadmap for one goal. Each phase contains quests and smaller checklist steps.'],
   ['Boss & proof', 'A milestone you finish by attaching a link, image or two lines of takeaways.'],
-  ['XP, level & rank', 'Quests award experience points (XP). XP advances your level and season rank.'],
+  ['XP, level & rank', 'Earn a level every 500 lifetime XP. Season XP moves you from Bronze III toward Apex. Select your rank to see every step.'],
+  ['Seasons', 'Each season lasts 90 days. Your closing rank goes into your trophy case. Your level, streak, roadmaps, cat and gold carry over.'],
+  ['Daily XP', 'You can earn up to 500 XP per day. Undo a quest today to reverse its XP. Reopen older quests for practice without changing earned XP.'],
   ['Streak', 'Earn XP on consecutive days. A seven-day streak increases quest XP by 25%.'],
-  ['Gold', 'Reaching your daily goal earns 50 gold once per day. Spend it in Cat Studio. You can earn up to 500 XP per day.'],
+  ['Gold', 'Reaching your daily goal earns 50 gold once per day. Every seventh goal adds 100 gold, even if you missed a day. Cat Studio shows prices, purchases and earnings.'],
   ['Studio & Arena', 'Edit your roadmap in Studio. See rankings and compare progress in Arena.'],
   ['Social & Respect', 'Respect is a reaction to a post. Chats, invites and players are simulated on this device.'],
 ]

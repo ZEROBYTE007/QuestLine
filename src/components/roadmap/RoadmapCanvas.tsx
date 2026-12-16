@@ -1,4 +1,4 @@
-import {locked,requestTask} from '../../productivity/tasks'
+import {locked,requestTask,xpLabel} from '../../productivity/tasks'
 import {Switcher} from '../../productivity/Maps'
 import {Choice} from '../../productivity/Choice'
 // Studio canvas for editing nodes and connections.
@@ -32,7 +32,7 @@ import {
   LockKeyhole,
   GitFork,
 } from 'lucide-react'
-import { useGame, active, multiplier } from '../../store/useGameStore'
+import { useGame, active } from '../../store/useGameStore'
 import type { SkillNode } from '../../types/game'
 import { CatJumpOverlay } from '../cat/CatJumpOverlay'
 import { CreativeToolbar } from './CreativeToolbar'
@@ -83,7 +83,7 @@ function QuestNode({ n, edit }: Data) {
       <div>
         <b>{n.challenge?'Boss · ':''}{n.title}</b>
         <small>
-          +{Math.round(n.xp * multiplier(game.streak))} XP ·{' '}
+          {edit ? n.xp+' base XP' : xpLabel(game, active(game), n)} ·{' '}
           {n.unscheduled ? 'Open' : n.due === 0 ? 'Today' : n.due + 'd'}
         </small>
       </div>

@@ -1,11 +1,12 @@
 import {levelFor} from '../../store/profile'
 import { useState } from 'react'
-import { Award, Check, Coins, Copy, Flame, Lock, Pencil, Settings, Trophy, Zap } from 'lucide-react'
+import { Award, Check, Coins, Copy, Lock, Pencil, Settings } from 'lucide-react'
 import { categories } from '../../data/mockData'
-import { useGame, rank } from '../../store/useGameStore'
+import { useGame } from '../../store/useGameStore'
 import { inboxCount, titles } from '../../store/profile'
 import { CatAvatar } from '../cat/CatAvatar'
-import { CatStudio, DailyReward } from './CatStudio'
+import { CatStudio } from './CatStudio'
+import { SeasonProgress, TrophyCase } from './SeasonProgress'
 import { Friends, Inbox } from './Friends'
 import { ActivityGrid } from './ActivityGrid'
 import { Preferences } from './Preferences'
@@ -26,20 +27,11 @@ function Radar() {
 }
 
 function Overview() {
-  const { game: g, set, updateProfile } = useGame()
+  const { game: g, updateProfile } = useGame()
   const p = g.profile
   return <div className="profile-grid overview-grid">
+    <SeasonProgress />
     <ActivityGrid log={g.focusLog} days={g.activityDays ?? {}} today={g.lastDay} />
-    <section className="profile-panel season-panel">
-      <h2>Season progress</h2>
-      <div className="profile-stats">
-        <div><Trophy /><b>{rank(g.xp,g)}</b><small>Rank</small></div>
-        <div><Zap /><b>{g.xp.toLocaleString()}</b><small>Season XP</small></div>
-        <div><Flame /><b>{g.streak} days</b><small>Streak</small></div>
-      </div>
-      <DailyReward />
-      <button className="outline-btn" onClick={() => set({dialog:'recap'})}>Season recap</button>
-    </section>
     <section className="profile-panel">
       <div className="row"><h2>Badges & titles</h2><code>{p.badges.length} / {titles.length}</code></div>
       {titles.map(t => {
@@ -50,13 +42,8 @@ function Overview() {
         </button>
       })}
     </section>
+    <TrophyCase />
     <section className="profile-panel"><h2>Skill radar</h2><Radar /></section>
-    <section className="profile-panel"><h2>Trophy case</h2>
-      {!g.demo && !g.proofs.some(proof => proof.name === 'You') &&
-        <div className="empty-action">Your first boss trophy will appear here.<button className="outline-btn" onClick={() => set({page:'Map'})}>Open map</button></div>}
-      {[...(g.demo ? ['Winter · Platinum I', 'Fall · Gold III'] : []), ...g.proofs.filter(v => v.name === 'You').map(v => v.title)].map((title,i) =>
-        <div key={i} className="trophy"><Trophy />{title}</div>)}
-    </section>
   </div>
 }
 

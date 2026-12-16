@@ -1,4 +1,5 @@
 import {matchesPlayer, playerId, presence} from './store/profile'
+import {RankMeter} from './components/profile/SeasonProgress'
 import {useState} from 'react'
 import {motion} from 'motion/react'
 import {Gamepad2,Check,Plus,Crown,Ellipsis,Copy,ArrowRight,ArrowUpRight,Flag,UserPlus,Users,ScrollText,X,MessageCircle,ChevronDown} from 'lucide-react'
@@ -131,17 +132,16 @@ export function Comparison({children}){
 }
 export function ArenaRace(){
  const {game:g,save,arenaTab,set}=useGame(),m=active(g),[tab,T]=useState(arenaTab||'Friends'),[cat,C]=useState(m.category)
- const next=(Math.floor(g.xp/1200)+1)*1200
- return <section className="view arenaRace"><small>Spring season · Day {g.day} / 90</small><h1>90-Day Arena</h1>
+ return <section className="view arenaRace"><small>Season {g.seasonNumber} · Day {g.day} / 90</small><h1>90-Day Arena</h1>
  <div className="tabs vwrap">{['Nearby Rivals','Friends','My Group','Global Top 100','Categories','Discover'].map(v=><button key={v} aria-pressed={v===tab} onClick={()=>{set({arenaTab:v});T(v)}}>{v}</button>)}</div>
  {tab==='Categories'&&<Tabs values={categories} value={cat} on={C}/>}
  <div className="columns"><div className="box raceCard">{tab==='Discover'?<Discover/>:<>
  <Tracks filter={tab} category={cat}/>
  {tab==='My Group'&&<button className="outline-btn" onClick={()=>show('group')}>Manage group</button>}
  </>}</div>
- <div className="stack"><div className="box stack ladder"><h2>Rank ladder</h2><div className="row"><b><img src="./laurel.png" alt=""/>{rank(g.xp,g)}</b><code>{fmt(g.xp%1200)} / 1,200 XP</code></div>
- <span className="meter"><i style={{width:g.xp%1200/12+'%'}}/></span>
- <span>{rank(next,g)===rank(g.xp,g)?'Apex reached':fmt(next-g.xp)+' XP to '+rank(next,g)}</span>
+ <div className="stack"><div className="box stack ladder"><h2>Rank ladder</h2>
+ <RankMeter xp={g.xp}/>
+ <button className="outline-btn" onClick={()=>useGame.getState().showRecap()}>Season recap and ranks</button>
  </div><Requests/><details className="box raceExtra"><summary>Season settings</summary>
  <button className="outline-btn" aria-pressed={g.sprint} onClick={()=>save({sprint:!g.sprint})}>7-Day Placement Sprint · {g.sprint?'On':'Off'}</button><p>Daily rewards stop at 500 XP, including bonuses.</p></details></div>
  </div></section>
