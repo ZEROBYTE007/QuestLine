@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy, Pencil, Pin, Reply, Trash2, X } from 'lucide-react'
 import type { MessageData } from '../../data/social'
 import { useGame } from '../../store/useGameStore'
-import { updateThread } from './useSocial'
+import { deleteMessage, updateThread } from './useSocial'
 
 export const reactions = ['❤️','😂','🔥','👍','😭','🎉']
 export function reactionsFor(m: MessageData): Record<string,string> {
@@ -24,16 +24,16 @@ export function MessageActions({message:m, threadId, close, reply}: Props) {
   const votes = reactionsFor(m)
   useEffect(() => { ref.current?.showModal() }, [])
 
-  function change(patch: Partial<MessageData> | null) {
+  function change(patch: Partial<MessageData>) {
     const thread = useGame.getState().game.social!.threads.find(t => t.id === threadId)
     if (!thread) return
-    const kept = patch ? thread.items : thread.items.filter(i => i.id !== m.id)
-    const items = kept.map(i => {
-      if (i.id === m.id) return { ...i, ...patch }
-      if (i.quoteId === m.id && (!patch || patch.deleted)) return { ...i, quote: 'Message deleted' }
-      return i
-    })
+    const items = thread.items.map(i => i.id === m.id ? { ...i, ...patch } : i)
     updateThread(threadId, { items })
+    close()
+  }
+
+  function remove() {
+    deleteMessage(threadId, m.id)
     close()
   }
 
@@ -52,12 +52,11 @@ export function MessageActions({message:m, threadId, close, reply}: Props) {
         <textarea aria-label="Edit message" maxLength={2000} autoFocus value={text} onChange={e => write(e.target.value)} />
         <button className="black" disabled={!text.trim()} onClick={() => change({text:text.trim(), edited:true})}>Save changes</button>
       </> : action === 'delete' ? <>
-        <p>Delete this message?</p>
-        <button className="outline-btn" onClick={() => change(null)}>Delete for me</button>
-        {mine && !m.deleted && <button className="black" onClick={() => change({
-          deleted:true, text:'Message deleted', quote:undefined, quoteId:undefined, card:undefined,
-          reaction:undefined, reactions:undefined, edited:false, pinned:false,
-        })}>Delete for everyone</button>}
+        <p>{threadId === 'Notes' ? 'Delete this note?' : 'Delete this message?'}</p>
+        {threadId === 'Notes' ? <button className="black" onClick={remove}>Delete note</button> : <>
+          <button className="outline-btn" onClick={remove}>Delete for me</button>
+          {mine && <button className="black" onClick={remove}>Delete for everyone</button>}
+        </>}
         <button onClick={close}>Cancel</button>
       </> : <>
         <p>{m.text || m.card?.title}</p>

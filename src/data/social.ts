@@ -4,6 +4,29 @@ export type Post={groupCode?:string;mapId?:string;id:string;author:string;time:n
 export type Reaction={liked?:boolean;saved?:boolean;comments?:string[]}
 export type MessageData={id:string;author:string;time:number;text:string;quote?:string;reaction?:string;reactions?:Record<string,string>;edited?:boolean;deleted?:boolean;quoteId?:string;card?:{title:string;type:string;postId?:string;proofKey?:string};pinned?:boolean}
 export type Thread={id:string;title:string;group:boolean;unread:number;items:MessageData[]}
+
+// A reply owns its text, but its quote belongs to the original message.
+// Older saves used a deleted flag and stored a placeholder in both places.
+export function cleanThread(thread: Thread, remove?: (message: MessageData) => boolean): Thread {
+  const kept = thread.items.filter(message => !message.deleted && !remove?.(message))
+  const ids = new Set(kept.map(message => message.id))
+  const items = kept.map(message => {
+    if (!message.quoteId || ids.has(message.quoteId)) return message
+    const { quote, quoteId, ...reply } = message
+    return reply
+  })
+  if (items.length === thread.items.length && items.every((item, i) => item === thread.items[i])) return thread
+  return { ...thread, items, unread: Math.min(thread.unread, items.length) }
+}
+
+export function cleanChats(threads: Thread[], chatLog: Record<string, Thread[]> = {},
+  remove?: (message: MessageData) => boolean) {
+  const clean = (thread: Thread) => cleanThread(thread, remove)
+  return {
+    threads: threads.map(clean),
+    chatLog: Object.fromEntries(Object.entries(chatLog).map(([code, saved]) => [code, saved.map(clean)])),
+  }
+}
 export type Social={posts:Post[];interactions:Record<string,Reaction>;threads:Thread[];active:string;since:number;activity?:{name:string;title:string;time:number}}
 export function seedSocial(legacy:Record<string,string[]>):Social{
  const since=Date.now(),ago=(m:number)=>since-m*60000,road='Full-Stack Backend Engineer'

@@ -15,7 +15,7 @@ export interface Roadmap {
 export interface CatState {idleDays:number}
 export interface Member extends CatState{name:string;xp:number;spot:number}
 export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;name:string;members:Member[]}
-export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number}
+export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number;hiddenFromFeed?:boolean}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
 export interface Game extends CatState,Season,Progression {
  teams?:Record<string,Squad>

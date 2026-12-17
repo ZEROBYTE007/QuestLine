@@ -2,6 +2,7 @@ import { createId } from '../../lib/id'
 import {useGame} from '../../store/useGameStore'
 import type {Game} from '../../types/game'
 import type {MessageData,Post,Social,Thread} from '../../data/social'
+import {cleanChats, cleanThread} from '../../data/social'
 export function updateSocial(change:Partial<Social>){const {game,save}=useGame.getState();save({social:{...game.social!,...change}})}
 export function updateThread(id:string,change:Partial<Thread>){const s=useGame.getState().game.social!;updateSocial({threads:s.threads.map(t=>t.id===id?{...t,...change}:t)})}
 export function openThread(id:string){const g=useGame.getState().game,s=g.social!;if(g.blocked.includes(id)||!s.threads.some(t=>t.id===id))return;updateSocial({active:id,threads:s.threads.map(t=>t.id===id?{...t,unread:0}:t)})}
@@ -12,7 +13,41 @@ function outgoing(text: string, card?: MessageData['card'], quote?: string, quot
 export function send(text: string, card?: MessageData['card'], quote?: string, quoteId?: string) {
   const social = useGame.getState().game.social!
   const thread = social.threads.find(t => t.id === social.active)
-  if (thread) updateThread(thread.id, { items: [...thread.items, outgoing(text, card, quote, quoteId)] })
+  if (!thread) return
+  const canQuote = quoteId && thread.items.some(item => item.id === quoteId && !item.deleted)
+  const message = canQuote ? outgoing(text, card, quote, quoteId) : outgoing(text, card)
+  updateThread(thread.id, { items: [...thread.items, message] })
+}
+
+export function deleteMessage(threadId: string, messageId: string) {
+  const thread = useGame.getState().game.social!.threads.find(t => t.id === threadId)
+  if (thread) updateThread(threadId, cleanThread(thread, item => item.id === messageId))
+}
+
+// Proof IDs count from the oldest entry. Never splice the proof history, or
+// another post could inherit its ID, comments and links after a reload.
+function proofPostId(game: Game, index: number) {
+  return 'proof-' + (game.proofs.length - index)
+}
+
+export function deletePost(id: string) {
+  const { game, save } = useGame.getState()
+  const social = game.social!
+  const post = social.posts.find(item => item.id === id)
+  const proofIndex = post ? -1 : game.proofs.findIndex((proof, index) =>
+    !proof.hiddenFromFeed && proofPostId(game, index) === id)
+  if ((post ? post.author : game.proofs[proofIndex]?.name) !== 'You') return false
+
+  const interactions = { ...social.interactions }
+  delete interactions[id]
+  const { threads, chatLog } = cleanChats(social.threads, game.chatLog, item => item.card?.postId === id)
+  save({
+    social: { ...social, posts: social.posts.filter(item => item.id !== id), interactions, threads },
+    chatLog,
+    proofs: post ? game.proofs : game.proofs.map((proof, index) =>
+      index === proofIndex ? { ...proof, hiddenFromFeed: true } : proof),
+  })
+  return true
 }
 
 type Recipient = Pick<Thread, 'id' | 'title' | 'group'>
@@ -50,6 +85,13 @@ export function sharePost(post: Post, ids: string[]) {
   updateSocial({ threads: [...threads.values()] })
   return true
 }
-export function useSocial(){const g=useGame(s=>s.game),s=g.social!;const proofs:Post[]=g.proofs.map((p,i)=>({id:'proof-'+(g.proofs.length-i),author:p.name,time:p.time??s.since-(i+2)*86400000,road:p.road??'Full-Stack Backend Engineer',kind:'Proof',text:p.detail,title:p.title,image:p.image,count:p.respect,xp:p.gain,squad:true}));const threads=s.threads.filter(t=>!g.blocked.includes(t.id)).map(t=>({...t,unread:t.group&&g.squad.muted?0:t.unread,items:t.items.filter(i=>!g.blocked.includes(i.author))}))
+export function useSocial(){
+ const g=useGame(s=>s.game),s=g.social!
+ const proofs:Post[]=g.proofs.flatMap((p,i)=>p.hiddenFromFeed ? [] : [{
+   id:proofPostId(g,i),author:p.name,time:p.time??s.since-(i+2)*86400000,
+   road:p.road??'Full-Stack Backend Engineer',kind:'Proof' as const,text:p.detail,
+   title:p.title,image:p.image,count:p.respect,xp:p.gain,squad:true,
+ }])
+ const threads=s.threads.filter(t=>!g.blocked.includes(t.id)).map(t=>({...t,unread:t.group&&g.squad.muted?0:t.unread,items:t.items.filter(i=>!i.deleted&&!g.blocked.includes(i.author))}))
  const posts=[...s.posts,...proofs].filter(p=>!g.blocked.includes(p.author)).map(p=>({...p,squad:g.squad.mode!=='Solo'&&p.squad&&(p.author==='You'?(p.groupCode?p.groupCode===g.squad.code:p.road===g.maps[g.active].title):g.squad.members.some(f=>f.name===p.author))}))
  return {...s,threads,posts,thread:threads.find(t=>t.id===s.active)??threads[0]}}

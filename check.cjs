@@ -1,6 +1,6 @@
 global.window={setTimeout:()=>0,setInterval:()=>0};global.localStorage={setItem:(k,v)=>global.saved=v,getItem:()=>global.saved??null}
 const assert=require('node:assert/strict')
-let b=require('esbuild').buildSync({stdin:{contents:"export * from './src/store/activity';export * from './src/store/profile';export * from './src/store/inbox';export * from './src/race';export * from './src/world';export * from './src/store/useGameStore';export * from './src/store/history';export * from './src/store/progress';export * from './src/components/map/tasks';export * from './src/components/social/useSocial'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false})
+let b=require('esbuild').buildSync({stdin:{contents:"export * from './src/store/activity';export * from './src/store/profile';export * from './src/store/inbox';export * from './src/race';export * from './src/world';export * from './src/store/useGameStore';export * from './src/store/history';export * from './src/store/progress';export * from './src/components/map/tasks';export * from './src/components/social/useSocial';export {migrate} from './src/store/migration'",resolveDir:process.cwd()},bundle:true,platform:'node',format:'cjs',write:false})
 const mod={};new Function('module','require',b.outputFiles[0].text)(mod,require);const out=mod.exports
 const {useGame,active,tasks,studioStep,studioRemember,qRemove,upgrade,openThread,send}=out
 useGame.getState().switchMode(true)
@@ -141,3 +141,60 @@ assert.equal(sharePost(post,['Alex']),true)
 assert.equal(threadFor('Alex').items.length,1)
 assert.equal(threadFor('Chloe').items.length,1)
 console.log('Share picker routing, new DMs, blocked recipients and duplicate handling passed')
+
+// Deleted bubbles and quoted previews disappear, but real replies and literal user text survive.
+const {deleteMessage, deletePost, migrate} = out
+openThread('Alex')
+send('original')
+const source = threadFor('Alex').items.at(-1)
+send('reply', undefined, 'You: original', source.id)
+deleteMessage('Alex',source.id)
+assert(!threadFor('Alex').items.some(x=>x.id===source.id))
+assert.equal(threadFor('Alex').items.at(-1).text,'reply')
+assert.equal(threadFor('Alex').items.at(-1).quote,undefined)
+send('still typing',undefined,'You: original',source.id)
+assert.equal(threadFor('Alex').items.at(-1).quoteId,undefined)
+const oldThread = {id:'Notes',title:'Personal notes',group:false,unread:0,items:[
+  {...source,text:'Message deleted',deleted:true,pinned:true},
+  {...source,id:'reply',text:'keep',quote:'Message deleted',quoteId:source.id},
+  {...source,id:'real',text:'Message deleted'},
+]}
+const oldSave = structuredClone(g())
+oldSave.social.threads = [oldThread]
+oldSave.social.active = 'Notes'
+oldSave.chatLog = {older:[oldThread]}
+const restored = migrate(oldSave)
+for (const t of [restored.social.threads[0], restored.chatLog.older[0]]) {
+  assert.deepEqual(t.items.map(i=>i.id),['reply','real'])
+  assert.equal(t.items[0].quote,undefined)
+  assert.equal(t.items[0].quoteId,undefined)
+}
+
+const own = {...post,id:'own-tip',author:'You',kind:'Suggestion',text:'my tip'}
+out.updateSocial({posts:[own,...g().social.posts],interactions:{...g().social.interactions,[own.id]:{liked:true,comments:['Nice!']}}})
+assert.equal(deletePost(post.id),false)
+assert.equal(sharePost(own,['Alex','Chloe']),true)
+const shared = threadFor('Alex').items.at(-1)
+send('thanks',undefined,'You: my tip',shared.id)
+s().save({chatLog:{older:[{...oldThread,items:[shared]}]}})
+assert.equal(deletePost(own.id),true)
+assert.equal(deletePost(own.id),false)
+assert.equal(g().social.interactions[own.id],undefined)
+assert.equal(threadFor('Alex').items.at(-1).text,'thanks')
+assert.equal(threadFor('Alex').items.at(-1).quote,undefined)
+assert.equal(g().chatLog.older[0].items.length,0)
+assert(g().social.threads.every(t=>!t.items.some(i=>i.card?.postId===own.id)))
+assert(threadFor('Chloe').items.some(i=>i.card?.postId===post.id))
+const xpBefore = g().xp
+const proof = {name:'You',title:'Boss',detail:'My proof',respect:0}
+s().save({proofs:[proof,{...proof,name:'Alex'}]})
+assert.equal(deletePost('proof-1'),false)
+assert.equal(deletePost('proof-2'),true)
+out.flushSave()
+const reloaded = migrate(JSON.parse(saved))
+assert(!reloaded.social.posts.some(p=>p.id===own.id))
+assert.equal(reloaded.proofs.length,2)
+assert.equal(reloaded.proofs[0].hiddenFromFeed,true)
+assert.equal(reloaded.proofs[0].detail,proof.detail)
+assert.equal(reloaded.xp,xpBefore)
+console.log('Post ownership, shared cards, proof history, saved chat deletion and reply cleanup passed')

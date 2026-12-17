@@ -1,6 +1,7 @@
 import type { Game, Roadmap } from '../types/game'
 import { validateIdentities } from '../backend/steps'
 import { day, initial } from '../data/mockData'
+import { cleanChats } from '../data/social'
 import { start, team } from '../world'
 import { upgrade } from './progress'
 import { newProfile } from './profile'
@@ -60,6 +61,7 @@ export function migrate(value: unknown): Game {
     },
     stats: { ...defaults.stats, ...saved.stats },
     proofs: saved.proofs ?? [],
+    chatLog: saved.chatLog ?? {},
     messages: saved.messages ?? {},
     active: saved.active ?? 0,
     templates: value.templates ?? [], reports: value.reports ?? [], log: value.log ?? [],
@@ -95,6 +97,11 @@ export function migrate(value: unknown): Game {
     for (const thread of game.social.threads) lists.push(thread.items)
   }
   if (!lists.every(Array.isArray)) throw Error('Invalid saved list')
+  if (game.social) {
+    const { threads, chatLog } = cleanChats(game.social.threads, game.chatLog)
+    game.social = { ...game.social, threads }
+    game.chatLog = chatLog
+  }
   if ([...game.proofs, ...(game.social?.posts ?? [])].some(post => !post || (post.image != null && typeof post.image !== 'string')))
     throw Error('Invalid proof')
   if (value.teams != null && !record(value.teams)) throw Error('Invalid teams')

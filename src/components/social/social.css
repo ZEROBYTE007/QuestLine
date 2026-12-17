@@ -15,3 +15,28 @@ body:has(.full-chat[open]){overflow:hidden}.full-chat{width:calc(100% - 32px);he
 }
 @media(max-width:919px){.social{width:min(94%,700px);padding:14px 0 95px}.social-grid{display:block}.social-grid[data-tab=Feed]>:not(.feed-column),.social-grid[data-tab=Activity]>:not(.social-rail),.social-grid[data-tab=Chat]>:not(.chat-rail){display:none}.social-switch{display:flex;margin-bottom:14px}.social>h1{font-size:23px;margin-bottom:10px}.chat-rail,.social-rail{position:relative;top:auto}.activity>div{max-height:none}.dock{height:calc(100dvh - 247px);resize:none}.feed-column{gap:12px}.feed-column .filters{background:none;border-radius:0;overflow:auto;padding:0}.feed-column .filters button{padding:0 6px;font-size:11px}.post-actions button{font-size:11px;gap:3px}.post-actions button svg{width:14px}.post-author{flex-wrap:wrap;gap:7px}.post-author small{font-size:9px}.post-author code{font-size:10px}.certificate{padding:12px;min-height:102px}.certificate h3{font-size:16px}.certificate>svg{width:28px}.full-chat{width:100%;height:100dvh;border:0;border-radius:0}.social .sheet:not(.dock){padding:13px}.sort-feed{margin-block:0}}
 @media(max-width:700px){.mobile-chat{display:flex}.full-chat[data-list=false] .conversations,.full-chat[data-list=true] .active-chat{display:none}.conversations{width:100%}.full-chat .chat-head{padding:6px;gap:3px}.full-chat .thread-title>span{font-size:10px}.full-chat .thread-title b{font-size:13px}.chat-utilities{right:38px;gap:1px}.full-chat .chat-input{padding:9px 7px calc(9px + env(safe-area-inset-bottom))}.full-chat .chat-input .row{gap:4px}.full-chat .chat-input textarea{font-size:16px}.full-chat .messages{padding:24px 9px}.chats-list p{padding:12px}.full-chat .chat-head .social-avatar{width:32px!important;height:32px!important}.transcript .chat-text{font-size:13px}.composer .post-actions button{flex-direction:column}.tip-card .row{flex-wrap:wrap}.post-actions button{line-height:1.3}.post-author div{min-width:45%}}
+
+.post-author .post-tools {display:flex;align-items:center;gap:6px;align-self:flex-start}
+.post-tools small {align-self:center}
+.post-tools .delete-post {
+  width:34px;height:34px;min-height:34px;display:grid;place-items:center;
+  padding:0;border:1px solid var(--soft);border-radius:9px;color:var(--muted);
+}
+.post-tools .delete-post:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,#d84a40 12%,var(--card));color:#be372e;border-color:currentColor
+}
+:root[data-theme=Dark] .delete-post:is(:hover,:focus-visible) {color:#ffada6}
+.post-confirm {width:min(370px,92vw);background:var(--card);border-color:var(--line)}
+.post-confirm article {display:grid;gap:14px;padding:22px}
+.post-confirm h2 {font-size:20px;letter-spacing:-.035em}
+.post-confirm p {color:var(--muted);font-size:14px;line-height:1.5}
+.post-confirm .row {display:flex;flex-wrap:nowrap;gap:10px;justify-content:flex-end;margin-top:6px}
+.post-confirm .row button {padding:9px 15px;min-height:40px;border-radius:10px;font-size:14px}
+.post-confirm .confirm-delete-post {color:white;background:#b32b26}
+.post-confirm .confirm-delete-post:hover {color:white;background:#92201b}
+@media(max-width:520px) {
+  .post-author:has(.delete-post) {display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  .post-author:has(.delete-post) .post-tools {flex-direction:column-reverse;align-items:flex-end}
+  .post-author:has(.delete-post) .post-tools small {align-self:flex-end}
+  .post-confirm .row button {padding-inline:10px}
+}

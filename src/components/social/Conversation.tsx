@@ -22,8 +22,9 @@ export function Conversation({full,draft,change,show}:{full:boolean;draft:Draft;
  function cancelPress() { window.clearTimeout(press.current) }
  useEffect(() => cancelPress, [])
  const selected = thread.items.find(m => m.id === actionId)
- function submit(text=draft.text,card?:MessageData['card']){if(!text.trim()&&!card)return;const deleted = draft.quoteId && !thread.items.some(m=>m.id===draft.quoteId && !m.deleted)
- send(text.trim(),card,deleted?'Message deleted':draft.quote,draft.quoteId);change({text:''});popup('');pin(false);search('');find(false);input.current?.focus()}
+ const quote = draft.quoteId && thread.items.some(m=>m.id===draft.quoteId) ? draft.quote : undefined
+ function submit(text=draft.text,card?:MessageData['card']){if(!text.trim()&&!card)return
+ send(text.trim(),card,quote,quote ? draft.quoteId : undefined);change({text:''});popup('');pin(false);search('');find(false);input.current?.focus()}
  return <>{full&&<div className="chat-utilities"><button aria-pressed={searching} title="Search messages" onClick={()=>{find(!searching);search('')}}><Search/></button><button title="Pinned messages" aria-pressed={pins} onClick={()=>pin(!pins)}><Pin/></button></div>}
  {searching&&<input autoFocus placeholder="Search in conversation" aria-label="Search in conversation" type="search" value={query} onChange={e=>search(e.target.value)}/>}
  <MessageScrollerProvider autoScroll key={`${thread.id}-${pins}-${searching}-${thread.items.length}`}><MessageScroller className="transcript"><MessageScrollerViewport><MessageScrollerContent role="log" aria-label="Messages" className="messages">
@@ -52,7 +53,7 @@ export function Conversation({full,draft,change,show}:{full:boolean;draft:Draft;
    selectAction('')
    input.current?.focus()
  }}/>}
- <div className="chat-input">{draft.quote&&<div className="row quoted"><span>{draft.quote}</span><button title="Cancel reply" onClick={()=>change({text:draft.text})}><X/></button></div>}
+ <div className="chat-input">{quote&&<div className="row quoted"><span>{quote}</span><button title="Cancel reply" onClick={()=>change({text:draft.text})}><X/></button></div>}
  {menu&&<div className={'chat-menu '+menu}>{menu==='emoji'?reactions.map(r=><button key={r} onClick={()=>{change({...draft,text:draft.text+r});popup('');input.current?.focus()}}>{r}</button>):<><button onClick={()=>submit(map.title,{type:'Roadmap',title:node.title})}><Route/>Share current milestone</button>{posts.filter(p=>p.kind==='Proof'||p.kind==='Achievement').map(p=><button key={p.id} onClick={()=>submit(p.author+': '+p.text,{type:'Proof',title:p.title||p.road,postId:p.id})}><Medal/>{p.author} · {p.title||'Photo proof'}</button>)}<button onClick={()=>submit('A little nudge — ready for the next quest?')}>Send a nudge</button></>}</div>}
  <div className="row"><button title="Share a milestone or proof" aria-expanded={menu==='share'} onClick={()=>popup(menu==='share'?'':'share')}><Plus/></button>{full&&<button title="Emoji picker" onClick={()=>popup(menu==='emoji'?'':'emoji')}><Smile/></button>}
  <textarea ref={input} rows={1} maxLength={2000} aria-label="Message" placeholder="Write a message…" value={draft.text} onChange={e=>change({...draft,text:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();submit()}}}/><button title="Send" className="send-button" disabled={!draft.text.trim()} onClick={()=>submit()}><Send/></button></div></div></>
