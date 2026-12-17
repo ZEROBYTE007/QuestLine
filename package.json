@@ -6,8 +6,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node check.cjs && npm run test:b01 && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
+    "test": "node check.cjs && npm run test:b01 && npm run test:b02 && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
     "test:b01": "node --test backend.test.cjs",
+    "test:b02": "node --test supabase/b02.test.mjs",
+    "test:b02:local": "supabase test db supabase/tests/database/b02.test.sql",
     "standalone": "tsc --noEmit && node build-local.mjs && node standalone-test.cjs"
   },
   "dependencies": {
@@ -15,6 +17,7 @@
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource-variable/jetbrains-mono": "^5.2.0",
     "@shadcn/react": "^0.3.1",
+    "@supabase/supabase-js": "2.120.1",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -27,6 +30,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@napi-rs/canvas": "^0.1.100",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19",
@@ -35,6 +39,7 @@
     "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^26.1.0",
+    "supabase": "3.6.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vite": "^7.3.0",

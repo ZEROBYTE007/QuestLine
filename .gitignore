@@ -23,6 +23,7 @@ pnpm-debug.log*
 # Environment & local files
 .env
 .env.*
+!.env.example
 *.local
 
 # TypeScript & editor
