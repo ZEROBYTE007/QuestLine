@@ -20,7 +20,6 @@
   content:"";position:absolute;inset:-38% -55% -20%;z-index:-1;
   background:radial-gradient(ellipse,var(--paper) 5%,color-mix(in srgb,var(--paper) 86%,transparent) 34%,transparent 70%);
 }
-.first-pet::after {content:"";position:absolute;bottom:-3%;height:13%;width:88%;background:radial-gradient(ellipse,#211c1766,transparent 70%);z-index:-1}
 .first-content {position:relative;padding:40px 0 36px clamp(32px,5vw,72px);width:49%;max-width:530px;min-height:620px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
 .first-heading,.first-logo,.first-foot,.first-steps {display:flex;align-items:center;gap:9px}
 .first-heading {justify-content:space-between}

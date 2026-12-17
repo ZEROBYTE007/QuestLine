@@ -8,6 +8,7 @@ import { useGame } from '../../store/useGameStore'
 import { clearHistory } from '../../store/inbox'
 import { players } from './Friends'
 import { CatAvatar } from '../cat/CatAvatar'
+import { CatStyleSwitch } from '../cat/CatStyleSwitch'
 import { OnlineLink } from '../../online/OnlineLink'
 
 async function resize(file: File, banner: boolean) {
@@ -150,6 +151,7 @@ export function Appearance() {
         ))}
       </div>
     </fieldset>
+    <CatStyleSwitch />
     <fieldset className="appearance-options">
       <legend>Daily XP goal</legend>
       <div className="choices">

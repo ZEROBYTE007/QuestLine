@@ -3,6 +3,8 @@ import { Check, Coins, Heart } from 'lucide-react'
 import { goalFor, goalPayout, bonusInterval, bonusPrize, daysToAfford, equip, wardrobe, type Item } from '../../store/profile'
 import { useGame } from '../../store/useGameStore'
 import { CatAvatar } from '../cat/CatAvatar'
+import { CatStyleSwitch } from '../cat/CatStyleSwitch'
+import type { CatPose } from '../cat/poses'
 import { Meter } from '../hud/TopHud'
 
 export function DailyReward() {
@@ -22,6 +24,7 @@ export function CatStudio() {
   const [item, select] = useState<Item>()
   const [name, rename] = useState(p.catName)
   const [petted, setPetted] = useState(false)
+  const [pose, setPose] = useState<CatPose | 'auto'>('auto')
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -49,11 +52,18 @@ export function CatStudio() {
 
   return <div className="profile-grid studio-shop">
     <section className="profile-panel fitting">
+      <CatStyleSwitch />
       <button type="button" className="cat-stage" data-petted={petted} onClick={pet}
         aria-label={'Pet ' + p.catName} title={'Pet ' + p.catName}>
-        <CatAvatar preview={preview} size={244} interactive />
+        <CatAvatar preview={preview} size={244} interactive pose={pose} petted={petted} />
         {petted && <Heart className="pet-heart" aria-hidden="true" />}
       </button>
+      <div role="group" aria-label="Preview pose" className="cat-options cat-poses">
+        {(['auto','idle','resting','sleeping'] as const).map(state =>
+          <button type="button" key={state} aria-pressed={state === pose} onClick={() => setPose(state)}>
+            {state[0].toUpperCase() + state.slice(1)}
+          </button>)}
+      </div>
       <form className="row" onSubmit={e => { e.preventDefault(); updateProfile({ catName: name.trim() }); notify('Name saved') }}>
         <input aria-label="Cat name" value={name} maxLength={24} onChange={e => rename(e.target.value)} />
         <button className="outline-btn" disabled={!name.trim() || name.trim() === p.catName}>Save</button>
@@ -72,7 +82,7 @@ export function CatStudio() {
       <div className="outfits">{wardrobe.filter(i => i.slot === slot).map(i => {
         const worn = p.outfit[slot] === i.name
         return <button key={i.name} data-preview={item ? item === i : worn} aria-pressed={item ? item === i : worn} onClick={() => select(i)}>
-          <CatAvatar preview={{ ...p.outfit, [slot]: i.name }} size={108} />
+          <CatAvatar preview={{ ...p.outfit, [slot]: i.name }} size={108} pose={pose === 'auto' ? 'idle' : pose} />
           <b>{i.name}</b>
           {worn ? <code><Check /> Equipped</code> : !i.price ? <code>Free</code> : p.owned.includes(i.name) ?
             <code>Owned</code> : <code className="gold-count"><Coins /> {i.price}</code>}

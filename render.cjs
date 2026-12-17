@@ -4,6 +4,8 @@ global.localStorage={getItem:()=>null,setItem:()=>{}}
 const js=es.buildSync({stdin:{contents:`
 import {renderToStaticMarkup} from 'react-dom/server'
 import {useGame} from './src/store/useGameStore'
+import {migrate} from './src/store/migration'
+import {CatAvatar} from './src/components/cat/CatAvatar'
 import {ProfileView} from './src/components/profile/ProfileView'
 import {ShareToChat} from './src/components/social/ShareToChat'
 import {SocialView} from './src/components/social/SocialView'
@@ -13,6 +15,22 @@ export function test(){
  useGame.getState().switchMode(true)
  const s=useGame.getState();Object.assign(useGame.getInitialState(),{game:s.game});const refresh=()=>Object.assign(useGame.getInitialState(),useGame.getState())
  const render=renderToStaticMarkup
+ const legacy=structuredClone(s.game)
+ delete legacy.profile.catStyle
+ if(migrate(legacy).profile.catStyle!=='3D') throw Error('Missing default cat style for legacy profiles')
+ for(const catStyle of ['2D','3D']){
+   s.updateProfile({catStyle})
+   refresh()
+   if(migrate(useGame.getState().game).profile.catStyle!==catStyle) throw Error('Lost cat style '+catStyle)
+   for(const [variant,coat] of ['Tuxedo','Tabby','Panda','Ginger'].entries()){
+     for(const pose of ['idle','resting','sleeping']){
+       const avatar=render(<CatAvatar variant={variant} pose={pose}/>)
+       if(!avatar.includes('data-coat="'+coat+'"') || !avatar.includes('data-state="'+pose+'"') ||
+          !avatar.includes('class="cat-drawing"') || avatar.includes('<canvas')!==(catStyle==='3D'))
+         throw Error('Cat preview '+[catStyle,coat,pose].join(' '))
+     }
+   }
+ }
  for(const profileTab of ['Overview','Friends','Inbox','Cat Studio']){
    s.set({page:'Profile',profileTab})
    refresh()

@@ -16,6 +16,12 @@ Reach your daily goal of 100, 250 or 400 XP to earn 50 gold once that day. The d
 
 Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Friends, messages and multiplayer interactions are simulated on this device.
 
+## Cat Studio
+
+Open **Profile → Cat Studio** to try Tuxedo, Tabby, Panda and Ginger. Choose **Idle**, **Resting** or **Sleeping** to preview a pose. **Auto** lets each cat follow its own routine when animations are enabled.
+
+Switch between **2D** and **3D** in Cat Studio or **Profile → Settings → Appearance**. The choice is saved with your profile and keeps your coat and accessories. The app starts in 3D and shows the 2D illustration if WebGL is unavailable.
+
 ## Levels, seasons and gold
 
 - **Lifetime XP** raises your level every 500 XP. **Season XP** determines your rank for 90 local calendar days. Select the rank in the header or the season card in Profile to see your progress, rank thresholds and past results.

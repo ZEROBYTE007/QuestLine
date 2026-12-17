@@ -24,7 +24,7 @@ export function personalGame(profile: Game['profile'], map: Roadmap): Game {
     ...newProgression(), version: saveVersion, personal: true, demo: false,
     profile: {
       ...newProfile(), id: profile.id, name: profile.name, username: profile.username,
-      catName: profile.catName, outfit: { ...profile.outfit }, theme: profile.theme,
+      catName: profile.catName, catStyle: profile.catStyle, outfit: { ...profile.outfit }, theme: profile.theme,
       accent: profile.accent, goal: profile.goal, tourDone: false,
     },
     maps: [map], active: 0, squad: solo, teams: { [map.id]: solo },
@@ -50,10 +50,12 @@ export function migrate(value: unknown): Game {
   if (saved.version && Number(saved.version) > Number(saveVersion)) throw Error('Newer save version')
   if (saved.profile != null && !record(saved.profile)) throw Error('Invalid profile')
   const defaults = initial()
+  const catStyle: Game['profile']['catStyle'] = saved.profile?.catStyle === '2D' ? '2D' : '3D'
   const game = {
     ...defaults, ...saved, version: saveVersion,
     profile: {
       ...defaults.profile, ...saved.profile,
+      catStyle,
       outfit: { ...defaults.profile.outfit, ...saved.profile?.outfit },
     },
     stats: { ...defaults.stats, ...saved.stats },

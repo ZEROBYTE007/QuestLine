@@ -113,7 +113,7 @@
 .account-preview>img {width:74px;height:74px;border-radius:50%;object-fit:cover}
 .confirm-panel {display:grid;gap:8px;padding:14px;border-radius:10px;background:var(--paper)}
 .studio-shop {grid-template-columns:minmax(260px,.78fr) 1.22fr;align-items:stretch}
-.studio-shop .fitting {gap:18px}
+.studio-shop .fitting {gap:12px}
 .fitting form.row {display:grid;grid-template-columns:minmax(0,1fr) auto}
 .fitting input {min-width:0}
 .fitting .outline-btn {white-space:nowrap;min-width:68px}
@@ -121,16 +121,12 @@
 .fitting .reward {margin-top:auto}
 button.cat-stage,button.cat-stage:hover:not(:disabled) {
   isolation:isolate;position:relative;width:100%;flex:1;
-  min-height:270px;padding:28px 0 18px;border-radius:15px;
+  min-height:238px;padding:12px 0;border-radius:15px;
   background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--accent) 14%,var(--card)),transparent 72%),
      radial-gradient(var(--soft) .8px,transparent 1px) center / 16px 16px,var(--card);
 }
-.cat-stage::before {
-  content:'';position:absolute;width:52%;height:9%;max-width:155px;top:calc(50% + 91px);
-  background:radial-gradient(ellipse,#18120d36,transparent 71%);z-index:-1;
-}
+.cat-stage .dressed-cat {max-width:100%}
 :root[data-theme=Dark] button.cat-stage {background-color:#292a26}
-:root[data-theme=Dark] .cat-stage::before {background:radial-gradient(ellipse,#0009,transparent 72%)}
 .cat-stage .pet-heart {
   position:absolute;top:17%;right:16%;width:24px;height:24px;
   color:#bc515a;fill:#ec8990;rotate:12deg;
@@ -161,7 +157,6 @@ button.cat-stage,button.cat-stage:hover:not(:disabled) {
 @media(max-width:420px) {
   .studio-shop .profile-filters button {font-size:11px;padding:6px 1px}
   .studio-shop .buy {flex-wrap:wrap}
-  .cat-stage .dressed-cat {max-width:100%}
 }
 .message-options {width:min(355px,92vw);background:var(--card);border-color:var(--line)}
 .message-options article {padding:20px;gap:8px}

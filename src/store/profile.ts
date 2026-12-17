@@ -47,7 +47,7 @@ export function newProfile() {
   return {
     id, name: 'You', username: 'player_' + id.slice(-5).toLowerCase(), bio: '', status: '',
     goal: dailyGoal, tourDone: true, title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
-    catName: 'Mochi', coins: 0, claimedDay: -1, owned: [] as string[],
+    catName: 'Mochi', catStyle: '3D' as '2D' | '3D', coins: 0, claimedDay: -1, owned: [] as string[],
     goalDays: 0, wallet: [] as WalletEntry[],
     outfit: { coat: 'Tuxedo', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
     theme: 'System', accent: 'Gold', visibility: 'Friends', online: true,
