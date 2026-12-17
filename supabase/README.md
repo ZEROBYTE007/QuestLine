@@ -1,6 +1,6 @@
-# Questline B02 · Local Supabase
+# Questline B02 and B03 · Local Supabase
 
-B02 protects player profiles and preferences. The released V5.8 app still uses local saves. Nothing in these steps requires a hosted project or Google credentials.
+B02 protects player profiles and preferences. B03 adds shared roadmaps with private per-player progress. The released V5.8 app still uses local saves. Nothing in these steps requires a hosted project or Google credentials.
 
 ## Run the tests
 
@@ -9,10 +9,13 @@ From the repository root, use Node 22.13+ and npm.
 ```sh
 npm ci
 npm run test:b02
+npm run test:b03
 npx supabase config validate
 ```
 
 The [Node runner](b02.test.mjs) checks the offline example and exposed schemas, then runs the migrations and [ten SQL checks](tests/database/b02.test.sql) in disposable PostgreSQL via PGlite. It supplies the Auth roles, a minimal `auth.users` table and `auth.uid()`. PostgreSQL enforces the grants, policies and constraints. This test does not exercise Supabase Auth, HTTP requests, or token verification.
+
+The [B03 runner](b03.test.mjs) applies every migration the same way and runs [13 SQL checks](tests/database/b03.test.sql) for roadmap access, private progress, stale saves, cross-map references, stable IDs and request receipts. It then stores the app's sample PDF roadmap and a template map through `create_map`, reads them back with `get_map` and rebuilds them with the B01 `joinMap`. Both runners share the [PGlite fixture](pglite.mjs). It grants default privileges to every API role, so a table or function without explicit revokes fails the checks.
 
 ## Verify the local stack
 
@@ -22,9 +25,10 @@ Use a running [container runtime supported by the Supabase CLI](https://supabase
 npx supabase start
 npx supabase migration up
 npm run test:b02:local
+npm run test:b03:local
 ```
 
-The second command applies any pending migrations to an existing local stack. The [database test](https://supabase.com/docs/guides/database/testing) runs against local Postgres on port 54322. Expect ten passing checks. A and B are approved, C is signed in without approval, and D is anonymous. The test switches database roles and subjects inside one transaction and rolls back its fixtures. No persistent test users or seed credentials are needed. Run `npx supabase stop` when finished.
+The second command applies any pending migrations to an existing local stack. The [database test](https://supabase.com/docs/guides/database/testing) runs against local Postgres on port 54322. Expect ten passing checks. A and B are approved, C is signed in without approval, and D is anonymous. The test switches database roles and subjects inside one transaction and rolls back its fixtures. No persistent test users or seed credentials are needed. The B03 test should report 13 passing checks with its own fictional accounts and also rolls back. Run `npx supabase stop` when finished.
 
 If startup reports a missing container runtime, use the embedded tests until a runtime is available. If the local DB connection is refused, check `npx supabase status` and the port. Keep this workflow local. Do not link a hosted project, use a remote flag or reset a shared database.
 
@@ -61,4 +65,6 @@ select private.set_beta_admission('<auth-uuid>'::uuid, false, 'End of local test
 - [Profile access](migrations/20261217000200_player_profiles.sql) requires both active approval and matching `auth.uid()`. Keep both checks in new [row-level security policies](https://supabase.com/docs/guides/database/postgres/row-level-security) and enforce admission separately in any privileged RPC. B03 also needs per-map permissions.
 - Owners may update `handle` and `display_name`. Normalize handles like onboarding does, removing an initial @ and lowercasing before submitting 3–24 letters, digits or underscores. The database requires that canonical form. Use the UUID for ownership and the player code only for display or discovery.
 - Owners may change `goal`, `visibility`, `allow_invites`, `show_presence` and `settings`. Visibility starts private and cannot grant peer reads in B02. Treat settings as untrusted presentation data. B04 must guard time zones, paid items and reward logic. Avatar writes wait for private storage validation.
+- [Roadmaps and progress](migrations/20261217000300_roadmaps_and_progress.sql) keep one shared graph per map and one progress row per player. Content changes only through `create_map` and `save_graph`, which check admission, map role, the expected revision and a per-account request receipt. `get_map` returns the B01 snapshot for the caller only. Retired nodes and steps stay in the table so progress keeps its target. See section 4 of the [handoff](../docs/BACKEND-HANDOFF.md) for error codes and decisions.
+- To add a fictional member to a local map for manual testing, run `select private.add_map_member('<map-uuid>'::uuid, '<auth-uuid>'::uuid, 'player');` as the administrator. Use `'editor'` to allow graph saves. This stays an administrator operation until B07 adds invitations.
 - B05 will connect the client. [The configuration template](../.env.example) defaults to offline. Keep private keys, OAuth secrets and database passwords out of Vite and Git. See the [workflow and remaining checks](../docs/BACKEND-HANDOFF.md).

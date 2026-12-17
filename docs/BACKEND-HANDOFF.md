@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — V5.9 B01 and B02 are available together on `main`. Configuration validation and all ten embedded SQL checks passed. A full Supabase run still needs a container runtime. V5.8 remains the offline release.
+**Status** — V5.9 B01 and B02 are available together on `main`. B03 (shared roadmaps, private progress and graph RPCs) is published on branch `claude/b03-roadmap-progress` for review and passes 13 embedded SQL checks plus a PDF round-trip test. A full Supabase run of B02 and B03 still needs a container runtime. V5.8 remains the offline release.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -22,12 +22,13 @@ git log -5 --oneline
 npm ci
 npm run test:b01
 npm run test:b02
+npm run test:b03
 npx supabase config validate
 npm test
 npm run dev
 ```
 
-Expect eight B01 tests and two B02 tests, including ten SQL checks. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
+Expect eight B01 tests, two B02 tests including ten SQL checks, and two B03 tests including 13 SQL checks. `test:b03` exists only on the B03 branch until it is merged. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
 
 **Working agreement** — One owner per task. Claim the task in this file, record the branch, then make a small reviewable change. Publish the work branch through the team's approved Git workflow before switching developers. Local files alone cannot be pulled by a teammate. Never put credentials, real backups, personal data or private PDFs in the repository.
 
@@ -112,6 +113,16 @@ Soft-delete referenced tasks. Keep historical awards when content changes. A for
 | `completeTask` / `reopenTask` | Pass `{ mapId, taskId, revision }` and proof for challenges. The revision describes content only. Repeating the same desired state is a no-op. B04 still needs progress versions, durable request IDs, validated proofs and a server ledger. |
 | `memoryBackend` | The fixture controller seeds one graph and synthetic members. Only hand the bound `connect(id)` adapter to each test player. Save and restore the controller snapshot in tests only. Events carry map ID, revision and change kind. No real authentication, friend discovery, sockets or database access yet. |
 
+**B03 database contract** — [Migration 003](../supabase/migrations/20261217000300_roadmaps_and_progress.sql) stores one shared copy of each roadmap and a separate progress record per player. Clients read tables directly under row-level security but change content only through these functions. All of them check admission first.
+
+| Function | Behaviour |
+| --- | --- |
+| `create_map(graph, state, request_id)` | Takes the B01 `Graph` and the owner's `PlayerProgress.state`. Node, step and map IDs must be UUIDs. Stores revision 1 and returns `{ mapId, revision, edgeIds }`. Edge IDs are always server UUIDs, so `edgeIds` maps each client edge ID to its stored ID. At most 200 owned maps. |
+| `save_graph(map_id, expected_revision, graph, request_id)` | Owner or editor only. Replaces the whole graph atomically or changes nothing. Missing nodes and steps are retired rather than deleted, so progress and credit survive and a later save with the same ID restores them. A node's kind and a step's parent never change. Cats on a retired node move to the first live node. |
+| `get_map(map_id)` | Returns the B01 `MapSnapshot`: the live shared graph plus the caller's own progress, in ordinal order. Phase step checks come from task completions. Quest and boss checklist checks are private UI state. |
+
+Errors use stable messages with HTTP-mapped SQLSTATEs: `SIGN_IN_REQUIRED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `STALE_VERSION`, `MAP_EXISTS` and `REQUEST_CONFLICT` 409, and `INVALID_GRAPH`, `INVALID_EDGE`, `IDENTITY_CHANGED`, `INVALID_REQUEST` and `MAP_LIMIT` 422. Outsiders get `NOT_FOUND` for maps they cannot see. Request receipts are scoped to the account and compare a SHA-256 payload hash. Players may write their own pause, start and archive state, checklist checks and plans (`due_on`, `notes`, `source`) directly. `task_progress` is read-only to clients until B04 adds the completion functions. `private.add_map_member` is an administrator operation until B07 adds invitations.
+
 **Identity rule for B02** — Treat the local profile ID and test aliases A and B as display or fixture data. Use the authenticated account UUID for the database actor. Remap legacy map-scoped IDs when importing to the cloud. Do not trust a local profile ID as proof of ownership.
 
 | Command or query | Contract |
@@ -179,7 +190,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Entries marked B01 or B02 are implemented. Client authentication, subscriptions, imports and browser scenarios are planned.
+Entries marked B01 or B02 are implemented on main. B03 entries are on the B03 branch. Client authentication, subscriptions, imports and browser scenarios are planned.
 
 ```text
 src/backend/
@@ -194,9 +205,12 @@ src/backend/
 supabase/
   config.jsonc            B02 local Supabase configuration
   migrations/             B02 approval history, profiles, preferences and policies
-  tests/database/         B02 SQL permission tests with transaction rollback
+                          B03 roadmaps, nodes, steps, edges, progress and graph RPCs
+  tests/database/         B02 and B03 SQL permission tests with transaction rollback
+  pglite.mjs              B03 shared embedded PostgreSQL fixture and TAP runner
   b02.test.mjs            B02 embedded PostgreSQL runner and template checks
-  README.md               B02 local verification and administrator instructions
+  b03.test.mjs            B03 SQL checks plus PDF and template round trips
+  README.md               B02 and B03 local verification and administrator instructions
 .env.example              B02 public configuration placeholders, offline by default
 backend.test.cjs           B01 executable Node tests
 tests/online/              multi-browser beta scenarios
@@ -219,13 +233,13 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 ## 9. Work queue and developer split
 
-Tasks without a recorded owner are open. Verify B02 on a container host, then claim B03 on a branch based on this checkpoint. Keep both fixtures green.
+Tasks without a recorded owner are open. B03 is claimed. The local Supabase run of B02 and B03 is open to anyone with a container runtime. B04 can start from the B03 branch. Keep all fixtures green.
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
 | B01 | Codex · on main | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
 | B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
-| B03 | Database | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. |
+| B03 | Claude · `claude/b03-roadmap-progress`, in review | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
 | B04 | Database | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. |
 | B05 | App | B01, B02 | Auth callback, session adapter, sign-out and cloud loading. Two devices see the same profile. Guest and demo remain independent. |
 | B06 | Both | B03–B05 | Import preview, private proof uploads, reconciliation and export. Repeat import without duplicating data. |
@@ -295,6 +309,22 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **GitHub** — Started from the tested B02 checkpoint [67b2d7a](https://github.com/ZEROBYTE007/QuestLine/commit/67b2d7a4ef334c1e674fb58e640d5976d8148e07). GitHub main was at `f705240` with no intervening commits. Both tasks are included in [main](https://github.com/ZEROBYTE007/QuestLine/tree/main). Section 1 now uses the ordinary clone and pull workflow. The earlier bundles are optional offline snapshots.
 - **Checks** — Repeated `npm run test:b01` and `npm run test:b02` successfully. The example environment file contains no key. Publishing the code leaves V5.8, local saves and hosted infrastructure unchanged.
 - **Next** — Verify the [full local Supabase stack](../supabase/README.md#verify-the-local-stack), record the result, then branch from updated main for B03.
+
+### 2026-12-17 · B03 · Claude · claude/b03-roadmap-progress · embedded tests pass, in review
+
+- **Start** — Asia/Kolkata, Windows 11, Node 24.18.1 and npm 11.16.0. Pointed the existing checkout's `origin` at `https://github.com/ZEROBYTE007/QuestLine.git`, fetched main at `fba089a` (same as the last published commit) and branched `claude/b03-roadmap-progress` from it. `npm ci`, then `npm test` passed on main before any change, including B01 8/8 and B02 2/2 with ten SQL checks. `npm run dev` served the app on port 3000 (HTTP 200 for `/` and `/src/main.tsx`).
+- **B02 local stack, still blocked** — `docker`, `podman`, `psql` and a global `supabase` are absent. WSL2 is the default but has no distribution. Virtualization is on, but the Windows account is not an administrator, so Docker Desktop could not be installed in this session. `npx supabase start` was not attempted. B02 and B03 have not been applied to a real Supabase stack.
+- **Schema** — Added [migration 003](../supabase/migrations/20261217000300_roadmaps_and_progress.sql). It adds shared content (`roadmaps`, `roadmap_members`, `nodes`, `node_steps`, `edges`) and per-player rows (`map_progress`, `task_progress`, `item_checks`, `task_plans`), with a receipt table `private.commands`. RLS is on and all privileges are revoked before narrow grants. Composite `(map_id, id)` foreign keys and target triggers keep every edge, task, check and plan inside its own map. Triggers also check node kind: XP tasks are live phase steps or quest/boss nodes, and checklist items belong to quests or bosses. The map owner is `roadmaps.owner_id` and has no member row. The migration applies after B02 and does not edit earlier migrations.
+- **Functions** — See the B03 contract in section 4. Validation stages the draft in temporary tables, then retires, restores and upserts in one transaction. Limits match the PDF importer: 300 nodes, 900 edges, title 2000, prompt and notes 8000, 5500 steps per node and 10000 per map, 6 MB payload. `save_graph` locks the map row and checks the receipt before the revision, so a retried successful save returns its first result instead of `STALE_VERSION`. `get_map` runs as the caller, so RLS also guards reads.
+- **Decisions** — (1) Node, step and map IDs must be UUIDs. V5.8 positional or concatenated IDs are remapped during import in B06. Edge IDs are server-generated and returned in `edgeIds`, because templates use concatenated edge IDs. (2) Retire, never delete, so historical completions keep their target. (3) Dates are stored as absolute `date` values. The client converts to day offsets. (4) Deleting the owner's Auth account cascades to their maps until B07 defines ownership transfer. (5) Alternatives rejected: per-node patch RPCs (no atomic whole-graph revision), and JSON blobs per map (no FK protection across maps or per-player RLS).
+- **Tests** — [b03.test.sql](../supabase/tests/database/b03.test.sql) has 13 TAP checks. They run in PGlite through the shared [pglite.mjs](../supabase/pglite.mjs) fixture and are written to run under `supabase test db`. Accounts: A owner, B editor or player, C signed in without approval, D approved outsider, plus anonymous. The checks cover access, privacy, read-only content, stale saves, cross-map edges and items, identity changes, reorder, rename, retire and restore with credit kept, invalid drafts, idempotent replay, revocation and deletion. [b03.test.mjs](../supabase/b03.test.mjs) also imports the real sample PDF through PDF.js, `draftFrom`, `roadmap`, `identifySteps` and `splitMap`. It stores the map and private plans, compares `get_map` with the original after normalizing defaults, and rebuilds it with `joinMap`. A template map then has a phase step completed by B. The owner reorders and renames those steps, and B keeps the credit on the same step ID while A's map stays unchanged. The B02 runner now uses the shared fixture, with unchanged assertions. The fixture grants default table, function and sequence privileges to every API role, so a missing revoke fails a test.
+- **Failures and fixes** — Check 9 first expected FK error 23503 for a cross-map checklist row. The target trigger fires first with 23514. Both are schema rejections, so the expectation now names 23514. The first PDF round trip expected private notes from `create_map`. Notes and sources are stored through `task_plans`, which the test now does, as the importer must. Mutation checks: removing the stale-revision check and removing the identity check each made the suite fail, then the code was restored.
+- **Commands** — `npm run test:b02` 2/2. `npm run test:b03` 2/2 with 13 SQL checks. `npm test` exit 0, including B01 8/8, B02, B03, render, PDF and UI fixtures. `npx tsc --noEmit`, `npm run build` (writes only ignored files) and `npx supabase config validate` (valid, no warnings) passed. `npm run standalone` passed in a disposable copy, and `git diff --exit-code -- dist/` confirmed the tracked HTML is unchanged. `git diff --check` was clean. Skipped: `npm run test:b02:local` and `npm run test:b03:local`, which need a container runtime.
+- **Configuration** — No environment variable names or values changed. No credentials, hosted project, real accounts or personal data were used.
+- **Known limits** — Not yet verified on a real Supabase stack, PostgREST or Auth. The function and temporary-table pattern should be confirmed there. No client calls these functions yet (B05). Completion, undo and XP writes are B04. Membership, invitations, forks and ownership transfer are B07. `get_map` returns only the caller's progress. Peer summaries belong to B07.
+- **Rollback** — Code: switch to main. Database: the migration only adds objects. On a disposable local stack, run `npx supabase db reset` (never on a shared database). Elsewhere, write a forward migration that drops the B03 functions and tables.
+- **Publication** — Committed and pushed as branch `claude/b03-roadmap-progress` on origin with the owner's approval, and opened as a pull request against main. Nothing is merged or deployed.
+- **Next** — (1) Review and merge the PR. (2) On a machine with Docker, follow the [Supabase guide](../supabase/README.md#verify-the-local-stack): `npx supabase start`, `npx supabase migration up`, `npm run test:b02:local` (expect 10 ok) and `npm run test:b03:local` (expect 13 ok), and record the result here. (3) B04 can then add completion functions that write `task_progress` through the same receipt and admission helpers.
 
 ### Copy this entry for every work session
 
