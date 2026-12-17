@@ -1,6 +1,8 @@
 # Questline V5.8
 
-**V5.9 development** — B01 separates shared roadmap content from individual progress. After `npm ci`, run `npm run test:b01` to reproduce the two-player simulation. See the [backend handoff](docs/BACKEND-HANDOFF.md) for setup, decisions, test results and B02. The released V5.8 app still runs locally.
+**V5.9 development** — B01 separates shared roadmaps from player progress. B02 adds administrator approval and owner-only profiles and preferences in PostgreSQL. The released V5.8 app still runs locally.
+
+After `npm ci`, run `npm run test:b01` for the two-player simulation and `npm run test:b02` for the database checks. Both work without credentials. See the [Supabase setup](supabase/README.md) for full local testing and the [backend handoff](docs/BACKEND-HANDOFF.md) for the current branch, verification results and next steps.
 
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 

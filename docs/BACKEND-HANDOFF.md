@@ -2,9 +2,9 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — V5.9 B01 implemented and tested locally on `codex/b01-player-progress`. **Next task: B02** (local Supabase, admission and profile policies). V5.8 remains the released app. No hosted backend.
+**Status** — V5.9 B02 is implemented locally on `codex/b02-supabase-admission`. Configuration validation and all ten embedded SQL checks passed. A full Supabase run still needs a container runtime. V5.8 remains the offline release.
 
-**Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. B01 code commit `be373de` is on the work branch. The next commit contains the completed log. Check for newer commits before editing.
+**Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The local branch includes B01 (`be373de`, `678b6ab`), B02 (`01d92f1`) and the updated handoff. Check for newer commits before editing.
 
 ## 1. Start here when taking over
 
@@ -21,27 +21,27 @@ git log -3 --oneline
 git log -3 --oneline origin/main
 ```
 
-**Choose the source of B01 before continuing.** At the end of this session B01 is local only. On the original machine switch to `codex/b01-player-progress`. For a second machine with a full clone, put the supplied incremental `Questline-B01.bundle` next to the repo directory. These commands import the two commits without changing main. Run them only when the branch is absent and the clone contains f705240.
+**Get B01 and B02 together.** On the original machine run `git switch codex/b02-supabase-admission`. On another machine, place `Questline-B02.bundle` beside a full clone containing `f705240`. The bundle includes both tasks, so the earlier B01 bundle is unnecessary. Run these commands from the repo root if the B02 branch is absent.
 
 ```sh
-git bundle verify ../Questline-B01.bundle
-git fetch ../Questline-B01.bundle refs/heads/codex/b01-player-progress
-git switch -c codex/b01-player-progress FETCH_HEAD
+git bundle verify ../Questline-B02.bundle
+git fetch ../Questline-B02.bundle refs/heads/codex/b02-supabase-admission
+git switch -c codex/b02-supabase-admission FETCH_HEAD
 ```
 
-If the branch has since been published, use `git switch --track origin/codex/b01-player-progress` instead of the bundle. If already merged, start on updated main. Confirm the selected revision contains the adapter before starting B02.
+If the branch has since been published, use `git switch --track origin/codex/b02-supabase-admission` instead of the bundle. If already merged, start on updated main.
 
 ```sh
-git log -2 --oneline
+git log -4 --oneline
 npm ci
 npm run test:b01
+npm run test:b02
+npx supabase config validate
 npm test
-# First checkout of the next task only
-git switch -c codex/b02-supabase-admission
 npm run dev
 ```
 
-Expect eight B01 tests to pass. Open the URL Vite prints for the local app. The two-player fixture runs in Node and needs no credentials. The local checkout inspected here uses the older redirecting GitHub remote. New clones should use the URL above.
+Expect eight B01 tests and two B02 tests, including ten SQL checks. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
 
 **Working agreement** — One owner per task. Claim the task in this file, record the branch, then make a small reviewable change. Publish the work branch through the team's approved Git workflow before switching developers. Local files alone cannot be pulled by a teammate. Never put credentials, real backups, personal data or private PDFs in the repository.
 
@@ -193,7 +193,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Only the entries marked B01 and this document exist in the current backend work. Other entries are planned.
+Entries marked B01 or B02 are implemented. Client authentication, subscriptions, imports and browser scenarios are planned.
 
 ```text
 src/backend/
@@ -206,20 +206,22 @@ src/backend/
   realtime.ts             subscriptions, reconnect and sign-out
   import.ts               migration preview and ID mapping
 supabase/
-  config.toml
-  migrations/             ordered schema, policies, functions and indexes
-  tests/                  SQL permission and transaction tests
-  seed.sql                fictional local accounts and maps only
+  config.jsonc            B02 local Supabase configuration
+  migrations/             B02 approval history, profiles, preferences and policies
+  tests/database/         B02 SQL permission tests with transaction rollback
+  b02.test.mjs            B02 embedded PostgreSQL runner and template checks
+  README.md               B02 local verification and administrator instructions
+.env.example              B02 public configuration placeholders, offline by default
 backend.test.cjs           B01 executable Node tests
 tests/online/              multi-browser beta scenarios
 docs/BACKEND-HANDOFF.md    this design, task board and session record
 ```
 
-**Proposed migration order** — identity and admission → relationships and invites → squads and maps → tasks and progress → XP, seasons and economy → file metadata and activity → chat. Ship each table with deny-by-default grants, policies and tests in the same migration. Do not edit an already-applied shared migration.
+**Migration order** — identity and admission → maps, tasks and progress → XP, seasons and economy → file metadata → relationships, invites and squads → activity and chat. Ship each table with deny-by-default grants, policies and tests in the same change. Do not edit an already-applied shared migration.
 
-**Future local setup** — B02 owner adds pinned Supabase CLI dev dependency and client library with the lockfile. Follow the [local CLI guide](https://supabase.com/docs/guides/local-development/cli/getting-started). Install a supported container runtime. Run `npx supabase init` once only if configuration is absent, then `npx supabase start` and `npx supabase status`. Use local test accounts. Never run a destructive reset against a shared database.
+**Local setup** — The lockfile pins Supabase CLI 3.6.0, supabase-js 2.120.1 and PGlite 0.6.3. The [local project](../supabase/config.jsonc) is initialized. Use the [runbook](../supabase/README.md) for the [local CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), access tests and audited approval of a fictional account. B02 seeds no permanent users. Never reset a shared database.
 
-**Proposed browser configuration** — document placeholders in `.env.example` and ignore `.env.local` before adding credentials. Use `VITE_ONLINE_ENABLED=false` by default, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Only public client configuration belongs in Vite. Database passwords, privileged keys and OAuth secrets stay in provider settings or server-only secrets. Configure exact local, staging and production callback URLs. Follow [Google sign-in setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Give each developer their own provider access through team invitations.
+**Browser configuration for B05** — [The template](../.env.example) contains `VITE_ONLINE_ENABLED=false`, a loopback `VITE_SUPABASE_URL` and a blank `VITE_SUPABASE_PUBLISHABLE_KEY`. Git ignores `.env.local`. These variables are reserved for B05. Only public client configuration belongs in Vite. Keep database passwords, privileged keys and OAuth secrets in provider settings or server-only secrets. Configure exact local, staging and production callback URLs. Follow [Google sign-in setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Give each developer their own provider access through team invitations.
 
 ## 8. Release and rollback
 
@@ -231,12 +233,12 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 ## 9. Work queue and developer split
 
-Tasks without a recorded owner are open. Claim B02 next. Keep the B01 fixture green while adding the database layer.
+Tasks without a recorded owner are open. Verify B02 on a container host, then claim B03 on a branch based on this checkpoint. Keep both fixtures green.
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
 | B01 | Codex · complete locally | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
-| B02 | Database | V5.8 | Local Supabase project, configuration template, profile and admission migrations, RLS tests. An unapproved account cannot read beta data. |
+| B02 | Codex · implemented locally | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
 | B03 | Database | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. |
 | B04 | Database | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. |
 | B05 | App | B01, B02 | Auth callback, session adapter, sign-out and cloud loading. Two devices see the same profile. Guest and demo remain independent. |
@@ -288,7 +290,19 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Final verification on Windows** — `npm run test:b01` passed 8/8 as part of `npm test`. The full suite passed, including V5.8 Studio, PDF, migration, seasons and storage. `npm run build` passed TypeScript and the PWA build with Vite's existing large-chunk warning. `npm run standalone` passed compilation and DOM smoke tests in an isolated build copy. The standard script writes to the tracked V5.8 HTML, so use a disposable copy for pre-release tests. `git diff --exit-code -- dist/Questline-V5.8.html` passed.
 - **Remaining boundaries** — No credentials, environment variables, SQL migrations, real users, device tests or cloud services. A and B are in-memory aliases. A local textarea cannot tell apart a manual swap of two identical labels. Graph edits use explicit IDs. Current mock sessions are not a security boundary.
 - **Rollback** — Return to clean main at the shared base to run the original app. B01 introduces only optional local fields and requires no database rollback. Keep private backups before testing save imports.
-- **Handoff** — Use the local branch or the incremental bundle described in section 1. B02 is unassigned. First reproduce all eight tests, then claim B02, check the container runtime and prepare local Supabase as described in section 7. First pass condition: an authenticated but unapproved test account cannot read protected beta profiles, and an approved account can load its own profile. Preserve B01 tests and record the commands and outcomes here.
+- **Handoff at this checkpoint** — B02 was open. The next developer needed to reproduce eight tests and verify that only approved accounts can load their own profiles. See the B02 session below.
+
+### 2026-12-17 · B02 · Codex · codex/b02-supabase-admission
+
+- **Start and scope** — Asia/Kolkata, Windows, Node 24.18.1 and npm 11.16.0. Started from clean B01 commit `678b6ab` and reproduced all eight tests before branching. Last published base at this checkpoint was `f705240`. Implementation commit `01d92f1` stays local. No hosted project, credentials, real accounts, deployment or PR.
+- **Setup** — Added the pinned packages from section 7, updated the lockfile, initialized the Supabase CLI project and restricted the API to `public`. Added the offline template and kept local environment files ignored. The CLI generated JSONC. Its configuration validator reported a complete configuration with no errors or warnings.
+- **Admission** — [Migration 001](../supabase/migrations/20261217000100_beta_admission.sql) records the administrator's decision, database login, time and reason per Auth UUID. A private helper looks up the latest decision for the current subject. [Migration 002](../supabase/migrations/20261217000200_player_profiles.sql) creates profiles, preferences and the administrator operation. Approval locks the subject row and provisions both records atomically. Revocation keeps saved data. Reapproval restores access. Hard account deletion also removes the admission history, pending a retention decision before launch.
+- **Policy decisions** — Login alone grants nothing. Both RLS and column grants restrict edits. Generated codes, ownership, UTC day boundaries, avatar references and wardrobe stay server-controlled. Handles follow onboarding's normalized format. Preferences start private with presence and invitations off. Sharing still requires B07. B04 must revisit direct goal updates before rewards go live. B05 owns the client and sign-in.
+- **Verification** — `npm ci` in a separate copy, `npm run test:b01` (8/8), `npm run test:b02` (2/2 including ten SQL checks), `npx supabase config validate`, `npm test`, `npm run build` and isolated `npm run standalone` passed. npm warned about the existing esbuild install script and a deprecated dependency. Vite reported large chunks. The tracked V5.8 HTML is unchanged.
+- **SQL evidence** — The [shared test](../supabase/tests/database/b02.test.sql) used real PostgreSQL grants and policies in memory with a minimal Auth fixture. Guests could not query either table. C could neither read nor self-approve. A and B saw only their own records even after A chose public visibility. Revoking B blocked reads and edits with unchanged claims. Reapproval, audit history, invalid input and deletion checks passed. Test accounts rolled back. No HTTP or real Auth session was tested.
+- **Outstanding check** — `npx supabase start` stopped because neither Docker nor Podman was installed. `npm run test:b02:local` targeted loopback port 54322 and received a connection refusal. Neither migration has been applied to a persistent database. The next developer with a container runtime should follow the [Supabase guide](../supabase/README.md), verify ten checks on the actual local stack and record the result here. If a check fails, keep the failure output free of keys and fix it before enabling online access.
+- **Rollback and transfer** — Switching to `codex/b01-player-progress` and reinstalling its dependencies restores B01 locally. The embedded database is disposable. On a machine running Supabase, stop the stack with `npx supabase stop` and preserve any developer data. Use a forward repair for applied migrations. Section 1 explains how to import both tasks from `Questline-B02.bundle` without changing main.
+- **Next database work** — B03 is unassigned. Branch from this checkpoint. Add roadmap, node, step and per-player progress storage. Reuse the admission check on every protected operation and test map membership separately. First prove that two approved players can read one permitted graph, see only their own progress and reject a stale graph save or a cross-map edge.
 
 ### Copy this entry for every work session
 
