@@ -1,0 +1,61 @@
+* {box-sizing:border-box}
+:root {--paper:#f4f1ea;--ink:#25221d;--muted:#716a60;--line:#e4ddcf;--gold:#80530b}
+body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Inter Variable',sans-serif}
+.cloud {width:min(100% - 36px,860px);margin:auto;padding:24px 0 64px;overflow-wrap:anywhere}
+.cloud :is(header,.brand,.tools,.identity,.task,.eyebrow,h2,a,button,form) {display:flex;align-items:center;gap:10px}
+header,.identity,.map-link {justify-content:space-between}
+header {margin-bottom:32px}
+.brand {font-size:23px;font-weight:780;letter-spacing:-.055em}
+.brand img {width:34px;border-radius:50%}
+svg {width:17px;height:17px;flex:none}
+button,a {font:inherit;font-weight:600;font-size:14px;color:inherit;cursor:pointer;justify-content:center;min-height:43px}
+button {background:white;border:1px solid var(--line);padding:8px 15px;border-radius:12px}
+button:hover:not(:disabled) {border-color:var(--gold)}
+button:disabled {opacity:.6;cursor:default}
+button.primary {background:var(--ink);color:#fff;border-color:transparent}
+button.primary:hover:not(:disabled) {background:#464035}
+a {color:var(--muted);text-decoration:none}
+a:hover {color:var(--gold)}
+section,.problem {background:white;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,34px);margin-bottom:18px}
+.gate {display:grid;grid-template-columns:38% 1fr;padding:0;overflow:hidden;margin-top:clamp(24px,8vh,90px)}
+.landscape {background:#e5d8bd url('/summit.webp') center 46% / cover;min-height:410px}
+.gate-body {display:grid;align-content:center;gap:17px;padding:clamp(22px,5vw,48px)}
+.gate button {min-height:49px}
+.tools {margin-bottom:18px;flex-wrap:wrap}
+.eyebrow {margin-right:auto;font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.075em;text-transform:uppercase}
+h1,h2,h3,p,ul {margin:0}
+h1 {font-size:clamp(32px,4vw,42px);line-height:1.1;letter-spacing:-.055em;margin:5px 0}
+h2 {font-size:23px;line-height:1.2;letter-spacing:-.035em;margin-bottom:10px}
+button+h2 {margin-top:22px}
+p,small,dt {color:var(--muted)}
+small,dt {font-size:13px}
+.problem {padding:16px 18px;color:#7b3c19;background:#fff7ec;border-color:#eac99d;border-radius:13px}
+.gate .problem {margin:0}
+.identity {flex-wrap:wrap}
+dl {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;background:#f8f6f1;padding:20px;border-radius:16px;margin:24px 0 15px}
+dd {font-weight:680;font-size:19px;margin:0;letter-spacing:-.035em}
+form {flex-wrap:wrap;margin:20px 0 8px}
+.cloud form {align-items:end}
+label {display:grid;gap:5px;flex:1;min-width:min(160px,100%);font-size:13px;font-weight:600}
+input {font:inherit;font-size:16px;font-weight:450;min-height:43px;border:1px solid #bdb4a5;padding:8px 12px;border-radius:10px;width:100%}
+.map-link {width:100%;text-align:left;padding:15px 18px;font-size:16px;margin-top:12px}
+.map-link small {display:block;text-transform:capitalize;font-weight:450}
+ul {list-style:none;padding:0;margin-top:14px}
+li {border-top:1px solid var(--line);padding:14px 0}
+.task div {flex:1;min-width:0}
+.task>svg {color:var(--gold)}
+h3 {font-size:16px;font-weight:600}
+@media(max-width:660px) {
+  .cloud {padding-top:14px}
+  .brand {font-size:20px}
+  .brand img {width:29px}
+  .cloud header {gap:6px;margin-bottom:22px}
+  header a {font-size:13px}
+  .cloud .gate {grid-template-columns:1fr;margin-top:0}
+  .landscape {min-height:140px}
+  .tools .eyebrow {width:100%}
+  .tools button {flex:1}
+  dl {grid-template-columns:1fr 1fr;padding:15px}
+  form label {flex-basis:100%}
+  .task button {padding-inline:9px}
+}

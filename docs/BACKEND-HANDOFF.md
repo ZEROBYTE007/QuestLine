@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — V5.9 B01 and B02 are available together on `main`. B03 (shared roadmaps, private progress and graph RPCs) and B04 (completion, undo, XP, gold, goals, purchases and seasons) are published for review as stacked branches: `claude/b03-roadmap-progress` targets main and `claude/b04-rewards` builds on it. Nothing is merged. Embedded tests pass: B03 has 13 SQL checks and a PDF round trip. B04 has 14 SQL checks and move-by-move parity with the local reward code. A full Supabase run of B02–B04 still needs a container runtime. V5.8 remains the offline release.
+**Status** — B01 and B02 are on `main`. B03 and B04 are published for review as `claude/b03-roadmap-progress` and `claude/b04-rewards`. B05 is implemented locally on `codex/b05-cloud-session` from B04 commit `f8389dc`. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. The B05 branch is unpublished. A full local Supabase run and a real Google callback remain open. V5.8 stays offline.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -19,17 +19,20 @@ git status -sb
 git switch main
 git pull --ff-only origin main
 git log -5 --oneline
+# Use a checkout containing B03–B05 for the full sequence below.
+# Until publication, apply the B05 handoff patch to f8389dc. See section 11.
 npm ci
 npm run test:b01
 npm run test:b02
 npm run test:b03
 npm run test:b04
+npm run test:b05
 npx supabase config validate
 npm test
 npm run dev
 ```
 
-Expect eight B01 tests, two B02 tests including ten SQL checks, two B03 tests including 13 SQL checks, and four B04 tests including 14 SQL checks and three parity sequences. `test:b03` and `test:b04` exist only on the review branches until they are merged. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
+Expect eight B01 tests, two B02 tests including ten SQL checks, two B03 tests including 13 SQL checks, four B04 tests including 14 SQL checks and three parity sequences, and four B05 tests including seven SQL checks. All run without credentials. For the separate browser fixture and live checks, follow the [local setup and approval guide](../supabase/README.md) and record the results in section 11.
 
 **Working agreement** — One owner per task. Claim the task in this file, record the branch, then make a small reviewable change. Publish the work branch through the team's approved Git workflow before switching developers. Local files alone cannot be pulled by a teammate. Never put credentials, real backups, personal data or private PDFs in the repository.
 
@@ -143,6 +146,10 @@ Rules kept from V5.8:
 - Titles match `profile.ts`. Night Owl uses the player's local hour.
 - A missed boundary archives only the open season. `get_map` now also returns each task's `version` and `award`.
 
+**B05 session contract** — [Migration 005](../supabase/migrations/20261217000500_cloud_session.sql) follows 003 and 004. `bootstrap()` calls `get_player` and reads the caller's profile, preferences and roadmap summaries with their membership role under RLS. `save_profile(p_expected_handle, p_expected_name, p_handle, p_name, p_request_id)` checks admission before accessing receipts, edits only the signed-in player's name and handle and rejects stale or conflicting writes. A duplicate handle returns `HANDLE_TAKEN`. Clients reload after a successful write. The B02-only path reads profiles and preferences when the bootstrap RPC is absent. Access denials never trigger this fallback.
+
+The [online adapter](../src/backend/cloud.ts) sends the observed `version` of the quest, boss or phase step as `p_expected_version`. Graph edits use the independent graph revision. It retries one failed transport call with the original receipt ID. The browser refreshes after a conflict. Changes from another device appear on **Refresh** or reload. Local change listeners only observe commands issued through their adapter. The following table also describes future commands. The update cursor and peer notifications are B07 work.
+
 **Identity rule for B02** — Treat the local profile ID and test aliases A and B as display or fixture data. Use the authenticated account UUID for the database actor. Remap legacy map-scoped IDs when importing to the cloud. Do not trust a local profile ID as proof of ownership.
 
 | Command or query | Contract |
@@ -210,7 +217,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Entries marked B01 or B02 are implemented on main. B03 and B04 entries are on the review branches. Client authentication, subscriptions, imports and browser scenarios are planned.
+Entries marked B01 or B02 are on main. B03 and B04 are on review branches. B05 is local. Subscriptions and imports are planned.
 
 ```text
 src/backend/
@@ -219,23 +226,28 @@ src/backend/
   steps.ts                B01 step IDs and checklist editing
   local.ts                B01 session, commands, save and focus conversion
   memory.ts               B01 test-only two-player backend
-  supabase.ts             authenticated client and RPC calls
-  realtime.ts             subscriptions, reconnect and sign-out
+  session.ts              B05 Supabase Auth, PKCE, verified session and account binding
+  cloud.ts                B05 profile, maps, versioned tasks and sign-out
+  realtime.ts             planned subscriptions and reconnect
   import.ts               migration preview and ID mapping
+src/entry.ts              B05 choose the local or cloud app before the local store runs
+src/online/               B05 sign-in, account, profile editor and online tasks
 supabase/
   config.jsonc            B02 local Supabase configuration
   migrations/             B02 approval history, profiles, preferences and policies
                           B03 roadmaps, nodes, steps, edges, progress and graph RPCs
                           B04 totals, XP and gold ledgers, seasons, catalog and reward RPCs
-  tests/database/         B02–B04 SQL permission tests with transaction rollback
+                          B05 bootstrap and profile update RPCs
+  tests/database/         B02–B05 SQL permission tests with transaction rollback
   pglite.mjs              B03 shared embedded PostgreSQL fixture and TAP runner
   b02.test.mjs            B02 embedded PostgreSQL runner and template checks
   b03.test.mjs            B03 SQL checks plus PDF and template round trips
   b04.test.mjs            B04 SQL checks plus seeded parity with the local reward rules
-  README.md               B02–B04 local verification and administrator instructions
+  b05.test.mjs            B05 SQL checks, session lifecycle and two-device adapter tests
+  README.md               B02–B05 local verification and administrator instructions
 .env.example              B02 public configuration placeholders, offline by default
 backend.test.cjs           B01 executable Node tests
-tests/online/              multi-browser beta scenarios
+tests/online/b05.mjs       B05 isolated browsers with simulated Auth, HTTP and migrated PGlite
 docs/BACKEND-HANDOFF.md    this design, task board and session record
 ```
 
@@ -243,7 +255,7 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 **Local setup** — The lockfile pins Supabase CLI 3.6.0, supabase-js 2.120.1 and PGlite 0.6.3. The [local project](../supabase/config.jsonc) is initialized. Use the [runbook](../supabase/README.md) for the [local CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), access tests and audited approval of a fictional account. B02 seeds no permanent users. Never reset a shared database.
 
-**Browser configuration for B05** — [The template](../.env.example) contains `VITE_ONLINE_ENABLED=false`, a loopback `VITE_SUPABASE_URL` and a blank `VITE_SUPABASE_PUBLISHABLE_KEY`. Git ignores `.env.local`. These variables are reserved for B05. Only public client configuration belongs in Vite. Keep database passwords, privileged keys and OAuth secrets in provider settings or server-only secrets. Configure exact local, staging and production callback URLs. Follow [Google sign-in setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Give each developer their own provider access through team invitations.
+**Browser configuration for B05** — [The template](../.env.example) contains `VITE_ONLINE_ENABLED=false`, a loopback `VITE_SUPABASE_URL` and a blank `VITE_SUPABASE_PUBLISHABLE_KEY`. Git ignores `.env.local`. Enable them only in the web build. See the [Google sign-in runbook](../supabase/README.md#try-google-sign-in). Only public client configuration belongs in Vite. Keep database passwords, privileged keys and OAuth secrets in provider settings or server-only secrets. Configure exact local, staging and production callback URLs. Follow [Google sign-in setup](https://supabase.com/docs/guides/auth/social-login/auth-google). Give each developer their own provider access through team invitations.
 
 ## 8. Release and rollback
 
@@ -255,7 +267,7 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 ## 9. Work queue and developer split
 
-Tasks without a recorded owner are open. B03 and B04 are claimed. The local Supabase run of B02–B04 is open to anyone with a container runtime. B05 depends only on B01 and B02 and can start now. B06 needs B03–B05. Keep all fixtures green.
+The full Supabase run of B02–B05 is open to anyone with a container runtime. B06 needs the B03–B05 stack. Keep the offline and browser fixtures green.
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
@@ -263,7 +275,7 @@ Tasks without a recorded owner are open. B03 and B04 are claimed. The local Supa
 | B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
 | B03 | Claude · `claude/b03-roadmap-progress`, in review | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
 | B04 | Claude · `claude/b04-rewards`, in review | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. Embedded tests and parity pass. Truly simultaneous sessions are untested until the local Supabase run. See section 11. |
-| B05 | App | B01, B02 | Auth callback, session adapter, sign-out and cloud loading. Two devices see the same profile. Guest and demo remain independent. |
+| B05 | Codex · `codex/b05-cloud-session`, local | B01–B02 for read-only access, B03–B04 for full integration | Session adapter, profile edits, cloud tasks and sign-out tested with simulated provider endpoints. Live Google and Supabase checks pending. |
 | B06 | Both | B03–B05 | Import preview, private proof uploads, reconciliation and export. Repeat import without duplicating data. |
 | B07 | Both | B04, B05 | Friend acceptance, opt-in summaries, squad access, invite links, live cats and reconnect. Two-account demonstration passes. |
 | B08 | Release | B06, B07 | Staging, restore drill, permission review and invite-only rollout. Record results and rollback owner. |
@@ -380,6 +392,16 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Rollback** — Code: switch to main. Database: migration 004 only adds objects, except the revoke of `update (goal)` and the `get_map` replacement. A forward repair would restore the grant and the B03 `get_map` body. On a disposable local stack only, `npx supabase db reset`.
 - **Publication** — With the owner's approval, B03 was committed on `claude/b03-roadmap-progress` and B04 on `claude/b04-rewards` stacked on it. Both were pushed to origin and opened as stacked pull requests, B03 against main and B04 against the B03 branch. Merge B03 first. Nothing is merged or deployed.
 - **Next** — (1) Review and merge the B03 PR, then the B04 PR. (2) On a machine with Docker, run `npx supabase start`, `npx supabase migration up`, then `npm run test:b02:local`, `test:b03:local` and `test:b04:local`, expecting 10, 13 and 14 ok. Then race two sessions on one completion and confirm a single award. (3) B05 can start the online adapter. It maps the B01 `TaskCommand` to `complete_task` and `reopen_task` with `expected_version` from `get_map`.
+
+### 2026-12-17 · B05 · Codex · codex/b05-cloud-session · local
+
+- **Starting point** — Checked the GitHub heads. Main was `fba089a`, B03 was `969f2b8` and B04 was `f8389dc`. Created the B05 branch from B04 so the session could load actual roadmap and reward data. The working directory also contains earlier cat changes. The B05 handoff patch excludes those changes, their dependencies, generated HTML and all browser fixtures containing saved data. No push, PR, merge or hosted migration was performed.
+- **Work** — Added [migration 005](../supabase/migrations/20261217000500_cloud_session.sql), the [Auth layer](../src/backend/session.ts), [cloud adapter](../src/backend/cloud.ts), optional task versions in the shared contract and the [mode entry](../src/entry.ts). Connected Welcome and Profile settings to a separate [online view](../src/online/CloudApp.tsx). Added name and handle editing, roadmap lists, task completion, text and link evidence, undo, refreshed totals and browser sign-out. The online entry never imports the local writer. The standalone build forces online mode off.
+- **Configuration** — Added two loopback return URLs. Used the existing `VITE_ONLINE_ENABLED`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` names. The SDK exchanges the code once after the callback URL is cleaned. User verification, per-request identity checks and disposal of stale adapters prevent late responses from replacing the current account. The server owns authorization, task versions and reward calculations.
+- **Checks** — `npm run test:b05` passed four tests including seven SQL assertions. A and B were approved and C lacked approval. Replayed a completion after discarding its first response and confirmed only one 50 XP award. Tested sign-out, mismatched identities and revocation. `npm run test:b05:browser` exercised two isolated Edge contexts with simulated OAuth and HTTP, the real SDK and embedded PostgreSQL. Checked callback cleanup, a conflicting edit, mobile completion visibility, undo, independent sign-out and unchanged guest and demo saves. Screenshots are generated under `build/b05-browser/`. The fixture sorts browser storage keys before comparing values because key iteration order can change.
+- **Verification and fixes** — Fixed an incorrect UI import path, a map icon shadowing the JavaScript Map constructor, and the CommonJS test bundle export reference. `npm test`, `npm run build`, `npm run standalone` and `npx supabase config validate` passed. Vite warned about the size of the main bundle. No Docker or Podman runtime and no real OAuth configuration were available. SDK fixture checks cannot establish live provider, PostgREST or simultaneous database session behavior.
+- **Handoff** — Until B05 is published, use a clean checkout of the B04 commit and a copy of the separate patch. Run `git switch -c codex/b05-review f8389dc`, `git apply --check Questline-B05.patch`, then `git apply Questline-B05.patch`. Follow the [test and sign-in guide](../supabase/README.md) and keep any personal files outside the checkout. To roll back the web preview, disable the flag and rebuild. The migration is additive. Keep existing player data intact.
+- **Next** — Review the B03–B05 stack. Run the four local SQL suites expecting 10, 13, 14 and 7 checks, then the outstanding B04 two-session race. Verify a real Google login, approval, edit in browser A, refresh in browser B, sign-out and suspension. B06 starts with private local import preview and evidence storage. Automatic peer updates, invitations and friend summaries remain in B07.
 
 ### Copy this entry for every work session
 

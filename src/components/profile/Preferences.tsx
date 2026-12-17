@@ -8,6 +8,7 @@ import { useGame } from '../../store/useGameStore'
 import { clearHistory } from '../../store/inbox'
 import { players } from './Friends'
 import { CatAvatar } from '../cat/CatAvatar'
+import { OnlineLink } from '../../online/OnlineLink'
 
 async function resize(file: File, banner: boolean) {
   const image = await createImageBitmap(file)
@@ -183,6 +184,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
       </div>
       {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications','Chat & data','Help & support'].map(name =>
         <button key={name} className="row pref-link" onClick={() => go(name)}>{name}<ChevronRight /></button>)}
+      {page === 'Settings' && <OnlineLink />}
       {page === 'Settings' && <button className="outline-btn" onClick={() => go('Switch profile')}>{g.demo ? 'Exit demo' : 'Explore the demo'}</button>}
       {page === 'Switch profile' && <>
         <p>{g.demo ? 'Your demo progress will stay here. Return to your own Questline or start a new profile if this is your first visit.' : 'Try a sample roadmap and social features in a separate save. Your personal progress stays here.'}</p>

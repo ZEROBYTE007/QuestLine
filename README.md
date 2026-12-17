@@ -1,8 +1,10 @@
 # Questline V5.8
 
-**V5.9 development** — B01 separates shared roadmaps from player progress. B02 adds administrator approval and owner-only profiles and preferences in PostgreSQL. The released V5.8 app still runs locally.
+**V5.9 development** — The B05 branch adds a Google sign-in preview for approved players. It loads your online profile and shared maps, lets you edit your name and handle, and tracks your own task completions, XP and gold. Online access is off by default. V5.8 and the single-file edition still run locally.
 
-After `npm ci`, run `npm run test:b01` for the two-player simulation and `npm run test:b02` for the database checks. Both work without credentials. See the [Supabase setup](supabase/README.md) for full local testing and the [backend handoff](docs/BACKEND-HANDOFF.md) for the current branch, verification results and next steps.
+After `npm ci`, run `npm test` for the offline suite or `npm run test:b05` for the new session and database checks. See the [Supabase setup](supabase/README.md) for the optional two-browser test, [Google sign-in setup](supabase/README.md#try-google-sign-in) and the [backend handoff](docs/BACKEND-HANDOFF.md) for branch status and next steps.
+
+With online mode enabled, open **Online profile** from Welcome or **Profile → Settings**. Use **Refresh** to see another device’s changes. **Back to local app** leaves the online session signed in. **Sign out** ends the session on this browser. Local saves stay separate. Imports and live friend tracking are scheduled for B06 and B07.
 
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 

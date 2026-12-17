@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Compass, HardDrive, PawPrint } from 'lucide-react'
 import { useGame } from '../../store/useGameStore'
 import { CatAvatar } from '../cat/CatAvatar'
+import { OnlineLink } from '../../online/OnlineLink'
 import { Appearance } from '../profile/Preferences'
 import { players } from '../profile/Friends'
 import { Create } from '../../V5'
@@ -73,7 +74,9 @@ export function Welcome() {
           <h1>Your journey<br/>starts here<span>.</span></h1>
           <p>Turn a goal into a roadmap, complete daily quests and earn rewards for your cat.</p>
           <button className="black" onClick={() => set({setup:'identity'})}>Start my own Questline <ArrowRight/></button>
-          <button className="outline-btn" onClick={() => switchMode(true)}><Compass/> Explore the demo</button><Restore/>
+          <button className="outline-btn" onClick={() => switchMode(true)}><Compass/> Explore the demo</button>
+          <OnlineLink />
+          <Restore/>
         </div>}
         {setup === 'identity' && <Identity />}
         {setup === 'style' && <div className="first-form">

@@ -23,6 +23,7 @@ export interface Award {
 }
 export interface NodeProgress {
   id: string
+  version?: number
   done: boolean
   award?: Award
   // Snapshot of pre-completion checks by item ID for an exact undo after reorder.
@@ -31,7 +32,7 @@ export interface NodeProgress {
   source?: SkillNode['source']
   due?: number
   unscheduled?: boolean
-  steps: { id: string; checked: boolean; award?: Award; due?: number }[]
+  steps: { id: string; checked: boolean; version?: number; award?: Award; due?: number }[]
 }
 export interface PlayerProgress {
   playerId: string
@@ -40,7 +41,11 @@ export interface PlayerProgress {
   nodes: NodeProgress[]
 }
 export type MapSnapshot = { graph: Graph; progress: PlayerProgress }
-export type TaskCommand = { mapId: string; taskId: string; revision: number; proof?: Proof }
+export type TaskCommand = {
+  mapId: string; taskId: string; revision: number; proof?: Proof
+  // Cloud writes use the observed progress version independently of the graph revision.
+  expectedVersion?: number; requestId?: string; proofLink?: string
+}
 export type Change = { mapId: string; revision: number; kind: 'graph' | 'progress' }
 
 // Commands are bound to a session. No caller-supplied actor or XP amount.
