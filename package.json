@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node check.cjs && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
+    "test": "node check.cjs && npm run test:b01 && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
+    "test:b01": "node --test backend.test.cjs",
     "standalone": "tsc --noEmit && node build-local.mjs && node standalone-test.cjs"
   },
   "dependencies": {

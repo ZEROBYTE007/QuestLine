@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { editChecklist, stepIdsFor } from '../../backend/steps'
 import { ArrowUp, ArrowDown, Crown, Layers, Link2, ListChecks, NotebookPen, SquareCheck, X } from 'lucide-react'
 import { active, useGame } from '../../store/useGameStore'
 import { EditActions, studioEnd, reorderStudio } from '../../store/history'
@@ -61,12 +62,10 @@ export function Properties({n}:{n:SkillNode}) {
     {(!phase||n.steps.length>0)&&<details open={phase||undefined}>
       <summary><ListChecks/>{phase?'Phase tasks':'Checklist'}<code>{n.steps.filter(t=>t.trim()).length}</code></summary>
       {phase?n.steps.map((s,i)=><label key={i}>Task {i+1}<input value={s} maxLength={m.imported?2000:180}
-        onChange={e=>update({steps:n.steps.map((v,j)=>i===j?e.target.value:v)})}/></label>):
+        onChange={e=>update({steps:n.steps.map((v,j)=>i===j?e.target.value:v),stepIds:stepIdsFor(n)})}/></label>):
         <label>One item per line<textarea rows={4} value={n.steps.join('\n')} onChange={e=>{
           const steps=e.target.value?e.target.value.split('\n'):[]
-          const remaining=n.steps.map((s,i)=>({s,done:n.checked[i]}))
-          const checked=steps.map(s=>{const i=remaining.findIndex(t=>t.s===s);return i>=0&&!!remaining.splice(i,1)[0].done})
-          update({steps,checked})
+          update(editChecklist(n,steps))
         }}/></label>}
     </details>}
     <details><summary><NotebookPen/>Notes</summary>

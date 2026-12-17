@@ -1,4 +1,5 @@
 import { createId } from '../lib/id'
+import { stepIdsFor } from '../backend/steps'
 import {phaseOf,taskById,tasks} from '../components/map/tasks'
 import {awardProfile} from './profile'
 import {availableXP, banked, dailyCap, levelFor, rank} from './season'
@@ -41,7 +42,18 @@ export function upgrade(g){
 }
 export function toggleTask(get,set,id,proof,step,mapId){
  get().roll()
- const {game:g,notify}=get(),index=mapId?g.maps.findIndex(v=>v.id===mapId):g.active,m=g.maps[index]
+ const {game:g,notify,page}=get()
+ const result=transitionTask(g,id,proof,step,mapId)
+ if(!result)return
+ if(result.kind==='proof'){set({dialog:'proof',selected:id,pendingTask:{mapId:result.mapId,id}});return}
+ const {game,from,to,index,message,undo}=result
+ set({game,pendingTask:undefined,jump:index!==g.active||page!=='Map'||from===to?undefined:{who:'You',from,to,key:performance.now()},selected:'',dialog:''})
+ notify(message,undo?undefined:{mapId:result.mapId,id})
+}
+
+// Both the interactive store and the B01 adapters use this single reward path.
+export function transitionTask(g,id,proof,step,mapId){
+ const index=mapId?g.maps.findIndex(v=>v.id===mapId):g.active,m=g.maps[index]
  if(!m||m.archivedAt||m.vacant)return
  const n=taskById(m,id)
  if(!n||n.kind==='Phase')return
@@ -50,7 +62,7 @@ export function toggleTask(get,set,id,proof,step,mapId){
  const old=g.activity?.find(v=>v.kind==='completed'&&v.name==='You'&&v.roadmap===m.title&&v.title===n.title)
  const a=(part?phase.parts?.[id]:n.award)??(undo?{day:-1,xp:old?.xp??0}:undefined)
  const review=banked(g,a)
- if(!undo&&boss&&!proof&&!review){set({dialog:'proof',selected:id,pendingTask:{mapId:m.id,id}});return}
+ if(!undo&&boss&&!proof&&!review)return {kind:'proof',mapId:m.id}
  const from=phaseOf(m,m.current)?.id??m.current
  const amount=review?0:undo?Math.min(g.xp,g.daily,a.xp):availableXP(g,n)
  const delta=undo?-amount:amount
@@ -59,8 +71,8 @@ export function toggleTask(get,set,id,proof,step,mapId){
  const restore=undo&&!review&&daily===baseline.daily
  const award=review?a:undo?undefined:{from,day:g.lastDay,season:g.seasonNumber,xp:amount,checks:n.checked,key:createId()}
  const nodes=m.nodes.map(v=>{
-   if(v.id===id)return {...v,done:!undo,award,checked:undo?(step!=null?v.steps.map((_,i)=>i!==step):a?.checks??v.steps.map(()=>false)):v.steps.map(()=>true)}
-   if(part&&v===phase)return {...v,done:false,parts:{...v.parts,[id]:award},checked:v.steps.map((_,i)=>id===v.id+':'+i?!undo:v.done||!!v.checked[i])}
+   if(v.id===id)return {...v,stepIds:stepIdsFor(v),done:!undo,award,checked:undo?(step!=null?v.steps.map((_,i)=>i!==step):a?.checks??v.steps.map(()=>false)):v.steps.map(()=>true)}
+   if(part&&v===phase)return {...v,stepIds:stepIdsFor(v),done:false,parts:{...v.parts,[id]:award},checked:v.steps.map((_,i)=>id===v.id+':'+i?!undo:v.done||!!v.checked[i])}
    if(v===phase)return {...v,done:false,checked:v.done?v.steps.map(()=>true):v.checked}
    return v
  })
@@ -86,8 +98,6 @@ export function toggleTask(get,set,id,proof,step,mapId){
   activity:undo&&!review?g.activity?.filter(e=>e!==old):g.activity},!undo&&!review)
  const earned=updated.profile.coins-g.profile.coins
  const unlocked=updated.profile.badges.slice(g.profile.badges.length)
- set({game:updated,
-  pendingTask:undefined,jump:index!==g.active||get().page!=='Map'||from===next.current?undefined:{who:'You',from,to:next.current,key:performance.now()},selected:'',dialog:''})
  const score = review ? (undo?'Reopened for review':'Reviewed')+' · XP kept' :
    amount ? (undo ? '-' : '+') + amount + ' XP' : undo ? 'Reopened' : 'Saved'
  const cap = !review && !undo && daily === dailyCap
@@ -95,6 +105,7 @@ export function toggleTask(get,set,id,proof,step,mapId){
    : ''
  const promotion=delta>0&&rank(g.xp)!==rank(updated.xp)?' · Rank up to '+rank(updated.xp):''
  const levelUp=levelFor(updated)>levelFor(g)?' · Level '+levelFor(updated):''
- notify(score+' · '+n.title+promotion+levelUp+(earned?' · +'+earned+' gold coins':'')+
-   (updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+cap, undo?undefined:{mapId:m.id,id})
+ const message=score+' · '+n.title+promotion+levelUp+(earned?' · +'+earned+' gold coins':'')+
+   (updated.profile.achievementAlerts && unlocked.length?' · Unlocked '+unlocked.join(', '):'')+cap
+ return {kind:'updated',game:updated,from,to:next.current,index,undo,message,mapId:m.id}
 }

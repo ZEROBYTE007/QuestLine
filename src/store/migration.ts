@@ -1,4 +1,5 @@
 import type { Game, Roadmap } from '../types/game'
+import { validateIdentities } from '../backend/steps'
 import { day, initial } from '../data/mockData'
 import { start, team } from '../world'
 import { upgrade } from './progress'
@@ -76,6 +77,8 @@ export function migrate(value: unknown): Game {
       node.checked ??= node.steps.map(() => false)
       if (!Array.isArray(node.steps) || !Array.isArray(node.checked)) throw Error('Invalid checklist')
     }
+    if (map.graphRevision !== undefined || map.nodes.some(n => n.stepIds !== undefined))
+      validateIdentities(map)
     if (map.edges.some(edge => !edge || typeof edge.source !== 'string' || typeof edge.target !== 'string'))
       throw Error('Invalid roadmap connection')
     map.current ??= map.nodes[0]?.id ?? ''

@@ -50,7 +50,7 @@ export function nearby(g){
 export function cats(g){
  return g.hideCats||!g.squad.shared?[]:(g.squad.mode==='Solo'?g.rivalCats?nearby(g):[]:g.squad.members).filter(f=>!g.blocked.includes(f.name)).slice(0,4)
 }
-export const canEdit=g=>!g.squad.shared||g.squad.owner==='You'||g.squad.editors.includes('You')
+export const canEdit=g=>!g.squad.shared||g.squad.owner==='You'||!!g.squad.editors?.includes('You')
 export function score(g,f){
  const m=g.maps[g.active]
  const list=m.nodes.filter(n=>n.kind==='Phase').flatMap(p=>tasks(m,p)).concat(m.nodes.filter(n=>n.kind==='Boss'||n.kind==='Quest'&&!phaseOf(m,n.id)))
