@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — B01 and B02 are on `main`. The [published B05 branch](https://github.com/ZEROBYTE007/QuestLine/tree/codex/b05-cloud-session) contains B03, B04, B05 and the cat redesign. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline. A security pass on the local branch `claude/security-hardening` adds migration 006 (a per-player command limit), whole-schema security tests and the [security guide](SECURITY.md). It is not yet published.
+**Status** — [Main at 73945fa](https://github.com/ZEROBYTE007/QuestLine/commit/73945fa61648feca03442e93a2383727e9a63015) includes B01–B05, the 2D and 3D companions, migration 006 with the per-player command limit, the [security guide](SECURITY.md) and local post and chat deletion. Online access is off by default. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -17,8 +17,8 @@ git clone https://github.com/ZEROBYTE007/QuestLine.git
 cd QuestLine
 git status -sb
 git fetch origin
-git switch codex/b05-cloud-session
-git pull --ff-only origin codex/b05-cloud-session
+git switch main
+git pull --ff-only origin main
 git log -5 --oneline
 npm ci
 npm run test:b01
@@ -30,6 +30,8 @@ npx supabase config validate
 npm test
 npm run dev
 ```
+
+If you pulled a changed lockfile, stop Vite and run `npm ci` before restarting `npm run dev`. This installs Three.js for the cat renderer. Open the URL printed by Vite. For a Google callback test, check that the host and port match the configured redirect.
 
 Expect eight B01 tests, two B02 tests including ten SQL checks, two B03 tests including 13 SQL checks, four B04 tests including 14 SQL checks and three parity sequences, and four B05 tests including seven SQL checks. All run without credentials. For the separate browser fixture and live checks, follow the [local setup and approval guide](../supabase/README.md) and record the results in section 11.
 
@@ -218,7 +220,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Entries marked B01 or B02 are on main. B03 through B05 are on the published review branches. Subscriptions and imports are planned.
+Entries marked B01 through B05 are on `main`. Subscriptions and imports are planned.
 
 ```text
 src/backend/
@@ -277,9 +279,9 @@ The full Supabase run of B02–B05 is open to anyone with a container runtime. B
 | --- | --- | --- | --- |
 | B01 | Codex · on main | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
 | B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
-| B03 | Claude · `claude/b03-roadmap-progress`, in review | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
-| B04 | Claude · `claude/b04-rewards`, in review | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. Embedded tests and parity pass. Truly simultaneous sessions are untested until the local Supabase run. See section 11. |
-| B05 | Codex · `codex/b05-cloud-session`, published for review | B01–B02 for read-only access, B03–B04 for full integration | Session adapter, profile edits, cloud tasks and sign-out tested with simulated provider endpoints. Live Google and Supabase checks pending. |
+| B03 | Claude · on main | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
+| B04 | Claude · on main | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. Embedded tests and parity pass. Truly simultaneous sessions are untested until the local Supabase run. See section 11. |
+| B05 | Codex · on main | B01–B02 for read-only access, B03–B04 for full integration | Session adapter, profile edits, cloud tasks and sign-out tested with simulated provider endpoints. Live Google and Supabase checks pending. |
 | B06 | Both | B03–B05 | Import preview, private proof uploads, reconciliation and export. Repeat import without duplicating data. |
 | B07 | Both | B04, B05 | Friend acceptance, opt-in summaries, squad access, invite links, live cats and reconnect. Two-account demonstration passes. |
 | B08 | Release | B06, B07 | Staging, restore drill, permission review and invite-only rollout. Record results and rollback owner. |
@@ -437,6 +439,14 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Known limits** — Commands that fail validation roll back their receipt, so they are not counted. Direct table writes (checks, plans, settings) are bounded by RLS and constraints but not rate-limited. The hosted dashboard settings and headers in the [security guide](SECURITY.md) must be applied by the owner. `private.commands` grows without a retention policy (B08).
 - **Rollback** — Code: switch back to `codex/b05-cloud-session`. Database: migration 006 only adds `private.limits` and an index, and replaces `claim_command`. A forward repair would restore the 003 body. To relax the limit instead, raise `private.limits.commands_per_minute`.
 - **Next** — Review and publish this branch after B05. On a machine with Docker, also run `npm run test:security:local`, expecting 9 ok. Before B08, apply the hosted settings and headers from the security guide, and run its release checklist.
+
+### 2026-12-17 · Asia/Kolkata · Codex · Starting main after a pull
+
+- **Starting point** — [73945fa](https://github.com/ZEROBYTE007/QuestLine/commit/73945fa61648feca03442e93a2383727e9a63015) on `main` includes the B03–B05 work and hardening recorded above. Start new work from `main`.
+- **Reproduction** — Installed the previous `fba089a` lockfile in a temporary directory, then loaded the updated source without reinstalling. Vite could not resolve `three` in `catEngine.ts`. The new lockfile already included the dependency.
+- **Change** — Added a `predev` check in `package.json` and `scripts/check-dev.cjs`. It reports missing packages with the recovery commands and leaves installation under developer control. Updated the README and checkout instructions. No database, environment or saved data changes.
+- **Verification** — On Windows with Node 24.18.1, the old install reported missing `three` before starting Vite. After `npm ci`, the same check passed and Vite resolved the 3D import. The welcome screen and demo loaded through `npm run dev` without console errors. `npm test`, `npm run build` and `node standalone-test.cjs` passed. The original Mac and live Google and Supabase services were outside this test.
+- **Next** — On the affected Mac, stop Vite, pull `main`, run `npm ci` and restart with `npm run dev`. Open the printed address and verify that the welcome screen or saved game loads.
 
 ### Copy this entry for every work session
 

@@ -1,6 +1,19 @@
 # Questline V5.8
 
-**V5.9 development** — The B05 branch adds a Google sign-in preview for approved players. It loads your online profile and shared maps, lets you edit your name and handle, and tracks your own task completions, XP and gold. Online access is off by default. V5.8 and the single-file edition still run locally.
+**V5.9 development** — The `main` branch includes the B05 Google sign-in preview for approved players. It loads your online profile and shared maps, lets you edit your name and handle, and tracks your own task completions, XP and gold. Online access is off by default. V5.8 and the single-file edition still run locally.
+
+## Run after cloning or pulling main
+
+Use Node.js 22.13 or later with npm. Stop any running dev server with Ctrl+C. In the folder containing `package.json`, run the following commands after your first clone and whenever a pull changes `package-lock.json`.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints. If startup reports a missing package such as `three`, repeat the two commands above. Git updates the lockfile, while `npm ci` installs the matching packages, including the 3D cat renderer. Browser saves stay on their original host and port.
+
+## Online preview and tests
 
 After `npm ci`, run `npm test` for the offline suite or `npm run test:b05` for the new session and database checks. See the [Supabase setup](supabase/README.md) for the optional two-browser test, [Google sign-in setup](supabase/README.md#try-google-sign-in) and the [backend handoff](docs/BACKEND-HANDOFF.md) for branch status and next steps. The [security guide](docs/SECURITY.md) lists which keys are public, the hosted settings and the headers to apply before going online.
 
@@ -93,11 +106,9 @@ Keep using the same browser and file location. Separate file locations and diffe
 
 ## Development
 
-Use Node.js 22.13 or later with npm. From the extracted project directory run the following commands as needed.
+After [setting up the app](#run-after-cloning-or-pulling-main), run the following commands as needed.
 
 ```sh
-npm ci
-npm run dev
 npm test
 npm run build
 npm run standalone
