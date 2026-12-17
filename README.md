@@ -1,5 +1,7 @@
 # Questline V5.8
 
+**Continuing development?** Read the [backend design and developer handoff](docs/BACKEND-HANDOFF.md) for the online friends beta, work order, test plan and session log. V5.8 still runs locally.
+
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
 ## First visit
