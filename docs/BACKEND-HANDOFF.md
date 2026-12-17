@@ -2,9 +2,9 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — V5.9 B02 is implemented locally on `codex/b02-supabase-admission`. Configuration validation and all ten embedded SQL checks passed. A full Supabase run still needs a container runtime. V5.8 remains the offline release.
+**Status** — V5.9 B01 and B02 are available together on `main`. Configuration validation and all ten embedded SQL checks passed. A full Supabase run still needs a container runtime. V5.8 remains the offline release.
 
-**Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The local branch includes B01 (`be373de`, `678b6ab`), B02 (`01d92f1`) and the updated handoff. Check for newer commits before editing.
+**Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
 ## 1. Start here when taking over
 
@@ -16,23 +16,9 @@ Read the latest session entry in section 11 and the task table in section 9. Sta
 git clone https://github.com/ZEROBYTE007/QuestLine.git
 cd QuestLine
 git status -sb
-git fetch origin
-git log -3 --oneline
-git log -3 --oneline origin/main
-```
-
-**Get B01 and B02 together.** On the original machine run `git switch codex/b02-supabase-admission`. On another machine, place `Questline-B02.bundle` beside a full clone containing `f705240`. The bundle includes both tasks, so the earlier B01 bundle is unnecessary. Run these commands from the repo root if the B02 branch is absent.
-
-```sh
-git bundle verify ../Questline-B02.bundle
-git fetch ../Questline-B02.bundle refs/heads/codex/b02-supabase-admission
-git switch -c codex/b02-supabase-admission FETCH_HEAD
-```
-
-If the branch has since been published, use `git switch --track origin/codex/b02-supabase-admission` instead of the bundle. If already merged, start on updated main.
-
-```sh
-git log -4 --oneline
+git switch main
+git pull --ff-only origin main
+git log -5 --oneline
 npm ci
 npm run test:b01
 npm run test:b02
@@ -237,8 +223,8 @@ Tasks without a recorded owner are open. Verify B02 on a container host, then cl
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
-| B01 | Codex · complete locally | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
-| B02 | Codex · implemented locally | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
+| B01 | Codex · on main | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
+| B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
 | B03 | Database | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. |
 | B04 | Database | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. |
 | B05 | App | B01, B02 | Auth callback, session adapter, sign-out and cloud loading. Two devices see the same profile. Guest and demo remain independent. |
@@ -303,6 +289,12 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Outstanding check** — `npx supabase start` stopped because neither Docker nor Podman was installed. `npm run test:b02:local` targeted loopback port 54322 and received a connection refusal. Neither migration has been applied to a persistent database. The next developer with a container runtime should follow the [Supabase guide](../supabase/README.md), verify ten checks on the actual local stack and record the result here. If a check fails, keep the failure output free of keys and fix it before enabling online access.
 - **Rollback and transfer** — Switching to `codex/b01-player-progress` and reinstalling its dependencies restores B01 locally. The embedded database is disposable. On a machine running Supabase, stop the stack with `npx supabase stop` and preserve any developer data. Use a forward repair for applied migrations. Section 1 explains how to import both tasks from `Questline-B02.bundle` without changing main.
 - **Next database work** — B03 is unassigned. Branch from this checkpoint. Add roadmap, node, step and per-player progress storage. Reuse the admission check on every protected operation and test map membership separately. First prove that two approved players can read one permitted graph, see only their own progress and reject a stale graph save or a cross-map edge.
+
+### 2026-12-17 · B01 and B02 publication · Codex
+
+- **GitHub** — Started from the tested B02 checkpoint [67b2d7a](https://github.com/ZEROBYTE007/QuestLine/commit/67b2d7a4ef334c1e674fb58e640d5976d8148e07). GitHub main was at `f705240` with no intervening commits. Both tasks are included in [main](https://github.com/ZEROBYTE007/QuestLine/tree/main). Section 1 now uses the ordinary clone and pull workflow. The earlier bundles are optional offline snapshots.
+- **Checks** — Repeated `npm run test:b01` and `npm run test:b02` successfully. The example environment file contains no key. Publishing the code leaves V5.8, local saves and hosted infrastructure unchanged.
+- **Next** — Verify the [full local Supabase stack](../supabase/README.md#verify-the-local-stack), record the result, then branch from updated main for B03.
 
 ### Copy this entry for every work session
 
