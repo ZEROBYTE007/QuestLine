@@ -1,6 +1,6 @@
 # Questline V5.8
 
-**Continuing development?** Read the [backend design and developer handoff](docs/BACKEND-HANDOFF.md) for the online friends beta, work order, test plan and session log. V5.8 still runs locally.
+**V5.9 development** — B01 separates shared roadmap content from individual progress. After `npm ci`, run `npm run test:b01` to reproduce the two-player simulation. See the [backend handoff](docs/BACKEND-HANDOFF.md) for setup, decisions, test results and B02. The released V5.8 app still runs locally.
 
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 

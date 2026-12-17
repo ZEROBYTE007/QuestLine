@@ -2,15 +2,15 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — Design complete. Backend implementation and deployment pending. Start with **B01** below.
+**Status** — V5.9 B01 implemented and tested locally on `codex/b01-player-progress`. **Next task: B02** (local Supabase, admission and profile policies). V5.8 remains the released app. No hosted backend.
 
-**Baseline** — [QuestLine main at bb8cc1d](https://github.com/ZEROBYTE007/QuestLine/commit/bb8cc1d6594206fc097da556d5ab4c14f2a435ec). This is the inspected local revision. Check for newer commits before editing.
+**Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. B01 code commit `be373de` is on the work branch. The next commit contains the completed log. Check for newer commits before editing.
 
 ## 1. Start here when taking over
 
 The goal is a private beta for 2–20 friends. A player can compare progress with friends pursuing different goals or join the same roadmap and see each other's cats advance. Every player owns their own checkmarks, XP, proofs and wallet. The first demonstration should use two real accounts in separate browser profiles.
 
-Read the **latest session entry** at the bottom, then the task table in section 9. Use the branch or PR recorded there. If no work branch exists, create one from current main. Never overwrite a teammate's uncommitted files.
+Read the latest session entry in section 11 and the task table in section 9. Start with a clean checkout and Node 22.13+ with npm. If you already have a clone, skip the first two commands. Keep any uncommitted work safe.
 
 ```sh
 git clone https://github.com/ZEROBYTE007/QuestLine.git
@@ -18,16 +18,30 @@ cd QuestLine
 git status -sb
 git fetch origin
 git log -3 --oneline
-# New task only, after checking the working tree
-git switch main
-git pull --ff-only origin main
-git switch -c codex/b01-player-progress
+git log -3 --oneline origin/main
+```
+
+**Choose the source of B01 before continuing.** At the end of this session B01 is local only. On the original machine switch to `codex/b01-player-progress`. For a second machine with a full clone, put the supplied incremental `Questline-B01.bundle` next to the repo directory. These commands import the two commits without changing main. Run them only when the branch is absent and the clone contains f705240.
+
+```sh
+git bundle verify ../Questline-B01.bundle
+git fetch ../Questline-B01.bundle refs/heads/codex/b01-player-progress
+git switch -c codex/b01-player-progress FETCH_HEAD
+```
+
+If the branch has since been published, use `git switch --track origin/codex/b01-player-progress` instead of the bundle. If already merged, start on updated main. Confirm the selected revision contains the adapter before starting B02.
+
+```sh
+git log -2 --oneline
 npm ci
+npm run test:b01
 npm test
+# First checkout of the next task only
+git switch -c codex/b02-supabase-admission
 npm run dev
 ```
 
-For an existing checkout skip clone and cd. For a teammate's published work branch use `git switch --track origin/<branch>` on first checkout or `git switch <branch>` if already local. Use Node 22.13+ and npm. Open the URL Vite prints. Demo mode works without credentials. The local checkout inspected here uses the older redirecting GitHub remote. New clones should use the URL above.
+Expect eight B01 tests to pass. Open the URL Vite prints for the local app. The two-player fixture runs in Node and needs no credentials. The local checkout inspected here uses the older redirecting GitHub remote. New clones should use the URL above.
 
 **Working agreement** — One owner per task. Claim the task in this file, record the branch, then make a small reviewable change. Publish the work branch through the team's approved Git workflow before switching developers. Local files alone cannot be pulled by a teammate. Never put credentials, real backups, personal data or private PDFs in the repository.
 
@@ -36,7 +50,7 @@ For an existing checkout skip clone and cd. For a teammate's published work bran
 | Existing code | What to preserve or change |
 | --- | --- |
 | `src/main.tsx`, `src/store/useGameStore.ts` | React and Zustand render the current player. Route mutations through an adapter so the UI can keep working locally. |
-| `src/types/game.ts`, `src/components/map/tasks.ts` | Nodes currently mix content, done and checked. Phase steps can be identified by phase ID plus index. Assign permanent IDs before syncing or reordering. |
+| `src/types/game.ts`, `src/components/map/tasks.ts` | V5.8 nodes combine content and completion. B01 translates local positional aliases into stable IDs at the adapter boundary. Use the IDs in `Graph.nodes[].steps` for commands. |
 | `src/world.js`, `src/Lobby.jsx`, `src/data/mockData.ts` | Teams, other players and scores currently use local data. Replace simulated members, XP-derived friend progress and rival activity in online mode. Keep simulations in demo. |
 | `src/components/roadmap/`, `src/store/history.jsx` | Studio edits content. Undo/redo must never restore stale player rewards or another player's progress. |
 | `src/pdf/model.js`, `src/pdf/Preview.jsx` | Keep extraction and review local. Upload only the confirmed roadmap after showing what will be shared. |
@@ -101,7 +115,18 @@ Soft-delete referenced tasks. Keep historical awards when content changes. A for
 
 ## 4. API and permissions
 
-Use a typed client adapter. Start with `loadSession`, `fetchMap`, `saveGraph`, `completeTask`, `reopenTask`, `listFriends`, `subscribe` and `signOut`. Implement a local adapter and fake online adapter before wiring a hosted project. Commands below are proposed RPC names. Auth provides the actor. Never accept an actor, balance, XP grant or role from the caller as authoritative.
+**B01 contract** — [PlayerAdapter](../src/backend/contracts.ts) implements the agreed shape through [local sessions](../src/backend/local.ts) and a [test-only memory backend](../src/backend/memory.ts). See [the fixture](../backend.test.cjs) for a runnable example. The following table is the future RPC design. Auth must provide the actor. Never accept an actor, balance, XP grant or role from the caller as authoritative.
+
+| In B01 today | Boundary to keep in later tasks |
+| --- | --- |
+| `localAdapter(game)` | An isolated session with `adapter` and `exportGame()`. Export to persist the assigned IDs. Use the existing conflict-aware writer for actual saves. The running UI still uses Zustand, shares the task transition and ID helpers, and does not open a network connection. |
+| `identifySteps → splitMap → joinMap` | Allocate missing IDs once before sorting. The split and reconstruction do not mutate their inputs. Key by map ID and task ID. A phase step uses its own ID. A quest or boss uses its node ID. A checklist item cannot earn XP independently. Never use text as an online identifier. |
+| `fetchMap(mapId)` | Returns shared `graph` plus the caller's `progress`. Titles, prompts, base XP, resources, layout and edges are shared. Notes, source excerpts, dates, awards, checks and current position stay private. Keep the full private Game and fixture snapshots out of public responses. |
+| `saveGraph(graph)` | Send the observed graph revision and move the entire step object. Only an authorized editor can save. Refetch on `STALE_VERSION`. Local `graphRevision` is for adapter saves. Real concurrent server writes and deletion history belong to B03. |
+| `completeTask` / `reopenTask` | Pass `{ mapId, taskId, revision }` and proof for challenges. The revision describes content only. Repeating the same desired state is a no-op. B04 still needs progress versions, durable request IDs, validated proofs and a server ledger. |
+| `memoryBackend` | The fixture controller seeds one graph and synthetic members. Only hand the bound `connect(id)` adapter to each test player. Save and restore the controller snapshot in tests only. Events carry map ID, revision and change kind. No real authentication, friend discovery, sockets or database access yet. |
+
+**Identity rule for B02** — Treat the local profile ID and test aliases A and B as display or fixture data. Use the authenticated account UUID for the database actor. Remap legacy map-scoped IDs when importing to the cloud. Do not trust a local profile ID as proof of ownership.
 
 | Command or query | Contract |
 | --- | --- |
@@ -168,12 +193,15 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Proposed paths, to create during implementation:
+Only the entries marked B01 and this document exist in the current backend work. Other entries are planned.
 
 ```text
 src/backend/
-  contracts.ts            DTOs, errors and adapter interface
-  local.ts                existing guest and demo behavior
+  contracts.ts            B01 shared graph, player progress and adapter types
+  graph.ts                B01 split and reconstruct a single roadmap
+  steps.ts                B01 step IDs and checklist editing
+  local.ts                B01 session, commands, save and focus conversion
+  memory.ts               B01 test-only two-player backend
   supabase.ts             authenticated client and RPC calls
   realtime.ts             subscriptions, reconnect and sign-out
   import.ts               migration preview and ID mapping
@@ -182,6 +210,7 @@ supabase/
   migrations/             ordered schema, policies, functions and indexes
   tests/                  SQL permission and transaction tests
   seed.sql                fictional local accounts and maps only
+backend.test.cjs           B01 executable Node tests
 tests/online/              multi-browser beta scenarios
 docs/BACKEND-HANDOFF.md    this design, task board and session record
 ```
@@ -202,11 +231,11 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 ## 9. Work queue and developer split
 
-All tasks below are **open and unassigned**. Suggested owners are roles. Replace them with actual handles when claimed. B01 and B02 can start in parallel once ID and response types are agreed.
+Tasks without a recorded owner are open. Claim B02 next. Keep the B01 fixture green while adding the database layer.
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
-| B01 | App | V5.8 | Add typed adapter and pure graph/player split plus reconstruction. Two in-memory players share one graph. Completing A's phase step and reordering it leaves B untouched. Existing tests pass. |
+| B01 | Codex · complete locally | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
 | B02 | Database | V5.8 | Local Supabase project, configuration template, profile and admission migrations, RLS tests. An unapproved account cannot read beta data. |
 | B03 | Database | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. |
 | B04 | Database | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. |
@@ -216,7 +245,7 @@ All tasks below are **open and unassigned**. Suggested owners are roles. Replace
 | B08 | Release | B06, B07 | Staging, restore drill, permission review and invite-only rollout. Record results and rollback owner. |
 | B09 | Later | B08 | Real group chat, direct messages, reactions, moderation and richer leaderboards. |
 
-**First PR scope** — B01 only. Start a fixture with one phase, two playable steps, a linked quest with a checklist and a boss. Prove that a reorder, save and reload preserve the correct player's credit. Keep the existing local storage format readable. Do not require a cloud project for this PR.
+**B01 acceptance fixture** — One phase with two identically named playable steps, a linked quest with a checklist and a boss. Player A completes a step and a quest, then reorders the steps and checklist. Reload the serialized snapshot, let B complete a different step and reopen A's work. Both accounts keep the correct credit. The test runs without a cloud project.
 
 ## 10. Definition of done
 
@@ -244,8 +273,22 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Files changed** — Created this design and linked it near the top of README.md. No runtime, dependency, save, build artifact or database changes.
 - **Verification** — Ran `npm test` on the existing V5.8 baseline, exit 0. Included Studio, 300-node checks, PDF conversion, saves, seasons, productivity and social fixtures. No live multiplayer, database, deployment, build or device tests were run in this documentation session.
 - **Documentation checks** — Confirmed the README link, 11 numbered sections, 9 task rows, paired code fences and spacing with Node. Ran `git diff --check` and checked the working tree for unrelated edits. Passed.
-- **Next** — Claim B01. Agree on stable task IDs and the graph/player fixture with B02 owner. No cloud access needed for B01.
+- **Next at that checkpoint** — Claim B01 and agree on stable task IDs and the graph/player fixture. Completed in the session below.
 - **Publication** — [Handoff on main](https://github.com/ZEROBYTE007/QuestLine/blob/main/docs/BACKEND-HANDOFF.md) · [Commit history](https://github.com/ZEROBYTE007/QuestLine/commits/main/docs/BACKEND-HANDOFF.md). Pull main before claiming B01.
+
+### 2026-12-17 · B01 · Codex · codex/b01-player-progress
+
+- Started from clean main at f705240. Fast-forward check found no newer commits. Working locally without cloud credentials.
+- Identified phase step IDs, indexed deadlines, award references and checklist flags as the reorder-sensitive fields. Keep positional IDs only at the V5.8 compatibility boundary.
+- Added typed graph and player records, local and in-memory sessions, and a common task transition in `src/store/progress.js`. The first TypeScript run flagged the proof-only return and missing properties on the narrow Squad type. Reused the existing edit permission helper and checked for a returned game before committing player state. TypeScript passed on resuming the session.
+- **First test pass** — The two-player reload test caught different snapshot shapes after JSON serialization. The legacy timer test caught a focus link pointing to the old position. Return commands through the same projection as reads and translate both active and historical focus targets to stable IDs. All five initial tests and the existing suite then passed.
+- **Studio follow-up** — Added checklist edit and cross-map tests. Renaming one of two identically labeled rows initially moved its ID to the other row. Reserve unchanged rows before matching moves and renames. All seven focused tests then passed. The existing editor and quest completion path assign IDs lazily, without rewriting every save at startup.
+- **Final change** — Added mixed-save coverage and validation for duplicate IDs, missing item IDs, collisions with legacy aliases and invalid graph revisions. The existing V5.8 save keys and standalone edition remain in place. The app is still frontend-only.
+- **Code checkpoint** — `be373de80b0801dfb6c33900b5e8f690da6a2930`. Run `git show --stat be373de` for all 12 implementation and test files. See section 4 for the adapter contract. This log and README are a separate documentation commit. Last shared base was `f705240`. No push, PR or deployment in this session.
+- **Final verification on Windows** — `npm run test:b01` passed 8/8 as part of `npm test`. The full suite passed, including V5.8 Studio, PDF, migration, seasons and storage. `npm run build` passed TypeScript and the PWA build with Vite's existing large-chunk warning. `npm run standalone` passed compilation and DOM smoke tests in an isolated build copy. The standard script writes to the tracked V5.8 HTML, so use a disposable copy for pre-release tests. `git diff --exit-code -- dist/Questline-V5.8.html` passed.
+- **Remaining boundaries** — No credentials, environment variables, SQL migrations, real users, device tests or cloud services. A and B are in-memory aliases. A local textarea cannot tell apart a manual swap of two identical labels. Graph edits use explicit IDs. Current mock sessions are not a security boundary.
+- **Rollback** — Return to clean main at the shared base to run the original app. B01 introduces only optional local fields and requires no database rollback. Keep private backups before testing save imports.
+- **Handoff** — Use the local branch or the incremental bundle described in section 1. B02 is unassigned. First reproduce all eight tests, then claim B02, check the container runtime and prepare local Supabase as described in section 7. First pass condition: an authenticated but unapproved test account cannot read protected beta profiles, and an approved account can load its own profile. Preserve B01 tests and record the commands and outcomes here.
 
 ### Copy this entry for every work session
 
