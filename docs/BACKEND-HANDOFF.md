@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — B01 and B02 are on `main`. B03 and B04 are published for review as `claude/b03-roadmap-progress` and `claude/b04-rewards`. B05 is implemented locally on `codex/b05-cloud-session` from B04 commit `f8389dc`. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. The B05 branch is unpublished. A full local Supabase run and a real Google callback remain open. V5.8 stays offline.
+**Status** — B01 and B02 are on `main`. The [published B05 branch](https://github.com/ZEROBYTE007/QuestLine/tree/codex/b05-cloud-session) contains B03, B04, B05 and the cat redesign. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -16,11 +16,10 @@ Read the latest session entry in section 11 and the task table in section 9. Sta
 git clone https://github.com/ZEROBYTE007/QuestLine.git
 cd QuestLine
 git status -sb
-git switch main
-git pull --ff-only origin main
+git fetch origin
+git switch codex/b05-cloud-session
+git pull --ff-only origin codex/b05-cloud-session
 git log -5 --oneline
-# Use a checkout containing B03–B05 for the full sequence below.
-# Until publication, apply the B05 handoff patch to f8389dc. See section 11.
 npm ci
 npm run test:b01
 npm run test:b02
@@ -217,7 +216,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Entries marked B01 or B02 are on main. B03 and B04 are on review branches. B05 is local. Subscriptions and imports are planned.
+Entries marked B01 or B02 are on main. B03 through B05 are on the published review branches. Subscriptions and imports are planned.
 
 ```text
 src/backend/
@@ -275,7 +274,7 @@ The full Supabase run of B02–B05 is open to anyone with a container runtime. B
 | B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
 | B03 | Claude · `claude/b03-roadmap-progress`, in review | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
 | B04 | Claude · `claude/b04-rewards`, in review | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. Embedded tests and parity pass. Truly simultaneous sessions are untested until the local Supabase run. See section 11. |
-| B05 | Codex · `codex/b05-cloud-session`, local | B01–B02 for read-only access, B03–B04 for full integration | Session adapter, profile edits, cloud tasks and sign-out tested with simulated provider endpoints. Live Google and Supabase checks pending. |
+| B05 | Codex · `codex/b05-cloud-session`, published for review | B01–B02 for read-only access, B03–B04 for full integration | Session adapter, profile edits, cloud tasks and sign-out tested with simulated provider endpoints. Live Google and Supabase checks pending. |
 | B06 | Both | B03–B05 | Import preview, private proof uploads, reconciliation and export. Repeat import without duplicating data. |
 | B07 | Both | B04, B05 | Friend acceptance, opt-in summaries, squad access, invite links, live cats and reconnect. Two-account demonstration passes. |
 | B08 | Release | B06, B07 | Staging, restore drill, permission review and invite-only rollout. Record results and rollback owner. |
@@ -402,6 +401,13 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Verification and fixes** — Fixed an incorrect UI import path, a map icon shadowing the JavaScript Map constructor, and the CommonJS test bundle export reference. `npm test`, `npm run build`, `npm run standalone` and `npx supabase config validate` passed. Vite warned about the size of the main bundle. No Docker or Podman runtime and no real OAuth configuration were available. SDK fixture checks cannot establish live provider, PostgREST or simultaneous database session behavior.
 - **Handoff** — Until B05 is published, use a clean checkout of the B04 commit and a copy of the separate patch. Run `git switch -c codex/b05-review f8389dc`, `git apply --check Questline-B05.patch`, then `git apply Questline-B05.patch`. Follow the [test and sign-in guide](../supabase/README.md) and keep any personal files outside the checkout. To roll back the web preview, disable the flag and rebuild. The migration is additive. Keep existing player data intact.
 - **Next** — Review the B03–B05 stack. Run the four local SQL suites expecting 10, 13, 14 and 7 checks, then the outstanding B04 two-session race. Verify a real Google login, approval, edit in browser A, refresh in browser B, sign-out and suspension. B06 starts with private local import preview and evidence storage. Automatic peer updates, invitations and friend summaries remain in B07.
+
+### 2026-12-17 · B05 publication · Codex
+
+- **GitHub** — Published [B05 cloud sessions](https://github.com/ZEROBYTE007/QuestLine/commit/7cf2c61a321a3ae18b6630bb4296ebd84556c7f0) and [2D and 3D cats](https://github.com/ZEROBYTE007/QuestLine/commit/4d467701afcd44de394c814ba6359a4d2fec7f8b) separately on `codex/b05-cloud-session`. This branch builds on B04 at `f8389dc`. Section 1 replaces the earlier patch instructions. Main remains at `fba089a`. No deployment, hosted migration or provider setup took place.
+- **Verification** — Reran `npm test`, `npm run build` and `node standalone-test.cjs` before publishing. All passed. The offline and browser fixture results in the previous entry still apply.
+- **First live check** — Review the stack, run the SQL suites and two-session race, configure a development Supabase project with migrations 001–005 and Google sign-in, then enable the web flag on an HTTPS preview. Verify admission, profile changes across browsers, completion, undo, sign-out and suspension with approved test accounts. This preview supports administrator-assigned maps and manual refresh.
+- **Friends beta** — B06 covers importing local roadmaps, private uploads and export. B07 covers invitations, consent, squads and live progress. B08 covers staging, permission checks, restore and rollout. Chat and expanded leaderboards in B09 can follow the beta.
 
 ### Copy this entry for every work session
 
