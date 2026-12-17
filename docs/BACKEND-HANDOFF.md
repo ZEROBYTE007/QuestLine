@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — V5.9 B01 and B02 are available together on `main`. B03 (shared roadmaps, private progress and graph RPCs) is published on branch `claude/b03-roadmap-progress` for review and passes 13 embedded SQL checks plus a PDF round-trip test. A full Supabase run of B02 and B03 still needs a container runtime. V5.8 remains the offline release.
+**Status** — V5.9 B01 and B02 are available together on `main`. B03 (shared roadmaps, private progress and graph RPCs) and B04 (completion, undo, XP, gold, goals, purchases and seasons) are published for review as stacked branches: `claude/b03-roadmap-progress` targets main and `claude/b04-rewards` builds on it. Nothing is merged. Embedded tests pass: B03 has 13 SQL checks and a PDF round trip. B04 has 14 SQL checks and move-by-move parity with the local reward code. A full Supabase run of B02–B04 still needs a container runtime. V5.8 remains the offline release.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -23,12 +23,13 @@ npm ci
 npm run test:b01
 npm run test:b02
 npm run test:b03
+npm run test:b04
 npx supabase config validate
 npm test
 npm run dev
 ```
 
-Expect eight B01 tests, two B02 tests including ten SQL checks, and two B03 tests including 13 SQL checks. `test:b03` exists only on the B03 branch until it is merged. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
+Expect eight B01 tests, two B02 tests including ten SQL checks, two B03 tests including 13 SQL checks, and four B04 tests including 14 SQL checks and three parity sequences. `test:b03` and `test:b04` exist only on the review branches until they are merged. These run without credentials. Vite still serves the local app. To finish the outstanding Supabase check, follow the [local setup and approval guide](../supabase/README.md) and record the result in section 11. The existing checkout uses an older redirecting GitHub remote. New clones should use the URL above.
 
 **Working agreement** — One owner per task. Claim the task in this file, record the branch, then make a small reviewable change. Publish the work branch through the team's approved Git workflow before switching developers. Local files alone cannot be pulled by a teammate. Never put credentials, real backups, personal data or private PDFs in the repository.
 
@@ -123,6 +124,25 @@ Soft-delete referenced tasks. Keep historical awards when content changes. A for
 
 Errors use stable messages with HTTP-mapped SQLSTATEs: `SIGN_IN_REQUIRED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `STALE_VERSION`, `MAP_EXISTS` and `REQUEST_CONFLICT` 409, and `INVALID_GRAPH`, `INVALID_EDGE`, `IDENTITY_CHANGED`, `INVALID_REQUEST` and `MAP_LIMIT` 422. Outsiders get `NOT_FOUND` for maps they cannot see. Request receipts are scoped to the account and compare a SHA-256 payload hash. Players may write their own pause, start and archive state, checklist checks and plans (`due_on`, `notes`, `source`) directly. `task_progress` is read-only to clients until B04 adds the completion functions. `private.add_map_member` is an administrator operation until B07 adds invitations.
 
+**B04 reward contract** — [Migration 004](../supabase/migrations/20261217000400_rewards_and_seasons.sql) ports `transitionTask`, `rollToDay`, `startNextSeason`, `awardProfile` and `equip` to the server. Clients read their own `player_totals`, `xp_events`, `wallet_events`, `season_results`, `daily_activity` and `proofs`, plus the shared `catalog`. They write none of them directly. Every function below locks the caller's totals row first. One player's reward commands therefore run one at a time, and two simultaneous completions cannot award twice, whatever their request IDs. Each function then rolls the player's local day forward (time zone from `preferences`, server-controlled) before applying the rules.
+
+| Function | Behaviour |
+| --- | --- |
+| `complete_task(map_id, task_id, expected_version, proof, request_id)` / `reopen_task(map_id, task_id, expected_version, request_id)` | `task_id` is a quest, boss or phase-step ID. `expected_version` is the task `version` from `get_map`, or 0 for an untouched task. Asking for the state the task is already in returns a no-op result. Otherwise a different version is `STALE_VERSION`. A paused, archived or not-yet-started map is `MAP_LOCKED`. Bosses and challenges need `proof` `{detail, link}` matching their `proofType`. Image proofs wait for B06. Returns `{done, version, xp, review, current, gold, badges, player}`. |
+| `set_goal(goal, request_id)` | 100, 250 or 400, else `INVALID_GOAL`. It can pay today's goal at once. Direct updates of `preferences.goal` are now revoked. |
+| `purchase_item(item_id, request_id)` | Buys an item if needed and wears it. Owned and free items cost nothing. Errors: `INSUFFICIENT_GOLD` 409, `UNKNOWN_ITEM` 422. |
+| `start_season(expected_number, request_id)` | Only on day 90 (`SEASON_NOT_OVER` otherwise) and for the current number (`STALE_VERSION` otherwise). Archives the season once and keeps today's cap and goal claim. |
+| `get_player()` / `see_recap(number)` | Roll forward and return totals, level, rank, season history, the last 30 gold entries and any due recap. These are idempotent, so they take no request ID. |
+
+Rules kept from V5.8:
+- XP is base XP, times 1.25 at a streak of 7 or more, rounded half up, then clamped to the room under 500 per day. A capped completion still records a zero award.
+- A phase splits its XP over its live steps by position.
+- A same-day, same-season undo reverses `min(season XP, daily XP, award)` and restores the checklist from before the completion. When the day returns to its starting XP, it also restores the streak and idle days.
+- An award from another day or season is banked: reopening and redoing that task is practice only and needs no proof.
+- Goal gold is 50 once per local day, plus 100 on every seventh goal day, keyed `goal:<date>`. Claimed gold stays claimed.
+- Titles match `profile.ts`. Night Owl uses the player's local hour.
+- A missed boundary archives only the open season. `get_map` now also returns each task's `version` and `award`.
+
 **Identity rule for B02** — Treat the local profile ID and test aliases A and B as display or fixture data. Use the authenticated account UUID for the database actor. Remap legacy map-scoped IDs when importing to the cloud. Do not trust a local profile ID as proof of ownership.
 
 | Command or query | Contract |
@@ -190,7 +210,7 @@ All writes take a request UUID even where omitted above. Scope receipts by actor
 
 ## 7. Repository layout and environments
 
-Entries marked B01 or B02 are implemented on main. B03 entries are on the B03 branch. Client authentication, subscriptions, imports and browser scenarios are planned.
+Entries marked B01 or B02 are implemented on main. B03 and B04 entries are on the review branches. Client authentication, subscriptions, imports and browser scenarios are planned.
 
 ```text
 src/backend/
@@ -206,11 +226,13 @@ supabase/
   config.jsonc            B02 local Supabase configuration
   migrations/             B02 approval history, profiles, preferences and policies
                           B03 roadmaps, nodes, steps, edges, progress and graph RPCs
-  tests/database/         B02 and B03 SQL permission tests with transaction rollback
+                          B04 totals, XP and gold ledgers, seasons, catalog and reward RPCs
+  tests/database/         B02–B04 SQL permission tests with transaction rollback
   pglite.mjs              B03 shared embedded PostgreSQL fixture and TAP runner
   b02.test.mjs            B02 embedded PostgreSQL runner and template checks
   b03.test.mjs            B03 SQL checks plus PDF and template round trips
-  README.md               B02 and B03 local verification and administrator instructions
+  b04.test.mjs            B04 SQL checks plus seeded parity with the local reward rules
+  README.md               B02–B04 local verification and administrator instructions
 .env.example              B02 public configuration placeholders, offline by default
 backend.test.cjs           B01 executable Node tests
 tests/online/              multi-browser beta scenarios
@@ -233,14 +255,14 @@ docs/BACKEND-HANDOFF.md    this design, task board and session record
 
 ## 9. Work queue and developer split
 
-Tasks without a recorded owner are open. B03 is claimed. The local Supabase run of B02 and B03 is open to anyone with a container runtime. B04 can start from the B03 branch. Keep all fixtures green.
+Tasks without a recorded owner are open. B03 and B04 are claimed. The local Supabase run of B02–B04 is open to anyone with a container runtime. B05 depends only on B01 and B02 and can start now. B06 needs B03–B05. Keep all fixtures green.
 
 | ID | Suggested owner | Depends on | Deliverable and exit test |
 | --- | --- | --- | --- |
 | B01 | Codex · on main | V5.8 | Typed adapters, graph/player separation, stable IDs and reload coverage in `be373de`. See section 11. |
 | B02 | Codex · on main | V5.8 | Configuration, admission, profiles, preferences and RLS in `01d92f1`. Unapproved account denied in embedded tests. Local Supabase run pending. |
 | B03 | Claude · `claude/b03-roadmap-progress`, in review | B01, B02 | Map, task and progress tables plus graph RPCs. Reject stale edits and cross-map edges. Round-trip PDF maps and stable phase-step IDs. Embedded tests pass. Local Supabase run pending. See section 11. |
-| B04 | Database | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. |
+| B04 | Claude · `claude/b04-rewards`, in review | B03 | Atomic completion, undo, goal, purchase and season functions. Match local rules and force concurrent retries in tests. Embedded tests and parity pass. Truly simultaneous sessions are untested until the local Supabase run. See section 11. |
 | B05 | App | B01, B02 | Auth callback, session adapter, sign-out and cloud loading. Two devices see the same profile. Guest and demo remain independent. |
 | B06 | Both | B03–B05 | Import preview, private proof uploads, reconciliation and export. Repeat import without duplicating data. |
 | B07 | Both | B04, B05 | Friend acceptance, opt-in summaries, squad access, invite links, live cats and reconnect. Two-account demonstration passes. |
@@ -325,6 +347,39 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Rollback** — Code: switch to main. Database: the migration only adds objects. On a disposable local stack, run `npx supabase db reset` (never on a shared database). Elsewhere, write a forward migration that drops the B03 functions and tables.
 - **Publication** — Committed and pushed as branch `claude/b03-roadmap-progress` on origin with the owner's approval, and opened as a pull request against main. Nothing is merged or deployed.
 - **Next** — (1) Review and merge the PR. (2) On a machine with Docker, follow the [Supabase guide](../supabase/README.md#verify-the-local-stack): `npx supabase start`, `npx supabase migration up`, `npm run test:b02:local` (expect 10 ok) and `npm run test:b03:local` (expect 13 ok), and record the result here. (3) B04 can then add completion functions that write `task_progress` through the same receipt and admission helpers.
+
+### 2026-12-17 · B04 · Claude · claude/b04-rewards · embedded tests pass, in review
+
+- **Start** — Asia/Kolkata, Windows 11, Node 24.18.1 and npm 11.16.0. B03 was still uncommitted, so `claude/b04-rewards` was created from `fba089a` with the B03 working tree on top. B04 needs B03's tables. Last published commit is still `fba089a`. The container blocker from the B03 entry is unchanged.
+- **Reference rules** — Read `src/store/progress.js` (`transitionTask`), `season.ts` (`rollToDay`, `startNextSeason`, `banked`, `availableXP`), `profile.ts` (`awardProfile`, `goalPayout`, `equip`, titles, wardrobe), `activity.ts` and `components/map/tasks.ts` (`phaseOf`, `tasks`, step XP split). These are the parity reference named in section 2.
+- **Schema** — Added [migration 004](../supabase/migrations/20261217000400_rewards_and_seasons.sql), which adds:
+  - The tables `player_totals`, `xp_events`, `wallet_events`, `season_results`, `daily_activity`, `proofs` and `catalog` (seeded with the 14 wardrobe items).
+  - A `task_progress.award_id` column referencing the award.
+  - A trigger that creates totals when a profile is created, plus a backfill for existing profiles.
+  - `private.clock`, a test-only frozen time.
+  - A redefined `get_map`, adding task `version` and `award`.
+
+  It also revokes `update (goal)` on `preferences`, replaced by `set_goal`. The migration only adds objects, apart from that column revoke and the `get_map` replacement.
+- **Functions** — See the B04 contract in section 4. Lock order for every command: totals row, roadmap row (shared, against concurrent graph saves), map progress, task progress. The request receipt is claimed after the totals lock, so a retry returns its first result. A repeat of the current state is a no-op before the version check. That is how two simultaneous completions with different request IDs end with one award.
+- **Decisions** — (1) Day boundaries use the player's server-controlled time zone. The local date is stored, and day numbers in responses are days since 1970-01-01, like the app's `day()`. (2) Totals roll forward lazily on the player's next command or `get_player`, mirroring the local roll on load and focus. (3) The `goal:<date>` wallet key makes the daily payout unique even across seasons. (4) Text and link proofs only. Image proofs wait for B06 private Storage. (5) A done task without an award (future imports) is treated as banked, so reopening it never removes XP. (6) Rejected alternatives: computing totals from the ledgers on every read (slow for leaderboards, and the cache is reconciled in tests instead), and per-map locking (the daily cap and goal span all maps, so the lock must be per player).
+- **B02 test change** — The B02 SQL test edited `goal` directly, which B04 intentionally forbids. It now edits other preference columns and asserts that a direct goal update is denied with 42501. Its ten checks still pass. The B02 session entry above already said B04 must revisit direct goal updates.
+- **Tests** — [b04.test.sql](../supabase/tests/database/b04.test.sql) has 14 TAP checks:
+  - Access for guests, logins and outsiders, and direct-write denial on every reward table, the goal, the catalog, the clock and private functions.
+  - Phase XP split, retries, duplicates, stale versions and request conflicts.
+  - Checklist restore on undo, proof rules and goal payment.
+  - The worked example: 480 + 40 XP gives 20, and the zero-XP capped completion is still recorded.
+  - Banked review, the 1.25 rounding (50 → 63), the seventh-goal bonus and streak restore.
+  - Missed days, day 90, a single season start, an absence spanning seasons, recap, purchases, locked and retired tasks, ledger reconciliation and deletion.
+
+  [b04.test.mjs](../supabase/b04.test.mjs) also bundles the real local modules. For seeds 4, 9 and 13 it plays 400 random moves for two players on one template map (with an optional quest and a text-proof challenge): completions, undos, request replays, duplicate requests with new IDs, day jumps up to 95 days, goal changes, purchases and season starts. After every move it compares the full player state with the local game and reconciles the ledgers. A one-off run of 21 seeds (8,400 moves) found no rule difference. Seeds 2 and 8 only missed the guard that requires a same-day undo.
+- **Failures and fixes** — Three were in the tests, none in the migration rules. (1) A rejected command also rolled back its own day rollover, so the parity harness now rolls with `get_player` after an expected rejection. (2) The season-history check had the wrong expectation: a challenge counts as a boss locally, so the count is 2. (3) The isolation check read B's totals before B was active. Totals roll lazily, so it now calls `get_player` first.
+- **Mutation checks** — 14 rule removals were each caught by the suite: daily cap, rounding, banked review, desired-state no-op, version check, seventh-goal bonus, one goal per day, streak restore, streak reset after a gap, proof requirement, phase remainder split, cat movement, one result per skipped season and purchase charge. The migration was then restored and compared byte for byte.
+- **Commands** — `npm run test:b02` 2/2. `npm run test:b03` 2/2. `npm run test:b04` 4/4. `npm test` exit 0. `npx tsc --noEmit`, `npm run build` and `npx supabase config validate` passed. `npm run standalone` passed in a disposable copy, and `git diff --exit-code -- dist/` was clean. `git diff --check` was clean. Skipped: `npm run test:b02:local`, `test:b03:local` and `test:b04:local`, which need a container runtime.
+- **Configuration** — No environment variable names or values changed. No credentials, hosted project, real accounts or personal data were used.
+- **Known limits** — PGlite has a single session, so the per-player lock was verified only by design review and sequential duplicate tests. A two-session race test belongs to the local Supabase run, for example two `psql` sessions completing one task at once. Not yet run on real Supabase, PostgREST or Auth. No client calls these functions yet (B05). Imported historical XP and legacy balances are B06. Friend-visible summaries and leaderboards are B07. `private.clock` must stay empty outside tests: add a release check in B08.
+- **Rollback** — Code: switch to main. Database: migration 004 only adds objects, except the revoke of `update (goal)` and the `get_map` replacement. A forward repair would restore the grant and the B03 `get_map` body. On a disposable local stack only, `npx supabase db reset`.
+- **Publication** — With the owner's approval, B03 was committed on `claude/b03-roadmap-progress` and B04 on `claude/b04-rewards` stacked on it. Both were pushed to origin and opened as stacked pull requests, B03 against main and B04 against the B03 branch. Merge B03 first. Nothing is merged or deployed.
+- **Next** — (1) Review and merge the B03 PR, then the B04 PR. (2) On a machine with Docker, run `npx supabase start`, `npx supabase migration up`, then `npm run test:b02:local`, `test:b03:local` and `test:b04:local`, expecting 10, 13 and 14 ok. Then race two sessions on one completion and confirm a single award. (3) B05 can start the online adapter. It maps the B01 `TaskCommand` to `complete_task` and `reopen_task` with `expected_version` from `get_map`.
 
 ### Copy this entry for every work session
 

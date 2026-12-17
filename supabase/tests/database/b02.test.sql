@@ -56,7 +56,7 @@ begin
   then raise exception 'Unapproved login saw beta data'; end if;
   update public.profiles set display_name = 'Changed';
   if found then raise exception 'Unapproved profile edit'; end if;
-  update public.preferences set goal = 100;
+  update public.preferences set allow_invites = true;
   if found then raise exception 'Unapproved preference edit'; end if;
 end;
 $$;
@@ -82,7 +82,7 @@ begin
   then raise exception 'Expected only A with private defaults'; end if;
   update public.profiles set display_name = 'Player A', handle = 'b02_test_a';
   if not found then raise exception 'A could not edit profile'; end if;
-  update public.preferences set goal = 400, visibility = 'Public', settings = '{"sounds":true}';
+  update public.preferences set visibility = 'Public', settings = '{"sounds":true}';
   if not found then raise exception 'A could not edit preferences'; end if;
 end;
 $$;
@@ -95,7 +95,8 @@ select pg_temp.expect_error($q$update public.preferences set timezone = 'Asia/Ko
 select pg_temp.expect_error('delete from public.preferences');
 select pg_temp.expect_error('delete from public.profiles');
 select pg_temp.expect_error($q$update public.profiles set handle = 'BAD HANDLE'$q$, '23514');
-select pg_temp.expect_error('update public.preferences set goal = 500', '23514');
+-- B04: the goal decides a gold reward, so only public.set_goal may change it.
+select pg_temp.expect_error('update public.preferences set goal = 100');
 select pg_temp.expect_error($q$update public.preferences set settings = '[]'$q$, '23514');
 select 'ok 6 - IDs and server fields stay protected and invalid settings fail' as tap;
 
@@ -109,7 +110,7 @@ begin
   then raise exception 'B saw another account or lost default values'; end if;
   update public.profiles set display_name = 'Changed' where user_id <> auth.uid();
   if found then raise exception 'B edited another profile'; end if;
-  update public.preferences set goal = 100 where user_id <> auth.uid();
+  update public.preferences set allow_invites = true where user_id <> auth.uid();
   if found then raise exception 'B edited other preferences'; end if;
 end;
 $$;
@@ -127,7 +128,7 @@ begin
   then raise exception 'Revoked player retained read access'; end if;
   update public.profiles set display_name = 'Revoked';
   if found then raise exception 'Revoked profile edit'; end if;
-  update public.preferences set goal = 400;
+  update public.preferences set allow_invites = true;
   if found then raise exception 'Revoked preference edit'; end if;
 end;
 $$;
@@ -141,7 +142,7 @@ begin
   if (select array_agg(approved order by id) from private.beta_admission_events
       where user_id = '10000000-0000-4000-8000-000000000002') is distinct from array[true, false, true]
     or not exists (select from public.profiles join public.preferences using (user_id)
-                   where handle = 'b02_test_a' and display_name = 'Player A' and goal = 400)
+                   where handle = 'b02_test_a' and display_name = 'Player A' and visibility = 'Public')
   then raise exception 'Incomplete audit or approval replaced player data'; end if;
 end;
 $$;
