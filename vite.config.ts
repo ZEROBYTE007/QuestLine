@@ -9,7 +9,8 @@ export default defineConfig({
   base: './',
   build: { emptyOutDir: false },
   resolve: { alias: { '@': rootDir } },
-  server: { host: '0.0.0.0', port: 3000 },
+  // Serve on this computer only. To test from a phone on a trusted network, run `npm run dev -- --host`.
+  server: { host: '127.0.0.1', port: 3000 },
   plugins: [
     react(),
     tailwind(),

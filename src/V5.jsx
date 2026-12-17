@@ -168,7 +168,7 @@ export function Hub(){
  {act('Save as template',()=>{save({templates:[blueprint(m),...g.templates]});done('Template saved')})}
  {act('Duplicate roadmap',()=>{save({maps:[...g.maps,{...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Copy'}],active:g.maps.length});travel('Studio')})}
  {act('Spectator preview',()=>show('watch',m.id))}
- {m.reference&&<a href={m.reference} target="_blank" rel="noreferrer">Open roadmap.sh reference ↗</a>}
+ {link(m.reference)&&<a href={link(m.reference)} target="_blank" rel="noopener noreferrer">Open roadmap.sh reference ↗</a>}
  <Field label="Map visibility" values={['Private','Friends','Public']} value={m.privacy||g.privacy} on={privacy=>prefs({privacy})}/>
  <Toggle label="Pause progress" value={m.paused} on={paused=>save(manage(g,m.id,paused?'pause':'resume'))}/>
  <Toggle label="Hide other cats" value={g.hideCats} on={hideCats=>save({hideCats})}/>

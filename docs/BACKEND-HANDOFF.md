@@ -2,7 +2,7 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
-**Status** — B01 and B02 are on `main`. The [published B05 branch](https://github.com/ZEROBYTE007/QuestLine/tree/codex/b05-cloud-session) contains B03, B04, B05 and the cat redesign. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline.
+**Status** — B01 and B02 are on `main`. The [published B05 branch](https://github.com/ZEROBYTE007/QuestLine/tree/codex/b05-cloud-session) contains B03, B04, B05 and the cat redesign. It adds the Google callback, cloud account, roadmap tasks and browser sign-out. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline. A security pass on the local branch `claude/security-hardening` adds migration 006 (a per-player command limit), whole-schema security tests and the [security guide](SECURITY.md). It is not yet published.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
 
@@ -147,6 +147,8 @@ Rules kept from V5.8:
 
 **B05 session contract** — [Migration 005](../supabase/migrations/20261217000500_cloud_session.sql) follows 003 and 004. `bootstrap()` calls `get_player` and reads the caller's profile, preferences and roadmap summaries with their membership role under RLS. `save_profile(p_expected_handle, p_expected_name, p_handle, p_name, p_request_id)` checks admission before accessing receipts, edits only the signed-in player's name and handle and rejects stale or conflicting writes. A duplicate handle returns `HANDLE_TAKEN`. Clients reload after a successful write. The B02-only path reads profiles and preferences when the bootstrap RPC is absent. Access denials never trigger this fallback.
 
+**Security hardening** — [Migration 006](../supabase/migrations/20261217000600_security_hardening.sql) replaces `private.claim_command` with the same receipt contract plus a per-player limit. A player may start 60 new commands in any rolling minute. The next one fails with `RATE_LIMITED`, HTTP 429. A retry of an existing request ID never counts, so a lost response can always be read back. Commands that fail roll back their receipt and do not count. The limit lives in `private.limits`, which only the database owner can change. [security.test.sql](../supabase/tests/database/security.test.sql) holds allowlists of every table grant, column write grant and callable function. Add new objects to it in the same change. See the [security guide](SECURITY.md) for keys, hosted settings and headers.
+
 The [online adapter](../src/backend/cloud.ts) sends the observed `version` of the quest, boss or phase step as `p_expected_version`. Graph edits use the independent graph revision. It retries one failed transport call with the original receipt ID. The browser refreshes after a conflict. Changes from another device appear on **Refresh** or reload. Local change listeners only observe commands issued through their adapter. The following table also describes future commands. The update cursor and peer notifications are B07 work.
 
 **Identity rule for B02** — Treat the local profile ID and test aliases A and B as display or fixture data. Use the authenticated account UUID for the database actor. Remap legacy map-scoped IDs when importing to the cloud. Do not trust a local profile ID as proof of ownership.
@@ -237,17 +239,20 @@ supabase/
                           B03 roadmaps, nodes, steps, edges, progress and graph RPCs
                           B04 totals, XP and gold ledgers, seasons, catalog and reward RPCs
                           B05 bootstrap and profile update RPCs
-  tests/database/         B02–B05 SQL permission tests with transaction rollback
+                          006 per-player command limit
+  tests/database/         B02–B05 SQL permission tests and whole-schema security checks, with rollback
   pglite.mjs              B03 shared embedded PostgreSQL fixture and TAP runner
   b02.test.mjs            B02 embedded PostgreSQL runner and template checks
   b03.test.mjs            B03 SQL checks plus PDF and template round trips
   b04.test.mjs            B04 SQL checks plus seeded parity with the local reward rules
   b05.test.mjs            B05 SQL checks, session lifecycle and two-device adapter tests
+  security.test.mjs       grant, function and rate-limit allowlists, Auth settings and tracked-secret scan
   README.md               B02–B05 local verification and administrator instructions
 .env.example              B02 public configuration placeholders, offline by default
 backend.test.cjs           B01 executable Node tests
 tests/online/b05.mjs       B05 isolated browsers with simulated Auth, HTTP and migrated PGlite
 docs/BACKEND-HANDOFF.md    this design, task board and session record
+docs/SECURITY.md           keys, hosted Auth settings, headers, CSP and release checks
 ```
 
 **Migration order** — identity and admission → maps, tasks and progress → XP, seasons and economy → file metadata → relationships, invites and squads → activity and chat. Ship each table with deny-by-default grants, policies and tests in the same change. Do not edit an already-applied shared migration.
@@ -408,6 +413,30 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Verification** — Reran `npm test`, `npm run build` and `node standalone-test.cjs` before publishing. All passed. The offline and browser fixture results in the previous entry still apply.
 - **First live check** — Review the stack, run the SQL suites and two-session race, configure a development Supabase project with migrations 001–005 and Google sign-in, then enable the web flag on an HTTPS preview. Verify admission, profile changes across browsers, completion, undo, sign-out and suspension with approved test accounts. This preview supports administrator-assigned maps and manual refresh.
 - **Friends beta** — B06 covers importing local roadmaps, private uploads and export. B07 covers invitations, consent, squads and live progress. B08 covers staging, permission checks, restore and rollout. Chat and expanded leaderboards in B09 can follow the beta.
+
+### 2026-12-17 · Security hardening · Claude · claude/security-hardening · local, unpublished
+
+- **Start** — Asia/Kolkata, Windows 11, Node 24.18.1. Branched `claude/security-hardening` from `codex/b05-cloud-session` at `2862e6d` with a clean tree. Last published commit is `2862e6d`. The owner asked for a full security audit: keys, environment variables, admin routes, authentication, access control, XSS, rate limits, API endpoints, CORS, headers, debug mode, dependencies, exposed files, the database, password hashing and Git history.
+- **Audit results** —
+  - *Secrets*: the working tree and all of `git log --all -p` were searched for Supabase secret and publishable keys, JWTs, private keys, and AWS, GitHub, Google, Stripe, OpenAI and Slack tokens. No real secret found. The only matches are the fake fixtures `sb_publishable_local_fixture` and `sb_publishable_b05_fixture`. No `.env`, key, dump or PDF file was ever committed.
+  - *Environment*: the app reads only `VITE_ONLINE_ENABLED`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and the build flag `QUESTLINE_STANDALONE`. All are public by design, and the session layer rejects any key that is not `sb_publishable_`.
+  - *Database*: RLS is on for all 22 tables, including the new `private.limits`. `anon` has no table or function access. `service_role` has no table grants. All 49 functions pin `search_path`. Administrator operations (`set_beta_admission`, `add_map_member`) are not callable from the API. User-writable columns have length and format checks.
+  - *Not applicable*: there are no admin web routes, no password storage (Google sign-in, with Supabase Auth hashing internally), no custom API server or CORS configuration, and no debug flag. Production builds have no source maps and no `console.log`.
+- **Changes** —
+  - [Migration 006](../supabase/migrations/20261217000600_security_hardening.sql): a per-player command limit, described in section 4.
+  - [security.test.sql](../supabase/tests/database/security.test.sql): nine checks, plus [security.test.mjs](../supabase/security.test.mjs) for the Auth settings and a tracked-secret scan. Added `test:security` to `npm test` and `test:security:local`.
+  - [config.jsonc](../supabase/config.jsonc): local Auth now has explicit rate limits, a 1-hour JWT, refresh-token rotation with a 10-second reuse window, and Email and SMS sign-in off (Google only).
+  - [V5.jsx](../src/V5.jsx): the roadmap.sh reference link is validated with `link()` before rendering, because a restored backup can carry any value.
+  - [vite.config.ts](../vite.config.ts): the dev server binds `127.0.0.1` instead of `0.0.0.0`. `localhost` was rejected because on Windows it bound only `::1` and broke the `127.0.0.1:3000` sign-in return URL.
+  - [CloudApp.tsx](../src/online/CloudApp.tsx): added a message for `RATE_LIMITED`.
+  - The B04 parity harness raises the limit, because it plays hundreds of moves in seconds.
+  - Docs: [security guide](SECURITY.md), README and the Supabase runbook.
+- **Decisions** — (1) The limit is in `claim_command` because every RPC write already goes through it. Rejected: an Edge Function gateway (new infrastructure) and per-function counters (easy to miss one). (2) Real time (`clock_timestamp()`) is used, not `private.clock`, so frozen test time cannot disable the limit. (3) Headers and CSP are documented rather than committed, because no host is chosen and a meta-tag CSP would break the dev server and the single-file edition. (4) The `vite-plugin-pwa` 2.0 upgrade that clears 4 moderate build-time `npm audit` findings is left for a separate tested change. None of them ship to users.
+- **Verification** — `npm test` exit 0: B01 8/8, B02 2/2, B03 2/2, B04 4/4, B05 4/4, security 3/3, and the frontend suites. `npx tsc --noEmit`, `npm run build` and `npx supabase config validate` (valid, no warnings) passed. `npm run standalone` passed in a disposable copy, and the tracked `dist` HTML is unchanged. The dev server answered on `127.0.0.1` and `localhost` and refused the LAN address. The built assets contain no secret key names. Twelve injected faults were each caught by the security test: an API-callable admin function, an anon grant, RLS off, an extra column grant, a service-role grant, an open policy, a mutable `search_path`, a view, a set clock, the old unlimited `claim_command`, retries counting against the limit, and a lowered limit. The "Failed to set initial Realtime auth token" line in the B05 output was already there before these changes. Skipped: `test:security:local` and the other local suites, which need a container runtime.
+- **Configuration** — No environment variable names changed. No credentials, hosted project, real accounts or personal data were used.
+- **Known limits** — Commands that fail validation roll back their receipt, so they are not counted. Direct table writes (checks, plans, settings) are bounded by RLS and constraints but not rate-limited. The hosted dashboard settings and headers in the [security guide](SECURITY.md) must be applied by the owner. `private.commands` grows without a retention policy (B08).
+- **Rollback** — Code: switch back to `codex/b05-cloud-session`. Database: migration 006 only adds `private.limits` and an index, and replaces `claim_command`. A forward repair would restore the 003 body. To relax the limit instead, raise `private.limits.commands_per_minute`.
+- **Next** — Review and publish this branch after B05. On a machine with Docker, also run `npm run test:security:local`, expecting 9 ok. Before B08, apply the hosted settings and headers from the security guide, and run its release checklist.
 
 ### Copy this entry for every work session
 

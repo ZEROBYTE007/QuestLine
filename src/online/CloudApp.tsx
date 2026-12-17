@@ -24,6 +24,7 @@ const errors: Record<string, string> = {
   NOT_FOUND: 'That roadmap is no longer available.',
   INVALID_PROOF: 'Check the evidence type and try again.',
   PROOF_REQUIRED: 'Add evidence before completing this challenge.',
+  RATE_LIMITED: 'Too many changes in a short time. Wait a minute, then try again.',
 }
 const reason = (error: unknown) => (error instanceof Error ? error.message : 'REQUEST_FAILED')
 type Config = ReturnType<typeof configuration>

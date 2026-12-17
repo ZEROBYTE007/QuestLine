@@ -12,6 +12,7 @@ npm run test:b02
 npm run test:b03
 npm run test:b04
 npm run test:b05
+npm run test:security
 npx supabase config validate
 ```
 
@@ -22,6 +23,8 @@ The [B03 runner](b03.test.mjs) applies every migration the same way and runs [13
 The [B04 runner](b04.test.mjs) runs [14 SQL checks](tests/database/b04.test.sql) for access, retries, proofs, the daily cap, goals, streaks, seasons, purchases and ledger reconciliation. It then plays seeded sequences of 400 moves for two players on one map, sending each move to the server functions and to the app's own `transitionTask`, `rollToDay`, `startNextSeason`, `awardProfile` and `equip`. After every move it compares XP, gold, streak, idle days, season counters, titles, cat position, completions, the activity heatmap and the ledgers. Set `B04_SEED` to replay or explore one sequence. The tests freeze time through `private.clock`. Production must leave that table empty.
 
 The [B05 runner](b05.test.mjs) runs [seven SQL checks](tests/database/b05.test.sql) and exercises the real TypeScript adapter against the migrated database. It covers profile conflicts, a lost response after a successful completion, versioned undo, sign-out, stale responses, configuration and the B02 read-only fallback.
+
+The [security runner](security.test.mjs) runs [nine SQL checks](tests/database/security.test.sql) across every migration. They check that every table has row-level security, guests hold no grants, players can write only an allowlisted set of their own columns, every function pins an empty `search_path`, only the listed API functions are callable, the test clock is empty and the per-player command limit (60 a minute, HTTP 429) holds without blocking retries. It also checks the local Auth limits and providers in `config.jsonc` and fails if a key file or secret-shaped string is tracked by Git. A new table, grant or function must be added to these allowlists in the same change. See the [security guide](../docs/SECURITY.md).
 
 ## Two-browser check without credentials
 
@@ -45,17 +48,18 @@ npm run test:b02:local
 npm run test:b03:local
 npm run test:b04:local
 npm run test:b05:local
+npm run test:security:local
 ```
 
 The second command applies any pending migrations to an existing local stack. The [database test](https://supabase.com/docs/guides/database/testing) runs against local Postgres on port 54322. Expect ten passing checks. A and B are approved, C is signed in without approval, and D is anonymous. The test switches database roles and subjects inside one transaction and rolls back its fixtures. No persistent test users or seed credentials are needed. The B03 and B04 tests should report 13 and 14 passing checks with their own fictional accounts and also roll back. Run `npx supabase stop` when finished.
 
 If startup reports a missing container runtime, use the embedded tests until a runtime is available. If the local DB connection is refused, check `npx supabase status` and the port. Keep this workflow local. Do not link a hosted project, use a remote flag or reset a shared database.
 
-B05 should report seven passing SQL checks. The migration order matters. The session functions reuse the B03 request receipts and B04 player totals.
+B05 should report seven passing SQL checks and the security test nine. The migration order matters. The session functions reuse the B03 request receipts and B04 player totals.
 
 ## Try Google sign-in
 
-1. Use a dedicated development Supabase project or the local stack. Apply migrations 001–005. For a local project, configure the Google provider following the [Supabase Google guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [local environment configuration](https://supabase.com/docs/guides/local-development/managing-config). Keep the provider secret in server-side configuration. Register the **Supabase Auth callback** shown by the provider setup in the Google client.
+1. Use a dedicated development Supabase project or the local stack. Apply migrations 001–006. For a local project, configure the Google provider following the [Supabase Google guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [local environment configuration](https://supabase.com/docs/guides/local-development/managing-config). Keep the provider secret in server-side configuration. Register the **Supabase Auth callback** shown by the provider setup in the Google client.
 2. Separately, allow the **app return URL** in Supabase Auth. The local config includes `http://127.0.0.1:3000/?online=callback` and `http://localhost:3000/?online=callback`. For a hosted app, use its [exact HTTPS return URL](https://supabase.com/docs/guides/auth/redirect-urls) including the deployment path and `?online=callback`.
 3. Copy [the template](../.env.example) to the ignored `.env.local`. Set `VITE_ONLINE_ENABLED=true`, `VITE_SUPABASE_URL` to the project origin and `VITE_SUPABASE_PUBLISHABLE_KEY` to its `sb_publishable_` key. Start or restart `npm run dev` and open the same origin you allowed above. The standalone HTML always stays offline.
 4. Open **Online profile → Continue with Google**. Complete [PKCE sign-in](https://supabase.com/docs/guides/auth/sessions/pkce-flow) in the same browser. The first login creates an Auth identity. Follow the approval step below for that UUID and choose **Check again**. To test in a second browser, sign in to the same account there. Save a display name on one device and refresh on the other.

@@ -122,7 +122,9 @@ for (const seed of seeds) test(`B04 matches the local reward rules move for move
     const setClock = () => db.query(`insert into private.clock (frozen_at) values ($1)
       on conflict (id) do update set frozen_at = excluded.frozen_at`, [iso(today) + 'T12:00:00Z'])
     await setClock()
-    await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}');
+    // Hundreds of moves run in a few seconds. The per-minute limit has its own test.
+    await db.exec(`update private.limits set commands_per_minute = 100000;
+      insert into auth.users (id) values ('${A}'), ('${B}');
       select private.set_beta_admission('${A}', true, 'B04 parity A');
       select private.set_beta_admission('${B}', true, 'B04 parity B');`)
 
