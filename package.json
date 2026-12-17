@@ -6,12 +6,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node check.cjs && npm run test:b01 && npm run test:b02 && npm run test:b03 && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
+    "test": "node check.cjs && npm run test:b01 && npm run test:b02 && npm run test:b03 && npm run test:b04 && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
     "test:b01": "node --test backend.test.cjs",
     "test:b02": "node --test supabase/b02.test.mjs",
     "test:b02:local": "supabase test db supabase/tests/database/b02.test.sql",
     "test:b03": "node --test supabase/b03.test.mjs",
     "test:b03:local": "supabase test db supabase/tests/database/b03.test.sql",
+    "test:b04": "node --test supabase/b04.test.mjs",
+    "test:b04:local": "supabase test db supabase/tests/database/b04.test.sql",
     "standalone": "tsc --noEmit && node build-local.mjs && node standalone-test.cjs"
   },
   "dependencies": {
