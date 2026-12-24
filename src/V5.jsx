@@ -3,7 +3,7 @@ import {manage} from './productivity/Maps'
 import {inboxCount,matchesPlayer,playerId} from './store/profile'
 import {Lobby,Picker,ModeGrid,ProfileCard,Comparison,ArenaRace} from './Lobby'
 import {useState,useEffect} from 'react'
-import {Users,ChevronDown,Plus,ArrowUpRight,ScrollText,Ellipsis,ArrowRight,UserRound,FileUp,GitFork,Sparkles,LayoutTemplate,PenTool,Check} from 'lucide-react'
+import {ListChecks,Users,ChevronDown,Plus,ArrowUpRight,ScrollText,Ellipsis,ArrowRight,UserRound,FileUp,GitFork,Sparkles,LayoutTemplate,PenTool,Check} from 'lucide-react'
 import {useGame,active,rank} from './store/useGameStore'
 import {CatAvatar} from './components/cat/CatAvatar'
 import {build,templates,rivals,categories} from './data/mockData'
@@ -63,6 +63,10 @@ export function Create({first=false}={}){
  {step==='start'?<><h1>{first?'Your first Questline':'Choose a blueprint'}</h1>
  {act('Quick start from a goal',()=>S('goal'),Sparkles)}
  <p className="template-hint">Uses built-in templates</p>
+ {act('30-day challenge',()=>{
+   if(first) addJourney({...build('No roadmap'),vacant:true,nodes:[],edges:[],current:''},team())
+   set({page:'Daily',dialog:'',selected:'',newChallenge:true})
+ },ListChecks)}
  {act('Start from scratch',()=>S('blank'),PenTool)}
  {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>S('import'),FileUp)}

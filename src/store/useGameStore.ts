@@ -12,6 +12,7 @@ import { awardProfile, type Profile } from './profile'
 import { rollToDay, startNextSeason, dueRecap } from './season'
 export { rank, multiplier } from './season'
 interface Store {
+  newChallenge?: boolean
   setup?: 'welcome' | 'identity' | 'style' | 'journey'
   switchMode: (demo: boolean) => void
   addJourney: (map: Roadmap, squad: Game['squad']) => void

@@ -92,6 +92,21 @@ async function run() {
   assert.equal(d.querySelectorAll('.ladder-line code').length, 20)
   assert.match(query('.season-ladder').textContent, /36,000/)
   await click('dialog .close')
+  await click('header nav button[title="30-day challenges"]')
+  await click('.dc-categories button:nth-child(3)')
+  await click('.dc form .dc-pair button')
+  await click('.dc form button[type=submit]')
+  assert.equal(query('.dc-heading h1').textContent, 'Learn Python')
+  await click('.dc-task')
+  assert.equal(query('.dc-task').getAttribute('aria-checked'), 'true')
+  await click('.dc-grid button:nth-child(2)')
+  assert.equal(query('.dc-task').disabled, true)
+  await click('.dc-edit button')
+  await click('.dc-editor .dc-field button')
+  await click('.dc-actions button.black')
+  assert.equal(d.querySelectorAll('.dc-task').length, 1)
+  await click('.dc-tabs button:first-child')
+  assert.equal(d.querySelectorAll('.dc-task').length, 2)
   await click('header nav button[title="Edit your roadmap"]')
   // Exercise the packaged editor, including cancellation and reversible edits.
   const tool=name=>'.studio-bar [aria-label="'+name+'"]'
@@ -139,7 +154,7 @@ async function run() {
   assert.equal(d.querySelectorAll('select').length, 0)
   assert.deepEqual(problems, [])
   console.log(
-    'Standalone DOM smoke passed: welcome, dark demo, day 90, season recap, ranks, Studio creation, disconnect, cancel, undo/redo, PDF entry, themed switcher, manage, search, Today, nested focus list and running timer',
+    'Standalone DOM smoke passed: welcome, dark demo, day 90, season recap, ranks, daily challenge creation and editing, Studio creation, disconnect, cancel, undo/redo, PDF entry, themed switcher, manage, search, Today, nested focus list and running timer',
   )
 }
 run()

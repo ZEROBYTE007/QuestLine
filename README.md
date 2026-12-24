@@ -60,6 +60,15 @@ Switch between **2D** and **3D** in Cat Studio or **Profile → Settings → App
 - Start focus from Today, a quest or the map. Use the header countdown to pause, resume, switch the linked quest or discard the session. Click the linked roadmap to open the quest. Under **Profile → Activity → Focus**, select a day to review completed sessions. The session is recorded against the final linked quest and earns no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
 - Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
+## Daily challenges
+
+Open **Daily** or choose **New Questline → 30-day challenge**. Pick a category or enter your own, name the challenge and add one or more tasks. **Use example** fills in an editable starter list. **Start challenge** gives each of 30 calendar days its own copy, starting today.
+
+- Check off tasks in **Today**. Select a day in the calendar and use **Edit list** to customize today or any future day. Future tasks unlock on their date.
+- At local midnight, unfinished tasks move to **Backlog** under their original dates. Missed days never extend the schedule. You can catch up even after day 30. Select an earlier date to reopen a completed task.
+- **Finish** unlocks at 80% of all tasks in a challenge. **Accomplishment** unlocks at 100%. The total includes future tasks and reflects changes to the lists. Earned titles stay in **Profile → Badges & titles**. Challenge tasks grant no roadmap XP or gold.
+- Use **New challenge** to run multiple lists. They are saved locally and included in full backups. Personal and demo lists are separate.
+
 ## Build a roadmap in Studio
 
 1. Choose **New Questline → Start from scratch**, name your goal and create the roadmap. In Studio, select the first phase and change its title. Double-click a card title on desktop to edit it in place.

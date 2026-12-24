@@ -69,6 +69,7 @@ export function Today() {
         <button onClick={() => set({ page: 'Map', selected: '' })}>
           <ArrowLeft size={17} /> Map
         </button>
+        <button onClick={() => set({ page: 'Daily', selected: '' })}><CalendarCheck size={17} /> Daily challenges</button>
         <button title="Manage roadmaps" aria-label="Manage roadmaps" onClick={() => set({ dialog: 'manage' })}>
           <FolderOpen size={17} /><span>Manage roadmaps</span>
         </button>

@@ -85,7 +85,7 @@ export function Welcome() {
         {setup === 'style' && <div className="first-form">
           <h1>Make it yours</h1>
           <Appearance />
-          <button className="black" onClick={() => set({setup:'journey'})}>Choose a roadmap <ArrowRight /></button>
+          <button className="black" onClick={() => set({setup:'journey'})}>Choose your first activity <ArrowRight /></button>
         </div>}
         {setup === 'journey' && <Create first />}
         <p className="first-foot">{setup === 'welcome' ? <><HardDrive/> Your progress stays on this device.</> :

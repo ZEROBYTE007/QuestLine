@@ -2,7 +2,7 @@ import { useGame } from './store/useGameStore'
 import type { Page } from './types/game'
 
 type State = ReturnType<typeof useGame.getState>
-const pages: Page[] = ['Map', 'Quests', 'Squad', 'Studio', 'Social', 'Arena', 'Profile']
+const pages: Page[] = ['Map', 'Daily', 'Quests', 'Squad', 'Studio', 'Social', 'Arena', 'Profile']
 const tabs = ['Overview', 'Friends', 'Inbox', 'Cat Studio'] as const
 const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 
@@ -29,7 +29,9 @@ export function installNavigation() {
       if (link) {
         useGame.getState().set({ dialog: link[1], player: link[2] })
       } else {
-        useGame.getState().set({ ...decodeRoute(location.hash), selected: '', dialog: '', qRequest: null })
+        const { game } = useGame.getState()
+        const dailyOnly = !location.hash && game.maps[game.active].vacant && game.challenges?.length
+        useGame.getState().set({ ...decodeRoute(dailyOnly ? '#/daily' : location.hash), selected: '', dialog: '', qRequest: null })
       }
       history.replaceState(null, '', routeFor(useGame.getState()))
     } finally {

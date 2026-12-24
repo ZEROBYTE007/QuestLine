@@ -37,6 +37,7 @@ const { createRoot } = require('react-dom/client')
 const source = es.buildSync({
   stdin: {
     contents: [
+      "export {verifyDaily} from './daily.test'",
       "export {verifyStudio} from './studio.test'",
       "export {verifySeason} from './season.test'",
       "export {verifyProductivity} from './productivity.test'",
@@ -203,6 +204,7 @@ async function start() {
 start()
   .then(mod.exports.verifyStability)
   .then(mod.exports.verifySeason)
+  .then(mod.exports.verifyDaily)
   .then(mod.exports.verifyProductivity)
   .then(mod.exports.verifyStudio)
   .then(() => {

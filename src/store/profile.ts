@@ -1,3 +1,4 @@
+import { progress } from '../productivity/challenges'
 import { createId } from '../lib/id'
 import { companionItems } from '../data/companions'
 import type { Game } from '../types/game'
@@ -60,6 +61,8 @@ export const titles = [
   { name: 'Consistent Learner', hint: 'Reach a 7-day streak', earned: (g: Game) => g.streak >= 7 },
   { name: 'Trailblazer', hint: 'Earn 1,000 lifetime XP', earned: (g: Game) => g.lifetimeXp >= 1000 },
   { name: 'Quest Master', hint: 'Defeat a boss', earned: (g: Game) => g.maps.some(m => m.nodes.some(n => (n.kind === 'Boss'||n.challenge) && n.done)) },
+  { name: 'Finish', hint: 'Complete 80% of a 30-day challenge', earned: (g: Game) => !!g.challenges?.some(c => progress(c).finish) },
+  { name: 'Accomplishment', hint: 'Complete every task in a 30-day challenge', earned: (g: Game) => !!g.challenges?.some(c => progress(c).accomplishment) },
   { name: 'Night Owl', hint: 'Finish a quest after 9 pm', earned: (g: Game) => g.daily > 0 && new Date().getHours() >= 21 },
 ]
 

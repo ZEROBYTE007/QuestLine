@@ -1,3 +1,4 @@
+import { validateChallenges } from '../productivity/challenges'
 import type { Game, Roadmap } from '../types/game'
 import { validateIdentities } from '../backend/steps'
 import { day, initial } from '../data/mockData'
@@ -51,6 +52,7 @@ export function migrate(value: unknown): Game {
     throw Error('Missing roadmaps')
   const saved = value as unknown as Game
   if (saved.version && Number(saved.version) > Number(saveVersion)) throw Error('Newer save version')
+  if (saved.challenges !== undefined) validateChallenges(saved.challenges)
   if (saved.profile != null && !record(saved.profile)) throw Error('Invalid profile')
   const defaults = initial()
   const catStyle: Game['profile']['catStyle'] = saved.profile?.catStyle === '2D' ? '2D' : '3D'

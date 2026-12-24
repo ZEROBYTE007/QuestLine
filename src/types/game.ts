@@ -18,6 +18,7 @@ export interface Squad {mode:string;code:string;muted:boolean;shared:boolean;nam
 export interface Proof {time?:number;road?:string;gain?:number;name:string;title:string;detail:string;image?:string;respect:number;hiddenFromFeed?:boolean}
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
 export interface Game extends CatState,Season,Progression {
+ challenges?:import('../productivity/challenges').Challenge[]
  teams?:Record<string,Squad>
  focus?:import('../productivity/time').Session
  focusLog?:import('../productivity/time').SessionRecord[]
@@ -26,4 +27,4 @@ export interface Game extends CatState,Season,Progression {
  profile: import('../store/profile').Profile
  requests:string[]; sent:string[]; invites:string[]; applied:string[]; allowInvites:boolean; hideCats:boolean; privacy:string; chatLog?:Record<string,import('../data/social').Thread[]>
  blocked:string[];friends:string[];social?:import('../data/social').Social;maps:Roadmap[];active:number;squad:Squad;proofs:Proof[];stats:Record<Category,number>;lastDay:number;messages:Record<string,string[]>}
-export type Page='Map'|'Arena'|'Studio'|'Social'|'Profile'|'Squad'|'Quests'
+export type Page='Map'|'Arena'|'Studio'|'Social'|'Profile'|'Squad'|'Quests'|'Daily'

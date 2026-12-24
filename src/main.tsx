@@ -42,12 +42,14 @@ import { Welcome } from './components/onboarding/Welcome'
 import { Guide } from './components/onboarding/Guide'
 import { ErrorBoundary, SaveNotice } from './components/Recovery'
 import {FindShortcut,FindRoadmap,Manage,EmptyMap} from './productivity/Maps'
+import {Daily} from './productivity/Daily'
 import {Today,Reopen,UndoTask} from './productivity/Today'
 import {FocusMonitor,Focus} from './productivity/Focus'
 import {live} from './productivity/tasks'
 import './productivity/style.css'
 import './components/profile/season.css'
 import './components/roadmap/studio.css'
+import './productivity/daily.css'
 import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
@@ -225,7 +227,7 @@ function App() {
           )}
           {game.demo && <Demo />}
         </main>
-      ) : page === 'Quests'?<Today/>:page === 'Arena' ? (
+      ) : page === 'Daily'?<Daily/>:page === 'Quests'?<Today/>:page === 'Arena' ? (
         <Arena />
       ) : page === 'Profile' ? (
         <ProfileView />
@@ -237,7 +239,7 @@ function App() {
         </div>
       )}
       </ErrorBoundary>
-      {!prefs.tourDone && page==='Map' && !dialog && !qRequest && <Guide/>}
+      {!prefs.tourDone && live(active(game)) && page==='Map' && !dialog && !qRequest && <Guide/>}
       {dialog && <Modal key={dialog+useGame.getState().player}/>}{qRequest&&<ConfirmEdit request={qRequest}/>}
       <AnimatePresence>
         {toast && (
