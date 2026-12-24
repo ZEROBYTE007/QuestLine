@@ -1,6 +1,7 @@
 import { validateChallenges } from '../productivity/challenges'
 import type { Game, Roadmap } from '../types/game'
 import { validateIdentities } from '../backend/steps'
+import { createId } from '../lib/id'
 import { day, initial } from '../data/mockData'
 import { companionFor } from '../data/companions'
 import { cleanChats } from '../data/social'
@@ -15,10 +16,17 @@ export const demoKey = saveKey + '.demo'
 const versions = [saveKey, 'questline.v5.7', 'questline.v5.6', 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
 
 export function freshGame(demo = false): Game {
+  if (!demo) {
+    const profile = newProfile()
+    profile.catName = profile.outfit.coat
+    return personalGame(profile, {
+      id: createId(), title: 'No roadmap', vacant: true, category: 'Tech',
+      days: 90, hours: 5, level: 'Beginner', nodes: [], edges: [], current: '',
+    })
+  }
   const game = start(upgrade(initial()))
-  if (!demo) game.profile.catName = game.profile.outfit.coat
   const solo = team()
-  return { ...game, version: saveVersion, squad: solo, teams: { [game.maps[0].id]: solo } }
+  return { ...game, demo, version: saveVersion, squad: solo, teams: { [game.maps[0].id]: solo } }
 }
 
 // Create the personal save only when the player has chosen an actual roadmap.
@@ -54,10 +62,12 @@ export function migrate(value: unknown): Game {
   if (saved.version && Number(saved.version) > Number(saveVersion)) throw Error('Newer save version')
   if (saved.challenges !== undefined) validateChallenges(saved.challenges)
   if (saved.profile != null && !record(saved.profile)) throw Error('Invalid profile')
-  const defaults = initial()
+  const defaults = saved.demo && !saved.personal ? initial() : freshGame()
   const catStyle: Game['profile']['catStyle'] = saved.profile?.catStyle === '2D' ? '2D' : '3D'
   const game = {
     ...defaults, ...saved, version: saveVersion,
+    // A missing team on a legacy save belongs to its own map, never the placeholder.
+    teams: saved.teams,
     profile: {
       ...defaults.profile, ...saved.profile,
       accent: saved.profile?.accent === 'Blue' ? 'Black' : saved.profile?.accent ?? defaults.profile.accent,
@@ -151,7 +161,7 @@ export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame
       const parsed = JSON.parse(raw)
       if (!demo && parsed?.welcome === true)
         return { game: empty(), welcome: true, original }
-      return { game: { ...migrate(parsed), demo }, original, recovery, blocked }
+      return { game: { ...migrate({ ...parsed, demo }), demo }, original, recovery, blocked }
     } catch {
       recovery ??= raw
       try {

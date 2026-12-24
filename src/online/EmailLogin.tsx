@@ -27,7 +27,7 @@ export function EmailLogin({ provider, connected }: { provider: Provider; connec
     }
   }
   return <>
-    <p>{sent ? 'Enter the code sent to ' + email + '.' : 'Sign in by email. New players need approval to access the private beta.'}</p>
+    <p>{sent ? 'Enter the code sent to ' + email + '.' : 'Sign in or sign up with an email code. New players need approval during the private beta.'}</p>
     <form className="email-login" onSubmit={e => { e.preventDefault(); void submit() }}>
       {!sent ? <label>Email address<input type="email" autoComplete="email" required value={email}
         onChange={e => setEmail(e.target.value)} disabled={busy}/></label> :

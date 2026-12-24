@@ -1,0 +1,41 @@
+.admin .ad-line,.ad-actions,.ad-filters,.ad-person>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.admin .ad-line {justify-content:space-between}
+.admin h1 {margin:8px 0 0}
+.admin h2 {font-size:19px;margin:0 0 4px}
+.admin p,.admin small,.ad-metrics span {color:var(--muted);font-size:13px}
+.ad-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:24px 0 16px;gap:12px}
+.ad-metrics>div {display:grid;background:white;padding:20px;border-radius:20px;border:1px solid var(--line)}
+.ad-metrics span {font-weight:600;color:var(--ink)}
+.ad-metrics strong {font-size:34px;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.admin section {padding:20px 24px;border-radius:20px;margin:0 0 16px}
+.admin .ad-access {background:#ebe7df;border-color:#ded9cf;gap:14px}
+.ad-filters label {display:flex;align-items:center;gap:8px;min-width:0;flex:1;background:var(--paper);border-radius:12px;padding:0 12px}
+.ad-filters label:focus-within {outline:2px solid var(--ink)}
+.ad-filters input {width:100%;background:transparent;outline:none;border:none;padding:0;min-width:0;font-size:14px}
+.ad-filters select {color:var(--ink);background:white;border:1px solid var(--line);font:inherit;font-size:14px;border-radius:12px;min-height:44px;padding:0 10px}
+.admin li {padding:19px 0;gap:14px}
+.admin li:last-child {padding-bottom:0}
+.ad-person {min-width:0;flex:1 1 270px}
+.ad-person b {font-size:15px;letter-spacing:-.02em}
+.ad-state {border-radius:99px;font-size:11px;font-weight:650;background:var(--paper);padding:4px 9px;text-transform:capitalize}
+.ad-state[data-status=approved] {background:#e2efe4;color:#265637}
+.ad-state[data-status=pending] {background:#fff0d5;color:#774702}
+.ad-state[data-status=suspended] {background:#fee8df;color:#853c22}
+.admin button {font-size:13px;padding:8px 13px;gap:6px}
+.admin .ad-message {padding:12px;background:var(--paper);border-radius:10px;margin:14px 0;color:var(--ink)}
+.ad-empty {text-align:center;padding:30px 0 16px}
+.ad-note {padding-inline:8px}
+.ad-pages {padding-top:18px}
+.admin dialog {width:min(425px,92%);border:0;border-radius:22px;padding:26px;color:var(--ink);overflow-wrap:anywhere}
+.admin dialog::backdrop {background:#18171365;backdrop-filter:blur(4px)}
+.admin dialog p {font-size:15px;margin:14px 0 22px}
+.admin dialog .ad-actions {justify-content:flex-end}
+@media(max-width:660px){
+  .ad-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ad-metrics>div,.admin section {padding:15px}
+  .ad-filters label,.ad-filters select {flex:1 1 100%;width:100%}
+  .ad-filters input,.ad-filters select {font-size:16px}
+  .admin li .ad-actions {width:100%}
+  .admin li button {flex:1}
+  .admin .ad-pages button {padding:7px}
+}

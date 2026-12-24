@@ -40,7 +40,7 @@ export function CreativeToolbar({left,right,toggleLeft,toggleRight,focus,fit}:Pr
     <div className="studio-file">
       <button title="Toggle outline" aria-label="Toggle outline" aria-expanded={left} onClick={toggleLeft}><PanelLeft/></button>
       <Switcher/><Options/>
-      <button aria-label="Play mode" title="Play mode" onClick={()=>set({dialog:'lobby',player:''})}><Users/></button>
+      <button aria-label={game.demo?'Play mode':'Invite friends'} title={game.demo?'Play mode':'Invite friends'} onClick={()=>set({dialog:'lobby',player:''})}><Users/></button>
       <button className="studio-right" title="Toggle inspector" aria-label="Toggle inspector" aria-expanded={right} onClick={toggleRight}><PanelRight/></button>
     </div>
     <div className="studio-actions">

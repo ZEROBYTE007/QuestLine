@@ -1,3 +1,4 @@
+import { RaceSidebar } from '../../online/RaceView'
 import { ProofImage } from '../ProofImage'
 import {openPlayer} from '../../Lobby'
 import {Side} from '../../V5'
@@ -14,4 +15,20 @@ export function Feed(){
  <p>{p.title||p.road}</p>{p.image&&<ProofImage src={p.image} alt="Submitted proof"/>}{/^https?:[/][/]/i.test(p.text)?<a href={p.text} rel="noreferrer" target="_blank">View project <ArrowUpRight/></a>:<p className="secondary">{p.text}</p>}</div>
  })}</div>
 }
-export function SquadPanel(){return <Side><Feed/></Side>}
+function PersonalPanel() {
+  const {set} = useGame()
+  const {posts} = useSocial()
+  const proofs = posts.filter(p => p.kind === 'Proof' && p.author === 'You')
+  return <aside className="box squad comparison">
+    <RaceSidebar/>
+    <div className="divider"/>
+    <div className="row"><h2><ScrollText/>My proofs</h2>
+      <button aria-label="My notes and proofs" onClick={() => set({page:'Social',selected:''})}><ArrowUpRight/></button></div>
+    <div className="feed">
+      {!proofs.length && <div className="empty-action">Your first completed boss proof will appear here.</div>}
+      {proofs.map(p => <div className="proof" key={p.id}><b>{p.title || p.road}</b>
+        {p.image && <ProofImage src={p.image} alt="Submitted proof"/>}<p>{p.text}</p></div>)}
+    </div>
+  </aside>
+}
+export function SquadPanel(){return useGame(s=>s.game.demo) ? <Side><Feed/></Side> : <PersonalPanel/>}

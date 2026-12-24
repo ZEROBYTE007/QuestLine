@@ -45,7 +45,7 @@ const source = es.buildSync({
       "export {Workspace} from './src/pdf/Preview'",
       "export {useGame,active} from './src/store/useGameStore'",
       "export {studioStep} from './src/store/history'",
-      "export {parse,blueprint} from './src/world'",
+      "export {parse,blueprint,team} from './src/world'",
       "export {tasks} from './src/components/map/tasks'",
       "export {NodeInspector} from './src/components/roadmap/NodeInspector'",
     ].join('\n'),
@@ -66,7 +66,7 @@ new Function('module', 'require', source)(mod, (name) =>
 const { Workspace, useGame, active, parse, blueprint, tasks, NodeInspector, studioStep } = mod.exports
 const state = () => useGame.getState()
 // Exercise importing into an existing profile. First-run imports are tested separately.
-useGame.setState({setup:undefined})
+state().addJourney(parse('# Existing roadmap\n## Phase\n- Study'),mod.exports.team())
 const map = () => active(state().game)
 const doc = {
   filename: 'Running.pdf',

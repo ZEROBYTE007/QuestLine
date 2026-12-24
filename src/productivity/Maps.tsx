@@ -83,6 +83,7 @@ export function EmptyMap() {
       <MapIcon />
       <h1>No active roadmaps</h1>
       <p>Create a Questline or return to an archived one.</p>
+      {!game.demo && <button className="outline-btn" onClick={()=>set({dialog:'friends'})}>Friends and shared roadmaps</button>}
       {!!game.challenges?.length && <button className="outline-btn" onClick={() => set({ page: 'Daily' })}>
         <CalendarDays/> Daily challenges
       </button>}

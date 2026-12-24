@@ -11,6 +11,7 @@
     "test:aws": "node --test tests/aws.test.mjs",
     "test:aws:local": "node tests/aws-local.mjs",
     "test:aws:browser": "node tests/online/aws.mjs",
+    "test:admin:local": "node tests/online/admin.mjs",
     "test:b05": "node --test supabase/b05.test.mjs",
     "test:b05:browser": "node tests/online/b05.mjs",
     "test:b05:local": "supabase test db supabase/tests/database/b05.test.sql",

@@ -34,6 +34,20 @@ export interface CloudSession {
   maps: { id: string; title: string; category: string; revision: number; role: string }[]
 }
 
+export type FriendSnapshot = {
+  requests: boolean
+  shareXp: boolean
+  people: {
+    name: string; handle: string; code: string
+    state: 'friends' | 'received' | 'sent' | 'blocked'
+    xp: number | null
+  }[]
+  maps: {
+    id: string; title: string; handle: string; code: string
+    outgoing: boolean; joined: boolean
+  }[]
+}
+
 export interface Transport {
   rpc(name: string, args: Record<string, unknown>): Promise<unknown>
   profileOnly(): Promise<CloudSession>
@@ -41,6 +55,16 @@ export interface Transport {
 }
 
 export type CloudCommand = TaskCommand & { expectedVersion: number; requestId: string }
+
+export type AccessState = 'pending' | 'approved' | 'rejected' | 'revoked' | 'suspended'
+export type Member = {
+  id: string; email: string; name: string | null; handle: string | null
+  state: AccessState; version: string; admin: boolean; joined: string; seen: string | null
+}
+export type Dashboard = {
+  open: boolean; total: number; pending: number; active: number; newUsers: number
+  matches: number; users: Member[]
+}
 
 export class CloudAdapter implements PlayerAdapter {
   private closed = false
@@ -53,6 +77,16 @@ export class CloudAdapter implements PlayerAdapter {
 
   get playerId() {
     return this.actor
+  }
+
+  access() {
+    return this.call<{state: AccessState; admin: boolean}>('player_access')
+  }
+  dashboard(search: string, filter: string, page: number) {
+    return this.call<Dashboard>('admin_dashboard', {p_search: search, p_filter: filter, p_page: page})
+  }
+  decide(action: string, target: string, version: string) {
+    return this.call<boolean>('admin_change', {p_action: action, p_target: target, p_version: version})
   }
 
   close() {
@@ -194,9 +228,30 @@ export class CloudAdapter implements PlayerAdapter {
     return this.transition(cmd, false)
   }
 
+  raceBoard() {
+    return this.call<FriendSnapshot & {sharing:boolean; cards:Record<string,unknown>}>('race_board')
+  }
+
+  publishRace(mode:'start'|'sync'|'stop', source:string, card:unknown, tracks:unknown) {
+    return this.call<boolean>('race_publish', {p_mode:mode,p_source:source,p_card:card,p_tracks:tracks})
+  }
+
+  async shareGraph(graph: Graph) {
+    await this.call('create_map', {p_graph:graph, p_state:{}, p_request_id:crypto.randomUUID()})
+  }
+
+  friends() {
+    return this.call<FriendSnapshot>('friend_list')
+  }
+
+  friendAction(action: string, target = '', map: string | null = null, requestId = crypto.randomUUID()) {
+    return this.call<{ok: true}>('friend_action', {
+      p_action: action, p_target: target, p_map: map, p_request_id: requestId,
+    })
+  }
+
   async listFriends(): Promise<string[]> {
-    this.ensureActive()
-    throw Error('FRIENDS_NOT_ENABLED')
+    return (await this.friends()).people.filter(person => person.state === 'friends').map(person => person.code)
   }
 
   // Local invalidations only. Peer subscriptions belong to the B07 authorization boundary.

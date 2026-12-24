@@ -74,7 +74,7 @@ export function readProgression(saved: Game): Progression {
     const bosses = saved.maps.reduce((n, m) =>
       n + m.nodes.filter((v) => v.done && (v.kind === 'Boss' || v.challenge)).length, 0)
     return {
-      ...newProgression(), lifetimeXp: saved.xp + (saved.personal ? 0 : 7660),
+      ...newProgression(), lifetimeXp: saved.xp + (saved.demo ? 7660 : 0),
       seasonPeak: saved.xp, seasonTasks: tasks, seasonBosses: bosses,
     }
   }

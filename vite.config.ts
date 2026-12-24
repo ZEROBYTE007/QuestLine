@@ -29,7 +29,7 @@ export default defineConfig({
     'import.meta.env.VITE_QL_AWS_KEY': JSON.stringify(awsKey || ''),
     ...(awsUrl ? { 'import.meta.env.VITE_ONLINE_ENABLED': JSON.stringify('true') } : {}),
   },
-  base: './',
+  base: awsUrl ? '/' : './',
   build: { ...(awsUrl ? { outDir: 'build/aws', emptyOutDir: true } : { emptyOutDir: false }), rollupOptions: { maxParallelFileOps: 32 } },
   resolve: { alias: { '@': rootDir } },
   // Serve on this computer only. To test from a phone on a trusted network, run `npm run dev -- --host`.

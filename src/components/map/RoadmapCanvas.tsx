@@ -1,6 +1,9 @@
 import {Switcher} from '../../productivity/Maps'
 import {Choice} from '../../productivity/Choice'
 // Player view of the active journey and its phases.
+import { useHomeRace } from '../../online/Home'
+import { shape } from '../../online/race'
+import type { Outfit } from '../../store/profile'
 import {openPlayer} from '../../Lobby'
 
 import {Options} from '../../V5'
@@ -24,7 +27,7 @@ function Edge({a,b,vertical}:{a:Point;b:Point;vertical:boolean}){
  return `M${l} ${y} C${l} ${mid+sign*45} ${r} ${mid-sign*45} ${r} ${v}`})
  return <motion.path d={path} stroke="var(--ink)" strokeWidth={2.1} fill="none"/>
 }
-function Rider({point,from,name,days,variant,offset,boss,size,spacing}:{point:Point;from?:Point;name:string;days:number;variant:number;offset:number;boss:boolean;size:number;spacing:number}){
+function Rider({point,from,name,days,variant,offset,boss,size,spacing,cat,visit}:{cat?:Outfit;visit?:()=>void;point:Point;from?:Point;name:string;days:number;variant:number;offset:number;boss:boolean;size:number;spacing:number}){
  const {wiggle,game}=useGame(),reduced=useReducedMotion() || !game.profile.animations,flight=useMemo(()=>motionValue(from&&!reduced?0:1),[])
  useLayoutEffect(()=>{if(!from||reduced)return;const controls=animate(flight,1,{duration:.78,ease:'linear'});return()=>controls.stop()},[])
  const dx=()=> (from?.x.get()??point.x.get())-point.x.get()-offset,dy=()=> (from?.y.get()??point.y.get())-point.y.get()+(boss?18:0)
@@ -32,7 +35,7 @@ function Rider({point,from,name,days,variant,offset,boss,size,spacing}:{point:Po
  const x=useTransform(()=>from?(1-flight.get())*dx():0),y=useTransform(()=>from?(1-flight.get())*dy()-4*lift()*flight.get()*(1-flight.get()):0)
  const trail=useTransform(()=>`M${dx()} ${dy()} Q${dx()/2} ${dy()/2-2*lift()} 0 0`)
  return <motion.div className="perched" style={{x:point.x,y:point.y,marginLeft:offset,marginTop:boss?-80:-59}}>{from&&!reduced&&<svg className="trail" width="1" height="1"><motion.path d={trail} fill="none" stroke="currentColor" strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" initial={{opacity:1}} animate={{opacity:[1,.95,0]}} transition={{duration:1.15,times:[0,.65,1]}}/></svg>}
- <motion.div style={{x,y,width:spacing,left:-spacing/2}} title={name} data-crowded={spacing<65} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={()=>openPlayer(name)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:!reduced&&wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar mine={name==='You'} days={days} variant={variant} size={size} interactive/></motion.div></motion.div></motion.div>
+ <motion.div style={{x,y,width:spacing,left:-spacing/2}} title={name} data-crowded={spacing<65} className="cat-tag nopan nodrag" role="button" tabIndex={0} aria-label={'View '+name} onClick={visit??(()=>openPlayer(name))} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(visit)visit();else openPlayer(name)}}}><span className={variant?'':'player-tag'}>{name}</span><motion.div animate={{rotate:!reduced&&wiggle===name?[0,-12,12,-9,9,0]:0}}><CatAvatar preview={cat} mine={name==='You'} days={days} variant={variant} size={size} interactive/></motion.div></motion.div></motion.div>
 }
 const readPoint=(p:Point)=>({x:p.x.get(),y:p.y.get()})
 type JourneyProps = { onPhaseChange?: (id: string) => void }
@@ -49,7 +52,14 @@ function Journey({onPhaseChange}: JourneyProps){
  const current=phaseOf(m,m.current)?.id??m.current
  const base=useMemo(()=>Array.from({length:count},(_,i)=>mobile?{x:i%2?46:-46,y:i*284}:{x:i*164,y:i%2?0:258}),[mobile,count])
  const points=useMemo(()=>base.map(p=>({x:motionValue(p.x),y:motionValue(p.y)})),[base])
- const players=playersOnMap(g,nodes)
+ const home=useHomeRace()
+ const shared=useMemo(()=>m.party?.code===home?.code&&m.party&&m.party.shape===shape(m)?m.party:undefined,[m,home?.code])
+ const players:{name:string;spot:number;idleDays:number;cat?:Outfit;code?:string}[]=playersOnMap(g,nodes)
+ if(home && shared && !g.demo) for(const f of home.friends) {
+   const card=home.board?.cards[f.code],track=card?.tracks[shared.id]
+   if(card && track && track.shape===shared.shape && track.spot<count)
+     players.push({name:'@'+f.handle,code:f.code,spot:track.spot,idleDays:0,cat:card.summary.cat})
+ }
  const move=useCallback((vp:Viewport,duration=330)=>{api.setViewport(vp,{duration:reduced?0:duration})},[api,reduced])
  const fit=useCallback((duration=0,overview=false)=>{
  const {w,h}=size;if(!w||!h)return
@@ -115,9 +125,9 @@ function Journey({onPhaseChange}: JourneyProps){
  <ViewportPortal><svg width="1" height="1" className="links">{links.map(([a,b],i)=><Edge key={i} a={points[a]} b={points[b]} vertical={mobile}/>)}</svg>
  {nodes.map((node,i)=><motion.div className={'waypoint nopan nodrag'+(owner===node.id||marks.has(node.id)?' found-node':'')} key={node.id} style={{...points[i],zIndex:selected===i?30:2}}><PhaseNode node={node} index={i} expanded={selected===i} current={current===node.id} toggle={()=>toggle(i)}/></motion.div>)}
  {nodes.length>0&&players.map((p,i)=>{const group=players.filter(a=>a.spot===p.spot),seat=perch(group.length,group.indexOf(p),i===0),target=nodes[p.spot];const moving=jump?.who===p.name&&jump.to===target.id;const from=moving?points[nodes.findIndex(n=>n.id===jump.from)]:undefined
- return <Rider key={p.name+(moving?jump.key:'')} point={points[p.spot]} from={from} {...seat} name={p.name} variant={i} days={p.idleDays} boss={target.kind==='Boss'}/>})}
+ return <Rider key={p.name+(moving?jump.key:'')} cat={p.cat} visit={p.code?()=>home?.visit(p.code!):undefined} point={points[p.spot]} from={from} {...seat} name={p.name} variant={i} days={p.idleDays} boss={target.kind==='Boss'}/>})}
  </ViewportPortal></ReactFlow></div>
- <div className="tools box"><button className="map-mobile" title="Squad" onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');set({searchHit:undefined,selected:''});const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</Choice>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');set({searchHit:undefined});fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
+ <div className="tools box"><button className="map-mobile" title={g.demo?'Squad':'Friends and shared quests'} onClick={()=>set({page:'Squad',selected:''})}><Users/></button><button className="map-mobile" title="Today’s quests" onClick={()=>set({page:'Quests',selected:''})}><SquareCheck/></button>{m.imported&&count>4&&<Choice aria-label="Go to phase" className="pdf-jump" value="" onChange={e=>{const i=Number(e.target.value);expand('');set({searchHit:undefined,selected:''});const z=Math.min(1.1,size.w/310,size.h/400);move({zoom:z,x:size.w/2-base[i].x*z,y:size.h/2-base[i].y*z},280)}}><option value="" disabled>Go to phase</option>{nodes.map((n,i)=><option key={n.id} value={i}>{i+1}. {n.title}</option>)}</Choice>}<button aria-label="Zoom out" onClick={()=>api.zoomOut({duration:200})}><Minus/></button><button aria-label="Zoom in" onClick={()=>api.zoomIn({duration:200})}><Plus/></button><button aria-label="Fit roadmap" onClick={()=>{expand('');set({searchHit:undefined});fit(300,true)}}><Maximize/></button><i/><button onClick={()=>set({page:'Studio',selected:''})}><PenTool/>Edit in Studio</button></div>
  </section></>
 }
 export function RoadmapCanvas(props: JourneyProps){const id=useGame(s=>active(s.game).id);return <ReactFlowProvider key={id}><Journey {...props}/></ReactFlowProvider>}

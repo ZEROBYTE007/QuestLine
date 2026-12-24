@@ -5,7 +5,8 @@ import { CatAvatar } from '../cat/CatAvatar'
 import { CatStyleSwitch } from '../cat/CatStyleSwitch'
 import { OnlineLink } from '../../online/OnlineLink'
 import { Appearance } from '../profile/Preferences'
-import { players } from '../profile/Friends'
+import { useHomeRace } from '../../online/Home'
+import { Connect, ConnectButton } from '../../online/Connect'
 import { Create } from '../../V5'
 import { companions } from '../../data/companions'
 
@@ -21,12 +22,12 @@ function Identity() {
     const username = handle.trim().replace(/^@/, '').toLowerCase()
     if (!name.trim() || !profile.catName.trim()) return warn('Give yourself and your cat a name.')
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return warn('Use 3–24 letters, numbers or underscores for your username.')
-    if (players.some(n => n.toLowerCase() === username)) return warn('That name is already used in the local directory.')
     updateProfile({ name: name.trim(), username, catName: profile.catName.trim() })
     set({ setup: 'style' })
   }
   return <form className="first-form" onSubmit={event => { event.preventDefault(); next() }}>
     <h1>Meet your companion</h1>
+    <p>Choose a local name and username. You can use them online in the next step.</p>
     <div className="first-names">
       <label>Display name<input required maxLength={32} placeholder="Your name" value={name} onChange={e => setName(e.target.value)} /></label>
       <label>Username<input required autoCapitalize="none" spellCheck={false} maxLength={25} placeholder="@username" value={handle} onChange={e => setHandle(e.target.value)} /></label>
@@ -60,6 +61,12 @@ export function Welcome() {
     panel.current?.focus({preventScroll:true})
     window.scrollTo(0,0)
   }, [setup])
+  const home=useHomeRace()
+  if(home && setup==='welcome' && new URLSearchParams(location.search).get('online')==='1')
+    return <section className="ql-arrival">
+      <div className="ql-bar"><h1>Questline</h1><a href="/">Back to local app</a></div>
+      <Connect profile={profile} setup/>
+    </section>
   return <div className="first-run" ref={panel} tabIndex={-1}>
     <section className="first-sheet" data-screen={setup} aria-label="Welcome to Questline">
       <div className="first-art" aria-hidden="true">
@@ -82,6 +89,7 @@ export function Welcome() {
           <Restore/>
         </div>}
         {setup === 'identity' && <Identity />}
+        {index > 0 && <ConnectButton profile={profile} setup/>}
         {setup === 'style' && <div className="first-form">
           <h1>Make it yours</h1>
           <Appearance />

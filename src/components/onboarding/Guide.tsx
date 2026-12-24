@@ -70,7 +70,7 @@ const entries = [
   ['Streak', 'Earn XP on consecutive days. A seven-day streak increases quest XP by 25%.'],
   ['Gold', 'Reaching your daily goal earns 50 gold once per day. Every seventh goal adds 100 gold, even if you missed a day. Cat Studio shows prices, purchases and earnings.'],
   ['Studio & Arena', 'Edit your roadmap in Studio. See rankings and compare progress in Arena.'],
-  ['Social & Respect', 'Respect is a reaction to a post. Chats, invites and players are simulated on this device.'],
+  ['Invite friends', 'Open Social to sign in or sign up. Send a link or enter a friend’s online ID. The demo uses sample players.'],
 ]
 export function Help({ close }: { close: () => void }) {
   const { set, updateProfile } = useGame()

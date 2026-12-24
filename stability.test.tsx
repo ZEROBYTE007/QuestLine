@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createId } from './src/lib/id'
 import { installNavigation } from './src/navigation'
 import { ErrorBoundary } from './src/components/Recovery'
-import { demoKey, freshGame, loadGame, migrate, saveKey } from './src/store/migration'
+import { demoKey, freshGame, personalGame, loadGame, migrate, saveKey } from './src/store/migration'
 import { gameWriter } from './src/store/persistence'
 import { goalFor, levelFor } from './src/store/profile'
 import { useGame, flushSave, rank } from './src/store/useGameStore'
@@ -15,7 +15,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 export async function verifyStability() {
   const id = createId({ getRandomValues: crypto.getRandomValues.bind(crypto) } as Crypto)
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
-  const game = freshGame()
+  const game = personalGame(freshGame().profile, parse('# Test map\n## Phase\n- Study'))
   assert.equal(game.profile.theme, 'Light')
   assert.equal(game.profile.accent, 'Black')
   for (const accent of ['Blue', 'Black', 'Gold', 'Sage', 'Rose']) {

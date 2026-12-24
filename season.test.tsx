@@ -29,7 +29,7 @@ export async function verifySeason() {
     key in newProgression() || key === 'goalDays' || key === 'wallet' ? undefined : value)
   const saves = new Map([
     ['questline.v5.6',legacy({...base, xp:1200})],
-    ['questline.v5.6.demo',legacy(freshGame())],
+    ['questline.v5.6.demo',legacy(freshGame(true))],
   ])
   const storage = () => ({getItem:(key:string) => saves.get(key) ?? null, setItem:() => assert.fail('Unexpected migration write')})
   const old = loadGame(storage).game

@@ -89,9 +89,9 @@ export function useSocial(){
  const g=useGame(s=>s.game),s=g.social!
  const proofs:Post[]=g.proofs.flatMap((p,i)=>p.hiddenFromFeed ? [] : [{
    id:proofPostId(g,i),author:p.name,time:p.time??s.since-(i+2)*86400000,
-   road:p.road??'Full-Stack Backend Engineer',kind:'Proof' as const,text:p.detail,
+   road:p.road??(g.demo?'Full-Stack Backend Engineer':'My proof'),kind:'Proof' as const,text:p.detail,
    title:p.title,image:p.image,count:p.respect,xp:p.gain,squad:true,
  }])
  const threads=s.threads.filter(t=>!g.blocked.includes(t.id)).map(t=>({...t,unread:t.group&&g.squad.muted?0:t.unread,items:t.items.filter(i=>!i.deleted&&!g.blocked.includes(i.author))}))
- const posts=[...s.posts,...proofs].filter(p=>!g.blocked.includes(p.author)).map(p=>({...p,squad:g.squad.mode!=='Solo'&&p.squad&&(p.author==='You'?(p.groupCode?p.groupCode===g.squad.code:p.road===g.maps[g.active].title):g.squad.members.some(f=>f.name===p.author))}))
+ const posts=[...s.posts,...proofs].filter(p=>(g.demo!==false||p.author==='You')&&!g.blocked.includes(p.author)).map(p=>({...p,squad:g.squad.mode!=='Solo'&&p.squad&&(p.author==='You'?(p.groupCode?p.groupCode===g.squad.code:p.road===g.maps[g.active].title):g.squad.members.some(f=>f.name===p.author))}))
  return {...s,threads,posts,thread:threads.find(t=>t.id===s.active)??threads[0]}}

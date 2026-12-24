@@ -7,7 +7,7 @@ const full = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC
 const millis = 86400000
 const levels = ['No recorded activity', 'Under 100 XP', '100–249 XP', '250–499 XP', '500+ XP']
 
-export function ActivityGrid({days,today,log=[]}: {days:ActivityDays;today:number;log?:SessionRecord[]}) {
+export function ActivityGrid({days,today,log=[],visitor=false}: {days:ActivityDays;today:number;log?:SessionRecord[];visitor?:boolean}) {
   const [focus,F]=useState(false)
   const minutes:Record<number,number>={}
   for(const v of log)minutes[v.date]=(minutes[v.date]||0)+v.seconds/60
@@ -37,7 +37,7 @@ export function ActivityGrid({days,today,log=[]}: {days:ActivityDays;today:numbe
   }
   return <section className="profile-panel activity-panel">
     <div className="row"><h2>Activity</h2><p>Last 365 days</p></div>
-    <div className="focus-history"><div className="ql-segments"><button aria-pressed={!focus} onClick={()=>F(false)}>Quests</button><button aria-pressed={focus} onClick={()=>F(true)}>Focus</button></div><p>{duration(total)} focused all time</p></div>
+    {!visitor && <div className="focus-history"><div className="ql-segments"><button aria-pressed={!focus} onClick={()=>F(false)}>Quests</button><button aria-pressed={focus} onClick={()=>F(true)}>Focus</button></div><p>{duration(total)} focused all time</p></div>}
     <dl className="activity-stats" hidden={focus}>
       {Object.entries({'Active days':active,'Best streak':longest + (longest === 1 ? ' day' : ' days'),'Tasks done':totalTasks,'XP earned':totalXP}).map(([label,value]) =>
         <div key={label}><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>)}

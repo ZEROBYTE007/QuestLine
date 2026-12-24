@@ -9,10 +9,12 @@ import { CatStudio } from './CatStudio'
 import { SeasonProgress, TrophyCase } from './SeasonProgress'
 import { Friends, Inbox } from './Friends'
 import { ActivityGrid } from './ActivityGrid'
+import { Connect } from '../../online/Connect'
 import { Preferences } from './Preferences'
 
-function Radar() {
-  const g = useGame(s => s.game)
+export function Radar({data}:{data?:Pick<import('../../types/game').Game,'stats'|'streak'>}) {
+  const local = useGame(s => s.game)
+  const g = data ?? local
   const values = [...categories.map(c => g.stats[c]), g.streak * 20]
   const max = Math.max(400, ...values)
   function point(i: number, radius: number) {
@@ -52,8 +54,8 @@ export function ProfileView() {
   const p = g.profile
   const [settings, open] = useState('')
   async function copy() {
-    try { await navigator.clipboard.writeText(p.id); notify('Player ID copied') }
-    catch { window.prompt('Copy player ID', p.id) }
+    try { await navigator.clipboard.writeText(p.id); notify(g.demo ? 'Player ID copied' : 'Device ID copied') }
+    catch { window.prompt(g.demo ? 'Copy player ID' : 'Copy device ID', p.id) }
   }
   return <section className="view player-profile">
     <div className="identity">
@@ -63,26 +65,27 @@ export function ProfileView() {
       <div className="profile-info">
         <div className="profile-avatar" title={p.usePhoto ? p.name : p.catName}>
           {p.usePhoto && p.photo ? <img src={p.photo} alt={p.name} /> : <CatAvatar mine size={108} />}
-          {p.online && <i aria-label="Online" />}
+          {g.demo && p.online && <i aria-label="Online" />}
         </div>
         <div className="player-name">
           <h1>{p.name}</h1><p>@{p.username} · Lv. {levelFor(g)} · {p.title}</p>
-          <button onClick={copy} title="Copy player ID"><code>{p.id}</code><Copy /></button>
+          <button onClick={copy} title={g.demo ? 'Copy player ID' : 'Copy device ID'}><code>{!g.demo && 'Device · '}{p.id}</code><Copy /></button>
         </div>
         <div className="profile-actions">
           <button className="gold-count" onClick={() => set({ profileTab: 'Cat Studio' })}><Coins /> {p.coins} gold</button>
+          {!g.demo && <button className="outline-btn" onClick={() => set({profileTab:'Friends'})}>Online account &amp; invites</button>}
           <button className="outline-btn" onClick={() => open('Account')}><Pencil /> Edit profile</button>
         </div>
       </div>
       {(p.status || p.bio) && <div className="profile-bio"><b>{p.status}</b><p>{p.bio}</p></div>}
       <div className="profile-tabs">
-        {(['Overview','Friends','Inbox','Cat Studio'] as const).map(name =>
+        {(['Overview','Friends','Inbox','Cat Studio'] as const).filter(name => g.demo || name !== 'Inbox').map(name =>
           <button key={name} aria-current={name === tab ? 'page' : undefined} onClick={() => set({profileTab:name})}>
             {name}{name === 'Inbox' && inboxCount(g) > 0 && <code>{inboxCount(g)}</code>}
           </button>)}
       </div>
     </div>
-    {tab === 'Overview' ? <Overview /> : tab === 'Cat Studio' ? <CatStudio /> : tab === 'Friends' ? <Friends /> : <Inbox />}
+    {tab === 'Overview' ? <Overview /> : tab === 'Cat Studio' ? <CatStudio /> : !g.demo ? <Connect profile={p}/> : tab === 'Friends' ? <Friends /> : <Inbox />}
     {settings && <Preferences initial={settings} close={() => open('')} />}
   </section>
 }

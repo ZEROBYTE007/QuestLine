@@ -1,0 +1,51 @@
+.ql-connect,.ql-friends,.ql-community,.ql-group,.ql-local {
+  display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);
+  font-size:14px;line-height:1.5;overflow-wrap:anywhere;color:var(--ink)
+}
+.ql-connect,.cloud .ql-friends,.ql-local {
+  background:var(--card,#fff);border:1px solid var(--line);border-radius:22px;
+  padding:clamp(18px,3vw,30px)
+}
+.cloud .ql-friends {margin-bottom:18px}
+.ql-community.view {display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,800px);margin-inline:auto;align-content:start}
+dialog.ql-dialog {width:min(94vw,660px);max-height:90dvh;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--card,#fff)}
+.ql-dialog article {display:block;min-width:0;padding:38px 0 0}
+.ql-dialog .ql-connect,dialog .ql-connect {border:none;padding:18px;background:transparent}
+.ql-connect .ql-friends,.ql-group,.ql-foot {padding-top:16px;border-top:1px solid var(--line)}
+.ql-bar,.ql-buttons {display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.ql-bar {justify-content:space-between}
+.ql-bar>div {min-width:0}
+.ql-share {background:var(--soft,#f6f4ef);padding:15px;border-radius:16px}
+:is(.ql-connect,.ql-friends,.ql-local) h2 {display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:-.04em;font-weight:700;font-size:22px;line-height:1.2;margin:0}
+:is(.ql-connect,.ql-friends,.ql-local) h3 {margin:0;font-size:16px;letter-spacing:-.02em;font-weight:650}
+:is(.ql-connect,.ql-friends,.ql-local) p {color:var(--muted);margin:0;font-size:14px;font-weight:400}
+:is(.ql-connect,.ql-friends) :is(button,a),.ql-local button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;
+  font:inherit;font-weight:600;font-size:14px;color:inherit;background:var(--card,#fff);
+  border:1px solid var(--line);border-radius:12px;padding:9px 13px;cursor:pointer;width:auto
+}
+:is(.ql-connect,.ql-friends,.ql-local) :is(button,a):hover {border-color:currentColor}
+:is(.ql-connect,.ql-friends,.ql-local) :is(.ql-primary,button.primary) {color:var(--card,#fff);background:var(--ink);border-color:transparent}
+:is(.ql-connect,.ql-friends) button:disabled {opacity:.55;cursor:default}
+:is(.ql-connect,.ql-friends,.ql-local) form:not(.row) {display:flex;flex-flow:row wrap;min-width:0;align-items:end;margin:0;gap:12px}
+:is(.ql-connect,.ql-friends,.ql-local) label {display:grid;gap:6px;font-size:13px;font-weight:600;flex:1;min-width:min(180px,100%)}
+:is(.ql-connect,.ql-friends,.ql-local) :is(input,select) {
+  display:block;color:inherit;background:var(--card,#fff);padding:10px 12px;min-height:44px;
+  border:1px solid var(--line);border-radius:12px;font-size:16px;font-weight:450;min-width:0;width:100%
+}
+.ql-friends summary,.ql-local summary {cursor:pointer;font-weight:550;padding-block:8px}
+.ql-friends details[open]>*+* {margin-top:10px}
+.ql-connect .ql-bar,.ql-friends .ql-bar {min-width:0;max-width:100%}
+.ql-friends label.ql-switch {display:flex;align-items:center;gap:10px;cursor:pointer;min-height:34px}
+.ql-friends .ql-switch input {width:19px;height:19px;min-height:0;accent-color:var(--ink)}
+:is(.ql-friends,.ql-connect) [role=alert] {background:#fff3de;color:#713a0c;border-radius:12px;padding:12px}
+.ql-friends [role=status] {font-weight:600}
+.ql-friends [role=status]:empty {display:none}
+.ql-connect .ql-foot {font-size:13px}
+.ql-connect .email-login {max-width:520px}
+.ql-connect .email-login p {width:100%}
+@media(max-width:520px) {
+  :is(.ql-connect,.ql-friends,.ql-local) form>:is(button,label) {flex-basis:100%}
+  .ql-community .ql-connect {padding:16px}
+  .ql-buttons {gap:6px}
+}

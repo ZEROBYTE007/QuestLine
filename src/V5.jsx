@@ -1,3 +1,4 @@
+import {useHomeRace} from './online/Home'
 import {Choice} from './productivity/Choice'
 import {manage} from './productivity/Maps'
 import {inboxCount,matchesPlayer,playerId} from './store/profile'
@@ -46,7 +47,7 @@ function Mode({t,set,min=1}){
 const dateNow=()=>{let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 export function Create({first=false}={}){
  const {game:g,addJourney,set,page}=useGame()
- const [step,S]=useState(state().dialog==='import'?'import':'start'),[t,T]=useState(()=>team()),[goal,G]=useState(''),[outline,O]=useState(''),[ref,R]=useState(''),[error,E]=useState(''),[draft,D]=useState(null),[start,A]=useState(dateNow()),[privacy,P]=useState(first?'Private':g.privacy),[invite,I]=useState(false),[origin,B]=useState('start')
+ const [step,S]=useState(state().dialog==='import'?'import':'start'),[t,T]=useState(()=>team()),[goal,G]=useState(''),[outline,O]=useState(''),[ref,R]=useState(''),[error,E]=useState(''),[draft,D]=useState(null),[start,A]=useState(dateNow()),[privacy,P]=useState(first||!g.demo?'Private':g.privacy),[invite,I]=useState(false),[origin,B]=useState('start')
  function preview(m){B(step);D(m);G(m.title);E('');S('mode')}
  function read(fromPdf = false){
  try{const m=parse(outline,{fromPdf});if(ref){if(!link(ref)||new URL(ref).hostname!=='roadmap.sh')throw Error('Use a roadmap.sh reference URL.');m.reference=link(ref)}preview(m)}catch(e){E(e.message)}
@@ -72,7 +73,7 @@ export function Create({first=false}={}){
  {act('Import blueprint',()=>S('import'),FileUp)}
  {act('Browse templates',()=>S('templates'),LayoutTemplate)}
  {!first&&<>{act('Fork & Remix',()=>S('fork'),GitFork)}
- <button onClick={()=>show('join')}>Join with a code</button></>}</>:step==='goal'||step==='blank'?<>
+ {g.demo&&<button onClick={()=>show('join')}>Join with a code</button>}</>}</>:step==='goal'||step==='blank'?<>
  <h1>What's your goal?</h1><input autoFocus placeholder="Learn Rust" value={goal} maxLength={70} onChange={e=>G(e.target.value)}/>
  {step==='goal'&&<><p>Choose a template or enter your own goal.</p>{templates.map(([v])=><button className="outline-btn" key={v} onClick={()=>G(v)}>{v}</button>)}</>}
  <button className="black" disabled={!goal.trim()} onClick={()=>{let m=build(goal.trim());if(step==='blank'){m.nodes=[{...m.nodes[0],title:'First phase',steps:[],checked:[]}];m.edges=[];m.current=m.nodes[0].id}preview(m)}}>Continue</button>{back('start')}</>:step==='import'?<>
@@ -84,16 +85,16 @@ export function Create({first=false}={}){
  {/"imported"\s*:\s*true/.test(outline) && /"pdfName"\s*:/.test(outline) &&
    <button className="outline-btn" onClick={()=>read(true)}>Restore PDF blueprint</button>}{back('start')}</>:step==='fork'||step==='templates'?<>
  <h1>{step==='fork'?'Fork & Remix':'Templates'}</h1>
- {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.filter(m=>!m.vacant&&!m.archivedAt).map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
+ {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.filter(m=>!m.vacant&&!m.archivedAt).map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.demo&&g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
  <h1>{draft.title}</h1><details><summary>{draft.nodes.length} nodes · Preview</summary>{draft.nodes.map(n=><p key={n.id}>{n.kind} · {n.title}</p>)}</details>
- {first?<p>Start solo. You can invite friends later.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
+ {!g.demo?<p>This roadmap stays on this device. To share a roadmap with friends, create one in your online profile.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
  <button className="black" onClick={()=>S('plan')}>Continue</button>{back(origin)}</>:<>
  <h1>Plan your journey</h1><label>Title<input value={goal} maxLength={90} onChange={e=>G(e.target.value)}/></label>
  <Field label="Category" values={categories} value={draft.category} on={category=>D({...draft,category})}/>
  <Field label="Current level" values={['Beginner','Intermediate','Advanced']} value={draft.level} on={level=>D({...draft,level})}/>
  <label>Weekly hours · {draft.hours}<input type="range" min="1" max="30" value={draft.hours} onChange={e=>D({...draft,hours:+e.target.value})}/></label>
  <Field label="Timeline in days" values={[...new Set([14,30,60,90,120,draft.days])]} value={draft.days} on={d=>D({...draft,days:+d,nodes:draft.nodes.map(n=>({...n,due:Math.round(n.due*d/draft.days),stepDue:n.stepDue&&Object.fromEntries(Object.entries(n.stepDue).map(([i,due])=>[i,Math.round(due*d/draft.days)]))}))})}/>
- <label>Start date<input type="date" value={start} onChange={e=>A(e.target.value)}/></label><Field label="Visibility" values={['Private','Friends','Public']} value={privacy} on={P}/>
+ <label>Start date<input type="date" value={start} onChange={e=>A(e.target.value)}/></label>{g.demo&&<Field label="Visibility" values={['Private','Friends','Public']} value={privacy} on={P}/>}
  <button className="black" disabled={!goal.trim()||!start} onClick={launch}>Create {t.mode} Questline</button>{back('mode')}</>}
  </div>
 }
@@ -108,7 +109,7 @@ export function download(m){
 }
 function Copy({value,label}){const [status,S]=useState('')
  return <><button className="outline-btn" onClick={async()=>{try{await navigator.clipboard.writeText(value);S('Copied')}catch{S('manual')}}}>{status==='Copied'?status:label}</button>{status==='manual'&&<input readOnly onFocus={e=>e.target.select()} value={value}/>}</>}
-export function Badge(){const {game:g}=useGame(),n=inboxCount(g)
+export function Badge(){const {game:g}=useGame(),n=g.demo?inboxCount(g):0
  return <button className="vaction" onClick={()=>state().set({page:'Profile',profileTab:'Friends',selected:''})}><b>Friends {g.allowInvites&&n?'· '+n:''}</b><ArrowUpRight/></button>}
 export function Hub(){
  const {game:g,save,set,notify,dialog:d,player:name}=useGame(),t=g.squad,m=active(g),solo=t.mode==='Solo',owner=t.owner==='You'
@@ -164,7 +165,7 @@ export function Hub(){
  </>:d==='pick'||d==='byID'?<Picker byID={d==='byID'} people={people} invite={invite}/>:d==='options'?<>
  <h1>Questline settings</h1>
  {act('Manage roadmaps',()=>show('manage'))}
- {act('Play mode & members',()=>show('group'),Users)}
+ {act(g.demo?'Play mode & members':'Invite friends',()=>show('group'),Users)}
  <small>Import &amp; export</small>
  {act('Import PDF',()=>show('pdf'),FileUp)}
  {act('Import blueprint',()=>show('import'),FileUp)}
@@ -173,10 +174,10 @@ export function Hub(){
  {act('Duplicate roadmap',()=>{save({maps:[...g.maps,{...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Copy'}],active:g.maps.length});travel('Studio')})}
  {act('Spectator preview',()=>show('watch',m.id))}
  {link(m.reference)&&<a href={link(m.reference)} target="_blank" rel="noopener noreferrer">Open roadmap.sh reference ↗</a>}
- <Field label="Map visibility" values={['Private','Friends','Public']} value={m.privacy||g.privacy} on={privacy=>prefs({privacy})}/>
+ {g.demo&&<Field label="Map visibility" values={['Private','Friends','Public']} value={m.privacy||g.privacy} on={privacy=>prefs({privacy})}/>}
  <Toggle label="Pause progress" value={m.paused} on={paused=>save(manage(g,m.id,paused?'pause':'resume'))}/>
- <Toggle label="Hide other cats" value={g.hideCats} on={hideCats=>save({hideCats})}/>
- {solo&&<Toggle label="Show nearby rivals on the map" value={g.rivalCats} on={rivalCats=>save({rivalCats})}/>}
+ {g.demo&&<Toggle label="Hide other cats" value={g.hideCats} on={hideCats=>save({hideCats})}/>}
+ {g.demo&&solo&&<Toggle label="Show nearby rivals on the map" value={g.rivalCats} on={rivalCats=>save({rivalCats})}/>}
  </>:d==='watch'?<Watch id={name}/>:d==='group'?<>
  <h1>{solo?'Race with friends':t.name}</h1>
  {!solo&&<><p>{t.mode} · {t.members.length+1}/{t.limit} · {t.shared?'Shared roadmap':'Independent journeys'} · Owner {t.owner}</p>
@@ -262,7 +263,7 @@ export function Hub(){
 }
 function Watch({id}){
  const g=useGame(s=>s.game),m=g.maps.find(x=>x.id===id)
- return m?<><h1>{m.title}</h1><small>Read-only · Local spectator view</small>{m.nodes.filter(n=>n.kind!=='Quest').map(n=>{const rows=n.kind==='Phase'?tasks(m,n):[n];return <details key={n.id}><summary>{n.title} · {rows.filter(r=>r.done).length}/{rows.length}</summary>{rows.map(r=><p key={r.id}>{r.done?'✓':'○'} {r.title}</p>)}</details>})}<Copy label="Copy local spectator link" value={location.href.split('#')[0]+'#watch='+m.id}/></>:<p>This map is unavailable on this device.</p>
+ return m?<><h1>{m.title}</h1><small>Read-only · Local spectator view</small>{m.nodes.filter(n=>n.kind!=='Quest').map(n=>{const rows=n.kind==='Phase'?tasks(m,n):[n];return <details key={n.id}><summary>{n.title} · {rows.filter(r=>r.done).length}/{rows.length}</summary>{rows.map(r=><p key={r.id}>{r.done?'✓':'○'} {r.title}</p>)}</details>})}{g.demo&&<Copy label="Copy local spectator link" value={location.href.split('#')[0]+'#watch='+m.id}/>} </>:<p>This map is unavailable on this device.</p>
 }
 function Discover(){
  const [q,Q]=useState(''),[filters,F]=useState({})
@@ -274,6 +275,6 @@ function Discover(){
 }
 export {ArenaRace as Arena,travel,msg,pushTeam,Tabs,Discover}
 export function Notice(){
- const {game:g}=useGame(),n=inboxCount(g)
- return <button className="vnotice" title="Friends & invitations" aria-label="Friends and invitations" onClick={()=>state().set({page:'Profile',profileTab:n?'Inbox':'Friends',selected:''})}><Users/>{n>0&&g.allowInvites&&<b>{n}</b>}</button>
+ const {game:g}=useGame(),home=useHomeRace(),n=g.demo?inboxCount(g):home?.requests??0
+ return <button className="vnotice" title={g.demo?'Friends & invitations':'Sign in or invite friends'} aria-label={g.demo?'Friends and invitations':'Sign in or invite friends'} onClick={()=>state().set({page:'Profile',profileTab:g.demo&&n?'Inbox':'Friends',selected:''})}><Users/>{n>0&&g.allowInvites&&<b>{n}</b>}</button>
 }

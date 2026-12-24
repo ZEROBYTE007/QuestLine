@@ -207,7 +207,23 @@ test('legacy V5.8 local save survives export, real loader and reorder with linke
   assert.equal(restored.graph.nodes[0].steps[1].id,first)
   await second.adapter.reopenTask(command(first,1))
   assert.equal((await second.adapter.loadSession()).xp,0)
-  assert.equal((await localAdapter(freshGame()).adapter.loadSession()).xp,840)
+  assert.equal((await localAdapter(freshGame(true)).adapter.loadSession()).xp,840)
+})
+
+test('Only the explicit demo contains sample progress, players and messages', () => {
+  const clean = freshGame()
+  assert.equal(clean.demo,false)
+  assert.equal(clean.maps[0].vacant,true)
+  const old = fixture()
+  delete old.teams
+  delete old.social
+  delete old.stats
+  for (const game of [clean, migrate(old)]) {
+    assert.deepEqual([game.xp,game.daily,game.streak,game.lifetimeXp],[0,0,0,0])
+    assert.deepEqual(Object.values(game.stats),[0,0,0,0])
+    assert.deepEqual([...game.friends,...game.invites,...game.requests,...game.squad.members,...game.proofs,...game.social.posts],[])
+    assert.deepEqual(game.social.threads.map(t => t.id),['Notes'])
+  }
 })
 
 test('Studio checklist edits preserve repeated items and the pre-completion checks for undo', async () => {

@@ -5,14 +5,53 @@ import { PGlite } from '@electric-sql/pglite'
 import { build } from 'esbuild'
 import { authFixture } from '../supabase/pglite.mjs'
 
+test('Home race sends only a goal summary and consented topic states, including Daily and Studio changes', async () => {
+  const compiled=await build({stdin:{contents:[
+    "export * from './src/online/race'",
+    "export {freshGame,personalGame} from './src/store/migration'",
+    "export {build} from './src/data/mockData'",
+    "export {emptyProgress} from './src/backend/graph'",
+    "export {createChallenge} from './src/productivity/challenges'",
+  ].join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'esm'})
+  const mod=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].contents).toString('base64'))
+  const m=mod.build('Study')
+  const me=mod.personalGame(mod.freshGame().profile,m)
+  const id='Q123456789'
+  m.nodes[0].notes='secret-note'
+  m.nodes[1].resource='https://example.com/secret-resource'
+  m.nodes[0].prompt='secret-prompt'
+  me.proofs.push({name:'You',title:'secret-proof'})
+  me.challenges=[mod.createChallenge('Practice','Tech',me.lastDay,['secret-task'])]
+  me.challenges[0].days[0][0].done=true
+  const graph=mod.invitationGraph(m)
+  const guest=mod.homeMap({graph,progress:mod.emptyProgress(graph,'other')},'Q987654321')
+  assert.equal(mod.shape(guest),mod.shape(m))
+  m.party={code:id,id:graph.id,shape:mod.shape(m)}
+  m.nodes[0].checked[0]=true
+  const snapshot=mod.homeSnapshot(me,id)
+  assert.equal(snapshot.tracks[graph.id].bits[0],'1')
+  assert.equal(snapshot.summary.dailyList[0].count,1)
+  assert.equal(snapshot.summary.dailyList[0].total,30)
+  assert.doesNotMatch(JSON.stringify([graph,snapshot]),/secret-/)
+  assert.deepEqual(mod.homeSnapshot(me,'different').tracks,{})
+  assert.deepEqual(mod.readCards({bad:{summary:{xp:'broken'}}}),{})
+  m.nodes[0].title='Different lesson'
+  assert.deepEqual(mod.homeSnapshot(me,id).tracks,{})
+})
+
 // Run the same five database suites against the AWS migrations. The provider
 // changes subject types and proof of mailbox ownership, never map or task IDs.
 const fixture = authFixture.replaceAll('auth.users', 'auth."user"')
+  .replace('id uuid primary key', 'id uuid primary key, email text, "createdAt" timestamptz default now()')
   .replace('id uuid primary key', 'id text primary key')
   .replace('deleted_at timestamptz', '"emailVerified" boolean generated always as (not is_anonymous) stored')
   .replace('returns uuid', 'returns text').replace(')::uuid', ')')
 function adapt(sql) {
   return sql.replaceAll('auth.users', 'auth."user"')
+    .replace('authenticated:public.bootstrap,', 'authenticated:public.admin_change,authenticated:public.admin_dashboard,authenticated:public.bootstrap,')
+    .replace('authenticated:public.purchase_item,', 'authenticated:public.player_access,authenticated:public.purchase_item,')
+    .replace('authenticated:public.reopen_task,', 'authenticated:public.race_board,authenticated:public.race_publish,authenticated:public.reopen_task,')
+    .replace('authenticated:public.get_map,', 'authenticated:public.friend_action,authenticated:public.friend_list,authenticated:public.get_map,')
     .replace(/(auth.uid\(\) is distinct from '[\w-]+')::uuid/g, '$1::text')
     .replace(/([ab] constant) uuid :=/g, '$1 text :=')
     .replace(/pg_temp.id\('[ABCD]'\)/g, '$&::text')
@@ -64,6 +103,114 @@ test('Amplify Postgres follows the existing access, progress, rewards and securi
     await assert.rejects(new CloudAdapter(other, api).fetchMap(map.graph.id), /NOT_FOUND/)
     assert.deepEqual((await db.query('select public.bootstrap() as player')).rows[0].player.maps, [])
     t.diagnostic('Online roadmap creation and private map isolation passed for two Amplify player IDs')
+    await db.exec(`reset role;
+      insert into private.admins values ('${actor}');
+      insert into auth."user"(id,email) values ('visitor','visitor@example.com'),('fresh','fresh@example.com');
+      set role authenticated;`)
+    const as = id => db.query("select set_config('request.jwt.claim.sub',$1,false)", [id])
+    const dashboard = async () => (await db.query("select public.admin_dashboard('visitor','all',0) as data")).rows[0].data
+    const access = async () => (await db.query('select public.player_access() as data')).rows[0].data
+    const change = (action,version,target='visitor') => db.query('select public.admin_change($1,$2,$3)',[action,target,version])
+    await assert.rejects(dashboard(), /FORBIDDEN/)
+    await assert.rejects(change('open','false'), /FORBIDDEN/)
+    await assert.rejects(change('approve','0'), /FORBIDDEN/)
+    await as('visitor')
+    assert.equal((await access()).state,'pending')
+    await as(actor)
+    assert.equal((await access()).admin,true)
+    assert.equal((await dashboard()).matches,1)
+    await assert.rejects(change('suspend','0',actor), /FORBIDDEN/)
+    await change('reject','0')
+    await change('open','false')
+    await assert.rejects(change('approve','0'), /STALE_VERSION/)
+    await as('fresh')
+    assert.deepEqual(await access(),{state:'approved',admin:false})
+    await as('visitor')
+    assert.equal((await access()).state,'rejected')
+    for (const [action,state] of [['approve','approved'],['suspend','suspended'],['approve','approved'],['revoke','revoked']]) {
+      await as(actor)
+      await change(action,(await dashboard()).users[0].version)
+      await as('visitor')
+      assert.equal((await access()).state,state)
+      if (state==='approved') await db.query('select public.bootstrap()')
+      else await assert.rejects(db.query('select public.bootstrap()'), /FORBIDDEN/)
+    }
+    await as(actor)
+    await change('close','true')
+    assert.equal((await dashboard()).open,false)
+    t.diagnostic('Admin checks passed for denial, search, review, stale decisions, suspend, restore, revoke and registration')
+    const list = async () => (await db.query('select public.friend_list() as data')).rows[0].data
+    const act = (action,target='',roadmap=null,id=crypto.randomUUID()) =>
+      db.query('select public.friend_action($1,$2,$3,$4)',[action,target,roadmap,id])
+    const profile = async () => (await db.query('select public.bootstrap() as data')).rows[0].data.profile
+    const board = async () => (await db.query('select public.race_board() as data')).rows[0].data
+    const source = crypto.randomUUID()
+    const publish = mode => db.query('select public.race_publish($1,$2,$3,$4)',[mode,source,{xp:57},{[map.graph.id]:{spot:1}}])
+    const a = await profile()
+    await publish('start')
+    await as(other)
+    const b = await profile()
+    await as('visitor')
+    await assert.rejects(board(), /FORBIDDEN/)
+    await assert.rejects(publish('start'), /FORBIDDEN/)
+    await assert.rejects(list(), /FORBIDDEN/)
+    await assert.rejects(act('request',a.player_code), /FORBIDDEN/)
+    await as(actor)
+    assert.deepEqual(await list(),{requests:true,shareXp:false,people:[],maps:[]})
+    await assert.rejects(act('request',a.player_code),/SELF_REQUEST/)
+    await assert.rejects(act('request','@unavailable'),/UNAVAILABLE/)
+    const receipt = crypto.randomUUID()
+    await act('request','@'+b.handle,null,receipt)
+    await act('request','@'+b.handle,null,receipt)
+    assert.deepEqual((await list()).people.map(p=>p.state),['sent'])
+    await assert.rejects(act('accept',b.player_code),/INVALID_ACTION/)
+    await as('fresh')
+    await profile()
+    assert.deepEqual((await list()).people,[])
+    await assert.rejects(act('accept',a.player_code),/INVALID_ACTION/)
+    await as(other)
+    assert.deepEqual((await list()).people,[{state:'received',name:a.display_name,handle:a.handle,code:a.player_code,xp:null}])
+    assert.deepEqual((await board()).cards,{})
+    await act('accept',a.player_code)
+    const card=async () => (await board()).cards[a.player_code]
+    assert.deepEqual((await card()).summary,{xp:57})
+    assert.deepEqual((await card()).tracks,{})
+    assert.equal((await list()).people[0].xp,null)
+    const mid = map.graph.id
+    await assert.rejects(act('invite',a.player_code,mid),/INVALID_ACTION/)
+    await as(actor)
+    await act('xp_on')
+    await act('invite',b.player_code,mid)
+    await assert.rejects(act('join',b.player_code,mid),/INVALID_ACTION/)
+    await as(other)
+    assert.equal((await list()).people[0].xp,0)
+    const guest = new CloudAdapter(other, api)
+    await assert.rejects(guest.fetchMap(mid),/NOT_FOUND/)
+    assert.deepEqual((await card()).tracks,{})
+    await act('join',a.player_code,mid)
+    assert.equal((await card()).tracks[mid].spot,1)
+    assert.equal((await guest.fetchMap(mid)).progress.playerId,other)
+    await assert.rejects(act('withdraw',a.player_code,mid),/INVALID_ACTION/)
+    await as(actor)
+    await act('withdraw',b.player_code,mid)
+    await as(other)
+    await assert.rejects(guest.fetchMap(mid),/NOT_FOUND/)
+    assert.deepEqual((await card()).tracks,{})
+    await act('block',a.player_code)
+    assert.deepEqual((await board()).cards,{})
+    await as(actor)
+    assert.deepEqual((await list()).people,[])
+    await assert.rejects(act('request',b.player_code),/UNAVAILABLE/)
+    await as(other)
+    await act('unblock',a.player_code)
+    await as(actor)
+    await publish('stop')
+    await assert.rejects(publish('sync'),/SHARING_STOPPED/)
+    await as(other)
+    await act('requests_off')
+    await as(actor)
+    await assert.rejects(act('request',b.player_code),/UNAVAILABLE/)
+    t.diagnostic('Friend privacy, consent, retries, blocking and roadmap access checks passed')
   } catch (err) {
     t.diagnostic([err.detail, err.where, err.internalQuery].filter(Boolean).join(' '))
     throw err

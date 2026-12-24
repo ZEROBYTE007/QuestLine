@@ -10,7 +10,7 @@ import { parse, blueprint } from './src/world'
 import type { Roadmap } from './src/types/game'
 
 function migration() {
-  const old = freshGame()
+  const old = {...freshGame(true), demo:false}
   old.version='5.7'
   old.lifetimeXp=12345
   old.profile.coins=740
@@ -54,7 +54,7 @@ export function verifyStudio() {
   localStorage.clear()
   migration()
   for(const [key,value] of baseline)localStorage.setItem(key,value)
-  const game=freshGame()
+  const game={...freshGame(true),demo:false}
   useGame.setState({game, page:'Studio', dialog:'',selected:''})
   const current=()=>active(state().game)
   const map=current()

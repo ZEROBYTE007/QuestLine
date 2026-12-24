@@ -6,11 +6,11 @@ import {useGame} from '../../store/useGameStore'
 const tabs = {Map,Daily:ListChecks,Arena:Trophy,Studio:PanelsTopLeft,Social:MessagesSquare,Profile:UserRound}
 export function TopNav({mobile=false}:{mobile?:boolean}){
  const {page,set,game,dialog}=useGame()
- const unread=game.allowInvites && inboxCount(game)
+ const unread=game.demo && game.allowInvites && inboxCount(game)
  return <LayoutGroup id={mobile?'mobile':'desktop'}><nav className={mobile?'bottom':'top-nav'} aria-label="Primary">
  {(Object.keys(tabs) as Array<keyof typeof tabs>).map(name=>{
  const Icon=tabs[name]; const current=(dialog==='pdf'?'Studio':page)===name
- return <button key={name} title={{Map:'View your journey',Daily:'30-day challenges',Arena:'Leaderboard and ranks',Studio:'Edit your roadmap',Social:'Feed and chat',Profile:'Progress and settings'}[name]} aria-current={current?'page':undefined} onClick={()=>set({page:name,selected:''})}>
+ return <button key={name} title={{Map:'View your journey',Daily:'30-day challenges',Arena:'Leaderboard and ranks',Studio:'Edit your roadmap',Social:game.demo?'Feed and chat':'Invite friends and sign in',Profile:'Progress and settings'}[name]} aria-current={current?'page':undefined} onClick={()=>set({page:name,selected:''})}>
  {current&&<motion.span className="nav-halo" layoutId="active-nav-glow" transition={{type:'spring',stiffness:380,damping:32}}/>}
  <Icon/>{name}{name==='Profile'&&!!unread&&<b className="nav-count">{unread}</b>}</button>})}</nav></LayoutGroup>
 }

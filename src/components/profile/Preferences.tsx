@@ -25,7 +25,7 @@ async function resize(file: File, banner: boolean) {
 }
 
 function Account({ close }: { close: () => void }) {
-  const { game: { profile: p }, updateProfile } = useGame()
+  const { game: { profile: p, demo }, updateProfile } = useGame()
   const [draft, change] = useState({name:p.name,username:p.username,status:p.status,bio:p.bio,photo:p.photo,banner:p.banner,usePhoto:p.usePhoto})
   const [error, warn] = useState('')
   const [busy, wait] = useState(false)
@@ -43,7 +43,7 @@ function Account({ close }: { close: () => void }) {
     const username = draft.username.trim().replace(/^@/,'').toLowerCase()
     if (!draft.name.trim()) return warn('Enter a display name.')
     if (!/^[a-z0-9_]{3,24}$/.test(username)) return warn('Use 3–24 letters, numbers or underscores for your username.')
-    if (players.some(n => n.toLowerCase() === username)) return warn('That username is taken.')
+    if (demo && players.some(n => n.toLowerCase() === username)) return warn('That username is taken.')
     updateProfile({...draft,name:draft.name.trim(),username})
     close()
   }}>
@@ -100,11 +100,11 @@ function Storage({ close }: { close: () => void }) {
   const title = threads.find(t => t.id === id)?.title
   const warning = useGame(s => s.storageWarning)
   return <>
-    <label>Chat history<Choice value={id} onChange={e => { select(e.target.value); ask('') }}>
+    {game.demo && <><label>Chat history<Choice value={id} onChange={e => { select(e.target.value); ask('') }}>
       <option value="">All chats in this profile</option>
       {threads.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
     </Choice></label>
-    <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button>
+    <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button></>}
     <ExportSave label="Export local data" /><Restore close={close}/>
     {warning ? <p role="alert">{warning}</p> : <p role="status">{saving ? 'Saving…' : 'Saved locally on this device'}</p>}
     <button onClick={() => ask('reset')}>{game.demo ? 'Reset demo' : 'Reset local account'}</button>
@@ -186,7 +186,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         {page !== 'Settings' && <button aria-label="Back to settings" onClick={() => go('Settings')}><ArrowLeft /></button>}
         <h1>{page}</h1><button aria-label="Close settings" onClick={close}><X /></button>
       </div>
-      {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications','Chat & data','Help & support'].map(name =>
+      {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications',g.demo ? 'Chat & data' : 'Local data','Help & support'].map(name =>
         <button key={name} className="row pref-link" onClick={() => go(name)}>{name}<ChevronRight /></button>)}
       {page === 'Settings' && <OnlineLink />}
       {page === 'Settings' && <button className="outline-btn" onClick={() => go('Switch profile')}>{g.demo ? 'Exit demo' : 'Explore the demo'}</button>}
@@ -203,9 +203,13 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
       {page === 'Features' && <>
         {toggle('Focus timer','timer')}
         {toggle('Quest and focus sounds','sounds')}
-        <label className="row">Show other cats on map<input type="checkbox" checked={!g.hideCats} onChange={() => save({hideCats:!g.hideCats})} /></label>
+        {g.demo && <label className="row">Show other cats on map<input type="checkbox" checked={!g.hideCats} onChange={() => save({hideCats:!g.hideCats})} /></label>}
       </>}
-      {page === 'Privacy' && <>
+      {page === 'Privacy' && !g.demo && <>
+        <p>Local maps and notes stay on this device. Manage friend requests, blocking and XP sharing in your online account.</p>
+        <button className="outline-btn" onClick={() => { close(); useGame.getState().set({page:'Profile',profileTab:'Friends'}) }}>Friends and privacy</button>
+      </>}
+      {page === 'Privacy' && g.demo && <>
         {select('Profile visibility','visibility',['Public','Friends','Private'])}
         <VisibilityPreview />
         {select('Who can message me','messages',['Friends only','Everyone','Message requests','Nobody'])}
@@ -218,11 +222,11 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         <p>Messages and invites stay on this device.</p>
       </>}
       {page === 'Notifications' && <>
-        <label className="row">Request badges<input type="checkbox" checked={g.allowInvites} onChange={() => save({allowInvites:!g.allowInvites})} /></label>
-        {toggle('New message alerts','chatAlerts')}
+        {g.demo && <><label className="row">Request badges<input type="checkbox" checked={g.allowInvites} onChange={() => save({allowInvites:!g.allowInvites})} /></label>
+        {toggle('New message alerts','chatAlerts')}</>}
         {toggle('Badge unlocks','achievementAlerts')}
       </>}
-      {page === 'Chat & data' && <Storage close={close} />}
+      {(page === 'Chat & data' || page === 'Local data') && <Storage close={close} />}
     </article>
   </dialog>
 }

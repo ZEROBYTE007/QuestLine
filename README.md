@@ -17,7 +17,11 @@ Open the URL Vite prints. If startup reports a missing package such as `three`, 
 
 Run `npm test` for the offline suite, including the AWS migration and legacy database contracts. The [AWS preview guide](docs/AWS.md) covers setup, browser checks, approval, deployment and free plan limits. Plain `npm run dev` starts the local app. The [Supabase setup](supabase/README.md) remains available for legacy development.
 
-With online mode enabled, open **Online profile** from Welcome or **Profile → Settings**. Use **Refresh** to see another device’s changes. **Back to local app** leaves the online session signed in. **Sign out** ends the current online session. The AWS tab uses session storage. Local saves stay separate. Imports and live friend tracking are scheduled for B06 and B07.
+In the AWS preview, choose **Sign in or sign up** on Welcome, or open **Social** or **Profile → Friends** after creating a local profile. Verify your email and, once approved, choose **Save online profile** to use your local name and username online. Signing in leaves your device saves separate. **Back to local app** keeps your online session in this tab. Use **Sign out** on a shared device.
+
+On **Map**, use **Add friend** in the sidebar or open **Arena → Add friend**. Send your invite link or enter an exact online @username or ID. Once accepted, select a friend and choose **Invite to this quest**. Your friend can join from the request panel. Both players can turn on **Share my progress** to see their cats on the same map. Each player completes their own tasks.
+
+**Arena** compares season XP, today's XP or goal completion. **This quest** keeps the race on your current map when someone switches goals. Select a friend to see their activity year, skill radar, rank history and shared topic checklists. Sharing uses device-reported progress. A refresh button updates the view immediately. See the [preview guide](docs/AWS.md) for privacy and timing.
 
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
@@ -29,7 +33,7 @@ Choose **Start my own Questline** to name your profile and cat, pick a starter c
 
 Reach your daily goal of 100, 250 or 400 XP to earn 50 gold once that day. The daily XP cap is 500. Change your goal under **Profile → Settings → Appearance**. Open **Help & support** in Settings to replay the tour or read the glossary.
 
-Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Friends, messages and multiplayer interactions are simulated on this device.
+Choose **Explore the demo** to try a sample map and local social features. The Demo button in the header returns you to your own progress or the welcome screen. Settings also lets you switch modes. Only the demo includes sample players, example stats, simulated messages and local multiplayer.
 
 ## Cat Studio
 
@@ -88,7 +92,7 @@ Open **Daily** or choose **New Questline → 30-day challenge**. Pick a category
 3. Open **Roadmap settings** to adjust the title, category, pages or reading mode. Try **Headings and lists** for a syllabus or **One task per line** for a simple list. Changing how pages are read rebuilds the preview. Undo restores the preceding version.
 4. Use a pencil to edit a title, change its position in the sequence, move a quest to another phase or change phase connections. Select a line to disconnect it. Use + to add a phase. Expand a phase to add a quest. The preview layout and drag handles help inspect the source. Studio gives its editable nodes a separate layout with quests under their phases.
 5. Inspect **Review** and **Other lines**. Add relevant unassigned text as a new quest or an existing quest’s checklist item. Review flags mark estimates and may miss errors. Only the content in the preview becomes part of your saved roadmap.
-6. Choose **Open in Studio**. Review the totals, excluded lines and warnings. Confirm with **Import as shown**. Cancel before confirmation to leave your existing maps unchanged. A new Solo roadmap opens with editable nodes. Set a different play mode from the existing lobby. Use **Map** to play, expand phases and complete or reopen quests.
+6. Choose **Open in Studio**. Review the totals, excluded lines and warnings. Confirm with **Import as shown**. Cancel before confirmation to leave your existing maps unchanged. A new Solo roadmap opens with editable nodes. The demo also offers simulated group play. Use **Map** to play, expand phases and complete or reopen quests.
 
 A topic with no children gets a quest of the same name. Quests start at 40 base XP, with no deadline unless one is detected. Set base XP, checklists, notes, links, optional status, dates and proof requirements in the editor. Select **Boss challenge** to require proof on a quest within its phase. The Studio toolbar can also add independent Boss milestones.
 

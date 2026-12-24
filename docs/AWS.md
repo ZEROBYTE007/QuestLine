@@ -8,6 +8,7 @@
 | --- | --- |
 | Guest, demo, Studio, PDF import, local roadmaps and Daily Challenges | Browser storage for the current origin. Use a full backup to move your local game to a different browser or host. |
 | Online profile, equipped companion, private roadmaps, personal completion and rewards | Amplify Auth, Data API and managed PostgreSQL in Mumbai (`ap-south-1`). Online access requires a verified email plus approval. |
+| Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. The race refreshes every 30 seconds on visible social and map screens, on tab return or manually. |
 | Older Google and Supabase integration | Available for separate development and regression tests. The Amplify build uses the AWS provider. |
 | Production | Unpublished. Amplify creates an environment slot by default. No production release or Git-based deployment was configured. |
 
@@ -51,7 +52,34 @@ npm install --prefix tests/online --no-save --no-package-lock --ignore-scripts p
 npm run test:aws:browser
 ```
 
+## Invite friends
+
+1. Open **Social** or **Profile → Friends**. During local setup, choose **Sign in, sign up or invite friends** after entering your name. Verify your email and wait for approval. **Check again** refreshes access.
+2. For a new online profile, confirm the suggested name and username, or choose your own. A device ID identifies a local save. Use the **Online ID** or an exact online @username for requests.
+3. Choose **Copy invite link** and share it yourself. The link carries only the sender’s online ID in the fragment. The recipient signs in, reviews the prefilled ID and selects **Send request**. The other player refreshes Friends and accepts or declines. Neither a link nor a request grants beta access.
+4. From **Map → Add friend** or **Arena → Add friend**, accept a request. Select your friend's row and choose **Invite to this quest**. The recipient chooses **Join roadmap**. The shared copy includes the quest structure, titles, tasks, XP values and layout. Notes, proofs, custom prompts and resource links remain private. The original stays on your device. Earlier online roadmaps can also be opened from **Social → Available roadmaps**.
+5. On both profiles, choose **Share my progress → Share this profile** to see both cats. Sending a quest invitation can enable sharing after confirmation. Turning sharing off removes your published card. Blocking, unfriending, leaving or ending shared access stops future disclosures on the next read. A copy already opened by another player stays on their device.
+6. **Arena** gives each cat a separate lane with equal scores tied. Choose **Season XP**, **Today** or **Goal**. **This quest** filters the list to your roadmap. Select a friend to view their last shared activity, season history, skill radar and which shared topics each of you has completed.
+
+### What progress sharing publishes
+
+The opt-in card uses one personal device save per account. Accepted friends see the cat outfit, level, XP, season, streak, goal, active roadmap title and phase, task totals, 365 days of activity counts, category stats, up to 20 prior season summaries and up to 10 Daily Challenge names and counts. Daily task text stays private. Detailed completion markers require a matching shared edition and current membership on both sides. A pending friend request provides no progress access. A new topic layout in Studio requires a new invitation.
+
+Players report their own progress from a local save. The race is for comparing progress among friends. It never grants server XP or purchases. Progress changes sync shortly after editing, with the last shared time shown in the friend profile. A different device can replace the source only by explicitly starting sharing. Use **Sharing with friends → Stop sharing** to remove the snapshot. Existing online saves are available separately from **Social → Manage previous online saves**. Home task changes do not overwrite those earlier saves.
+
 ## Preview administration
+
+Open the [admin dashboard](https://preview-odom--questline.amplify.app/?online=1&admin=1) in the same tab as your online profile, or select **Admin dashboard** from that profile. Sign in with your verified administrator email if prompted. After an access change, the player can choose **Check again**. Reload once for a newly deployed version.
+
+- **Pending** lists verified requests first. Use **Approve** to grant access. **Reject** blocks a request until an admin approves it.
+- Search by email, display name or handle. **Suspend** pauses access until restored. **Revoke access** withdraws admission until a new approval. Both preserve progress.
+- **Open registration** admits verified players on their next online visit, including pending requests. Explicit rejections, suspensions and revocations still apply. **Make private** requires approval again for new players. Current approvals stay in effect.
+- Total players counts verified identities. Registrations counts verified identities created in the last seven days. Active players counts currently approved players who visited online mode in that window, starting when tracking was installed.
+- Only the database operator can assign administrators in `private.admins` by verified player ID. Both admin membership and active admission are required. Never put administrator emails or IDs in migrations. Dashboard decisions record the acting player in the private event log.
+
+To test locally with Docker and the browser harness installed, run `npm run test:admin:local` on a disposable private stack. It uses two fictional inboxes to test approval, player restrictions, suspension, restoration, revocation, mobile onboarding, a friend link, acceptance and a shared roadmap.
+
+### Operator fallback for ordinary players
 
 Use the named AWS profile for administrative commands. Refresh expired credentials with `aws login --profile questline --region ap-south-1`. Keep AWS login separate from Questline player email verification.
 
@@ -94,6 +122,14 @@ Amplify runs `npm ci` and `npm run build`, then publishes only `build/aws`. Vite
 Keep committed migrations byte-for-byte intact. Add a new migration for a schema change. Migration steps can succeed before a web build fails, so inspect the applied list before retrying. If a web release regresses, redeploy the last working source with the full applied migration history and a compatible schema. A frontend rollback alone cannot undo database changes.
 
 ## Verification record
+
+On 24 December 2026, preview deployment `rlrlm3rqlc` applied `20261224085003_race_board` and received all preview traffic. The site and backend health checks returned HTTP 200. Both administrators remained active, registration stayed closed, and the race table and its read and write functions denied anonymous access. No production deployment was made.
+
+Two test players on the local Amplify stack verified friend acceptance, joining a shared roadmap, changing cats, advancing independently, comparing different goals, and pausing progress sharing. A signed-out mobile browser on the hosted preview verified onboarding, the sign-in form, the empty Arena, invitations and the admin sign-in page. No email was sent during the hosted test.
+
+On 24 December 2026, preview deployment `txx8k3nb9q` applied `20261224080700_friends` and passed build, deployment, site and backend health checks. Both existing administrators remained active and registration remained closed. The three new tables had row-level security enabled. Anonymous users could execute neither friend RPC.
+
+A fresh mobile browser on the hosted site verified the local username flow, in-app email form, empty Arena, invite link and admin sign-in without sending email. Two fictional players on the local Amplify stack exercised verification, approval, account setup, link sharing, acceptance, roadmap membership and revocation. No production release was made.
 
 On 24 December 2026, deployment `droz5v07f6` served the preview after the Daily and appearance update from `e7b26ab` and the category and heading fixes. The build, migration check and deployment succeeded. The existing migration was skipped. The site and backend health checks returned HTTP 200. All 18 public tables had row-level security enabled on the fresh schema. An anonymous bootstrap request returned no data.
 

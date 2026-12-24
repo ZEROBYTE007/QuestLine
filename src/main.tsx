@@ -12,6 +12,10 @@ import { CatAvatar } from './components/cat/CatAvatar'
 import { TopHud } from './components/hud/TopHud'
 import { RoadmapCanvas as Studio } from './components/roadmap/RoadmapCanvas'
 import { RoadmapCanvas } from './components/map/RoadmapCanvas'
+import { HomeProvider } from './online/Home'
+import { RaceArena, FriendVisit } from './online/RaceView'
+import { Community } from './components/social/Community'
+import { Connect } from './online/Connect'
 import { SocialView } from './components/social/SocialView'
 import { SquadPanel } from './components/squad/SquadPanel'
 import { NodeInspector } from './components/roadmap/NodeInspector'
@@ -51,12 +55,14 @@ import './productivity/style.css'
 import './components/profile/season.css'
 import './components/roadmap/studio.css'
 import './productivity/daily.css'
+import './online/friends.css'
+import './online/race.css'
 import { installNavigation } from './navigation'
 const race = new URLSearchParams(location.search).get('race')?.slice(0, 70)
 if (race) {
   const { game: g, save } = useGame.getState()
   const index = g.maps.findIndex((m) => live(m)&&m.title === race)
-  if (!useGame.getState().setup) save(
+  if (g.demo && !useGame.getState().setup) save(
     index < 0
       ? { active: g.maps.length, maps: [...g.maps, build(race)] }
       : { active: index },
@@ -114,7 +120,7 @@ function Demo() {
   )
 }
 function Modal() {
-  const { dialog: d, set, reset } = useGame(),
+  const { dialog: d, set, reset, game } = useGame(),
     ref = useRef<HTMLDialogElement>(null)
   const close = () => set({ dialog: '', pendingTask:undefined,focusTarget:undefined })
   useEffect(() => {
@@ -135,10 +141,8 @@ function Modal() {
         </button>
         {d === 'architect' ? (
           <Create />
-        ) : ['pick','byID','capacity','lobby','lobbyMenu','group','options','watch','mode','privacy','friends','player','expand','join','discover','leave','transfer','block','remove','report'].includes(d)?<Hub/>:d==='import'?<Create/>:d === 'proof' ? (
+        ) : ['pick','byID','capacity','lobby','lobbyMenu','group','options','watch','mode','privacy','friends','player','expand','join','discover','leave','transfer','block','remove','report','invite'].includes(d)?(game.demo || ['options','watch'].includes(d) ? <Hub/> : <Connect profile={game.profile}/>):d==='import'?<Create/>:d === 'proof' ? (
           <BossProofModal />
-        ) : d === 'invite' ? (
-          <Hub />
         ) : d === 'recap' ? (
           <SeasonRecapModal />
         ) : d === 'exit-demo' ? (
@@ -224,11 +228,11 @@ function App() {
           {game.demo && <Demo />}
         </main>
       ) : page === 'Daily'?<Daily/>:page === 'Quests'?<Today/>:page === 'Arena' ? (
-        <Arena />
+        game.demo ? <Arena /> : <RaceArena/>
       ) : page === 'Profile' ? (
         <ProfileView />
       ) : page === 'Social' ? (
-        <SocialView />
+        game.demo ? <SocialView /> : <Community/>
       ) : (
         <div className="view">
           {page === 'Squad' ? <SquadPanel /> : <NodeInspector />}
@@ -257,7 +261,10 @@ function App() {
 const root = createRoot(document.getElementById('root')!)
 root.render(
   <ErrorBoundary>
-    <App />
+    <HomeProvider>
+      <App />
+      <FriendVisit/>
+    </HomeProvider>
     <SaveNotice />
     <FindShortcut />
     <FocusMonitor />

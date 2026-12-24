@@ -13,6 +13,10 @@ export const directory=[
  ['Sketch Club','Creative','Drawing','QL-ART','Quad','Mei21','Mika20']
 ].map(([name,category,topic,code,mode,...names],i)=>({...team(mode,name,{code,access:i===2?'Approval':'Public',owner:names[0],members:names.map(person),shared:i===0}),category,topic,level:['Intermediate','Beginner','Intermediate','Beginner','Advanced'][i],hours:[5,3,6,4,7][i],region:['India','Global','SRM','Global','India'][i],language:['English','English','English','Telugu','English'][i]}))
 export function start(g){
+ if(g.personal&&!g.teams){
+ const solo=team()
+ g={...g,squad:solo,teams:{[g.maps[g.active].id]:solo}}
+ }
  if(!g.teams){
  const t=team('Quad',g.squad.name,{...g.squad,code:'QL-CLAN'})
  g={...g,squad:t,teams:{[g.maps[g.active].id]:t},friends:['Alex','Chloe','Sam'],requests:['Haru20'],sent:[],blocked:[],reports:[],invites:['QL-RUN'],applied:[],templates:[],log:[],privacy:'Friends',hideCats:false,allowInvites:true}
@@ -48,6 +52,7 @@ export function nearby(g){
  return rivals.filter(x=>!g.blocked.includes(x.name)&&x.category===m.category).sort((a,b)=>Math.abs(g.xp-a.xp)-Math.abs(g.xp-b.xp)).slice(0,10).map((x,i)=>({...x,spot:i%Math.max(1,m.nodes.filter(v=>v.kind==='Phase').length),idleDays:i}))
 }
 export function cats(g){
+ if(g.personal||g.demo===false)return []
  return g.hideCats||!g.squad.shared?[]:(g.squad.mode==='Solo'?g.rivalCats?nearby(g):[]:g.squad.members).filter(f=>!g.blocked.includes(f.name)).slice(0,4)
 }
 export const canEdit=g=>!g.squad.shared||g.squad.owner==='You'||!!g.squad.editors?.includes('You')

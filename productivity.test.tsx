@@ -308,7 +308,7 @@ export async function verifyProductivity() {
   assert.equal(roundtrip.focusLog?.length, 1)
   assert.equal(JSON.parse(await portableSave(roundtrip)).proofs[0].image, image)
   assert.equal(localStorage.getItem(demoKey), demo)
-  assert.ok(validateBackup(JSON.stringify({ ...freshGame(), demo: true }), true))
+  assert.ok(validateBackup(JSON.stringify(freshGame(true)), true))
   flushSave()
   const incoming = { ...roundtrip, focus: running }
   const send = (game: any) => {
