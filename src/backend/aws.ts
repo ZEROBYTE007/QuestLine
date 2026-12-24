@@ -1,0 +1,70 @@
+import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { CloudAdapter, type Transport } from './cloud'
+import type { Provider } from './provider'
+
+export function awsProvider(): Provider {
+  const url = import.meta.env.VITE_QL_AWS_URL
+  const key = import.meta.env.VITE_QL_AWS_KEY
+  const endpoint = new URL(url)
+  if (endpoint.origin !== url ||
+      (endpoint.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(endpoint.hostname)) ||
+      !key) throw Error('CONFIG')
+
+  // Bind one identity per tab. Do not share bearer tokens with local or demo saves.
+  const { auth } = createClient(url, key, {
+    auth: { authMode: 'token', sessionStore: 'sessionStorage' },
+  })
+  async function session() {
+    const { data, error } = await auth.getSession()
+    if (error) throw Error(error.status === 401 ? 'SIGN_IN_REQUIRED' : 'NETWORK')
+    return data.session
+  }
+  async function signOut() {
+    const { error } = await auth.signOut()
+    if (error) throw Error('SIGN_OUT_FAILED')
+  }
+  return {
+    async authenticate() {
+      return (await session())?.user.id ?? null
+    },
+    watch(listener) {
+      const check = () => {
+        if (!document.hidden) void session().then(s => listener(s?.user.id ?? null), () => listener(null))
+      }
+      document.addEventListener('visibilitychange', check)
+      return () => document.removeEventListener('visibilitychange', check)
+    },
+    async sendCode(email) {
+      const { error } = await auth.emailOtp.sendVerificationOtp({ email })
+      if (error) throw Error(error.status === 429 ? 'RATE_LIMITED' : 'EMAIL_FAILED')
+    },
+    async verifyCode(email, otp) {
+      const { data, error } = await auth.signIn.emailOtp({ email, otp })
+      if (error || !data.session) throw Error(error?.status === 429 ? 'RATE_LIMITED' : 'INVALID_CODE')
+    },
+    signOut,
+    bind(actor) {
+      const scoped = createClient(url, key, {
+        webTokenProvider: async () => {
+          const signedIn = await session()
+          if (!signedIn || signedIn.user.id !== actor) throw Error('SIGN_IN_REQUIRED')
+          return signedIn.access_token
+        },
+      })
+      const api: Transport = {
+        async rpc(name, args) {
+          const { data, error, status } = await scoped.rpc(name, args).abortSignal(AbortSignal.timeout(15000))
+          if (!error) return data
+          if (status === 401) throw Error('SIGN_IN_REQUIRED')
+          if (status === 403) throw Error('FORBIDDEN')
+          if (status === 429) throw Error('RATE_LIMITED')
+          if (!status || status >= 500) throw Error('NETWORK')
+          throw Error(/^[A-Z_]+$/.test(error.message) ? error.message : 'REQUEST_FAILED')
+        },
+        async profileOnly() { throw Error('MIGRATIONS_REQUIRED') },
+        signOut,
+      }
+      return new CloudAdapter(actor, api)
+    },
+  }
+}

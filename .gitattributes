@@ -1,0 +1,2 @@
+# Amplify checks applied migration files byte for byte.
+migrations/*.sql text eol=lf

@@ -142,6 +142,22 @@ export class CloudAdapter implements PlayerAdapter {
     return snapshot
   }
 
+  async createMap(title: string, category: string, tasks: string[]) {
+    const id = crypto.randomUUID()
+    await this.call('create_map', {
+      p_graph: {
+        id, title, category, edges: [],
+        nodes: tasks.map((title, i) => ({
+          id: crypto.randomUUID(), title, kind: 'Quest', xp: 40, steps: [],
+          position: { x: 80, y: 100 + i * 120 },
+        })),
+      },
+      p_state: {},
+      p_request_id: crypto.randomUUID(),
+    })
+    return this.fetchMap(id)
+  }
+
   async saveGraph(graph: Graph, requestId = crypto.randomUUID()) {
     await this.call('save_graph', {
       p_map_id: graph.id,

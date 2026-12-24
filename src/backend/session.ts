@@ -102,3 +102,21 @@ export function bindAccount(client: SupabaseClient, config: Config, actor: strin
   }
   return new CloudAdapter(actor, api)
 }
+
+export function legacyProvider(): import('./provider').Provider {
+  const config = configuration(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, location.href)
+  const client = authClient(config)
+  return {
+    authenticate: code => authenticate(client, code),
+    bind: actor => bindAccount(client, config, actor),
+    login: () => login(client, new URL(location.href)),
+    signOut: () => signOutHere(client),
+    watch(listener) {
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') listener(null)
+        else if (event === 'SIGNED_IN' && session) listener(session.user.id)
+      })
+      return () => data.subscription.unsubscribe()
+    },
+  }
+}

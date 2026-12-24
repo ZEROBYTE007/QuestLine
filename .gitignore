@@ -30,3 +30,7 @@ pnpm-debug.log*
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+.secrets/
+/amplify.local.json
+/.amplify/

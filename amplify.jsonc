@@ -1,0 +1,19 @@
+{
+  "name": "questline",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "build/aws"
+  },
+  "backend": {
+    "auth": {
+      "appName": "QuestLine",
+      "emailAndPassword": { "enabled": false },
+      "plugins": { "emailOtp": { "enabled": true } }
+    }
+  }
+}

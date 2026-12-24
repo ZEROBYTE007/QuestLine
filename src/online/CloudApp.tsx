@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, Cloud, LogOut, RefreshCw } from 'lucide-react'
-import { authClient, authenticate, bindAccount, configuration, login, signOutHere } from '../backend/session'
+import type { Provider } from '../backend/provider'
+import { NewMap } from './NewMap'
+import { EmailLogin } from './EmailLogin'
 import type { CloudAdapter, CloudSession } from '../backend/cloud'
 import type { MapSnapshot } from '../backend/contracts'
 import { Account, Roadmap } from './Player'
@@ -10,7 +12,7 @@ import '@fontsource-variable/inter/index.css'
 import './cloud.css'
 
 const errors: Record<string, string> = {
-  CONFIG: 'Online access needs a Supabase URL and publishable key. Check the beta setup.',
+  CONFIG: 'Online access is not configured. Check the deployment settings.',
   CALLBACK: 'Sign-in was cancelled or the link expired. Try again in the same browser.',
   SIGN_IN_REQUIRED: 'Your session changed. Sign in again to continue.',
   AUTH_FAILED: 'Could not start Google sign-in. Check your connection and try again.',
@@ -29,8 +31,6 @@ const errors: Record<string, string> = {
   UNKNOWN_ITEM: 'This server needs the companion catalog update before you can equip a new cat.',
 }
 const reason = (error: unknown) => (error instanceof Error ? error.message : 'REQUEST_FAILED')
-type Config = ReturnType<typeof configuration>
-type Client = ReturnType<typeof authClient>
 type View = { account: CloudSession; map?: MapSnapshot }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -50,7 +50,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Session({ client, config, code }: { client: Client; config: Config; code: string | null }) {
+function Session({ provider, code }: { provider: Provider; code: string | null }) {
   const [view, setView] = useState<View>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(true)
@@ -72,10 +72,10 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
     const id = generation.current
     setBusy(true)
     try {
-      const actor = await authenticate(client, callback)
+      const actor = await provider.authenticate(callback)
       if (generation.current !== id || !actor) return
       setSignedIn(true)
-      const api = bindAccount(client, config, actor)
+      const api = provider.bind(actor)
       current.current = api
       const account = await api.bootstrap()
       if (generation.current === id) setView({ account })
@@ -88,11 +88,11 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
 
   useEffect(() => {
     void connect(code)
-    const { data } = client.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
+    const unsubscribe = provider.watch(actor => {
+      if (!actor) {
         clear()
         setBusy(false)
-      } else if (event === 'SIGNED_IN' && current.current && session?.user.id !== current.current.playerId) {
+      } else if (current.current && actor !== current.current.playerId) {
         clear()
         setBusy(false)
         setError('SIGN_IN_REQUIRED')
@@ -104,7 +104,7 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
     }
     window.addEventListener('pageshow', restore)
     return () => {
-      data.subscription.unsubscribe()
+      unsubscribe()
       window.removeEventListener('pageshow', restore)
       generation.current++
       current.current?.close()
@@ -116,7 +116,7 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
     clear()
     setBusy(true)
     try {
-      await (api ? api.signOut() : signOutHere(client))
+      await (api ? api.signOut() : provider.signOut())
     } catch {
       setSignedIn(true)
       setError('SIGN_OUT_FAILED')
@@ -129,7 +129,7 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
     setBusy(true)
     setError('')
     try {
-      await login(client, new URL(location.href))
+      await provider.login!()
     } catch {
       setError('AUTH_FAILED')
       setBusy(false)
@@ -138,14 +138,16 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
 
   async function run(action: (api: CloudAdapter) => Promise<View>) {
     const api = current.current
-    if (!api || busy) return
+    if (!api || busy) return false
     setBusy(true)
     setError('')
     try {
       const next = await action(api)
-      if (current.current === api) setView(next)
+      if (current.current !== api) return false
+      setView(next)
+      return true
     } catch (err) {
-      if (current.current !== api) return
+      if (current.current !== api) return false
       const message = reason(err)
       if (message === 'STALE_VERSION' || message === 'NOT_FOUND') {
         await connect(null)
@@ -154,6 +156,7 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
         if (['FORBIDDEN', 'SIGN_IN_REQUIRED', 'NETWORK', 'REQUEST_FAILED'].includes(message)) setView(undefined)
         setError(message)
       }
+      return false
     } finally {
       if (current.current === api) setBusy(false)
     }
@@ -195,6 +198,8 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
                 </button>
                 {leave}
               </>
+            ) : provider.sendCode ? (
+              <EmailLogin provider={provider} connected={() => connect(null)} />
             ) : (
               <>
                 <p>
@@ -250,6 +255,11 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
           busy={busy}
           equip={name => run(async api => ({ account: await api.equipCompanion(name), map: view.map }))}
         />}
+        {provider.sendCode && !view.map && <NewMap busy={busy} create={(title, category, tasks) =>
+          run(async api => {
+            const map = await api.createMap(title, category, tasks)
+            return { account: await api.bootstrap(), map }
+          })}/>}
         <Roadmap
           view={view}
           busy={busy}
@@ -268,18 +278,16 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
   )
 }
 
-export function mount(code: string | null) {
+export async function mount(code: string | null) {
   document.title = 'Questline · Online profile'
   const root = createRoot(document.getElementById('root')!)
   try {
-    const config = configuration(
-      import.meta.env.VITE_SUPABASE_URL,
-      import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-      location.href,
-    )
+    const provider = import.meta.env.VITE_QL_AWS_URL
+      ? (await import('../backend/aws')).awsProvider()
+      : (await import('../backend/session')).legacyProvider()
     root.render(
       <Shell>
-        <Session client={authClient(config)} config={config} code={code} />
+        <Session provider={provider} code={code} />
       </Shell>,
     )
   } catch {

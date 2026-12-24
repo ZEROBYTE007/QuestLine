@@ -234,7 +234,7 @@ export function Roadmap({
         </h2>
         {!account.maps.length && (
           <p>
-            No online roadmaps yet. An administrator can add you to a shared map. Your local maps stay on this
+            No online roadmaps yet. Your local maps stay on this
             device.
           </p>
         )}
