@@ -49,7 +49,7 @@ export function newProfile() {
     catName: 'Mochi', catStyle: '3D' as '2D' | '3D', coins: 0, claimedDay: -1, owned: [] as string[],
     goalDays: 0, wallet: [] as WalletEntry[],
     outfit: { coat: 'Honey', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
-    theme: 'System', accent: 'Gold', visibility: 'Friends', online: true,
+    theme: 'Light', accent: 'Black', visibility: 'Friends', online: true,
     messages: 'Friends only', friendRequests: true, messageRequests: [] as MessageData[],
     approved: [] as string[], animations: true, timer: true, sounds: false,
     readReceipts: true, chatAlerts: true, achievementAlerts: true,

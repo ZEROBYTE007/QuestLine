@@ -1,4 +1,5 @@
 import {PdfImport} from './pdf/Preview'
+import { useAppearance } from './useAppearance'
 import {Create,Hub,Arena} from './V5'
 
 import {ConfirmEdit} from './store/history'
@@ -175,20 +176,15 @@ function App() {
     [right, R] = useState(true),
     [expandedPhase, setExpandedPhase] = useState('')
   const prefs = game.profile
+  const { theme, accent } = useAppearance(prefs)
   useLayoutEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    function applyTheme() {
-      const data = document.documentElement.dataset
-      data.theme = prefs.theme === 'System' ? (media.matches ? 'Dark' : 'Light') : prefs.theme
-      data.accent = prefs.accent
-      data.motion = prefs.animations ? 'on' : 'off'
-      const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper)
-    }
-    applyTheme()
-    media.addEventListener('change', applyTheme)
-    return () => media.removeEventListener('change', applyTheme)
-  }, [prefs.theme, prefs.accent, prefs.animations])
+    const data = document.documentElement.dataset
+    data.theme = theme
+    data.accent = accent
+    data.motion = prefs.animations ? 'on' : 'off'
+    const paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper)
+  }, [theme, accent, prefs.animations])
   if(dialog==='pdf')return <ErrorBoundary area="PDF import">{!setup && <div className="pdf-nav" inert><TopHud /></div>}<PdfImport/></ErrorBoundary>
   if(setup)return <Welcome/>
   const map = page === 'Map' || page === 'Studio'

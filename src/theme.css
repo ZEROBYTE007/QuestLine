@@ -30,7 +30,7 @@
   --accent-ink: var(--accent-light);
   --accent-on-ink: var(--accent-dark);
 }
-:root, [data-accent=Gold] {
+[data-accent=Gold] {
   --accent: #c9a24b;
   --accent-dark: #805706;
   --accent-light: #f1cb74;
@@ -40,10 +40,14 @@
   --accent-dark: #216448;
   --accent-light: #88d9b0;
 }
-[data-accent=Blue] {
-  --accent: #6398eb;
-  --accent-dark: #2659ac;
-  --accent-light: #99c3ff;
+:where(:root), [data-accent=Black], [data-accent=White] {
+  --accent: #111;
+  --accent-dark: #111;
+  --accent-light: #fff;
+}
+/* Existing tabs may still carry the stored Black ID when switching to dark. */
+[data-accent=White], :root[data-theme=Dark][data-accent=Black] {
+  --accent: #fff;
 }
 [data-accent=Rose] {
   --accent: #de7593;
@@ -110,6 +114,7 @@ input,textarea,select {accent-color:var(--accent-ink)}
   background:var(--accent);color:#111;box-shadow:inset 0 0 0 1px #1112;
 }
 .choice .swatch svg {stroke-width:3}
+.choice .swatch[data-accent=Black] {color:#fff;box-shadow:inset 0 0 0 1px #ffffff65}
 
 .appearance-options + .appearance-options {margin-top:6px}
 @media(max-width:380px) {.appearance-options .choices {gap:5px}}

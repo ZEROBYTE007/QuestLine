@@ -1,4 +1,5 @@
 import {Choice} from '../../productivity/Choice'
+import { useAppearance } from '../../useAppearance'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Monitor, Moon, Sun, X } from 'lucide-react'
 import { Help } from '../onboarding/Guide'
@@ -119,10 +120,11 @@ function Storage({ close }: { close: () => void }) {
 }
 
 const themeIcons = { System: Monitor, Light: Sun, Dark: Moon }
-const accents = ['Gold','Sage','Blue','Rose']
 
 export function Appearance() {
   const { game: { profile }, updateProfile } = useGame()
+  const { accent, monochrome } = useAppearance(profile)
+  const accents = ['Gold', 'Sage', monochrome, 'Rose']
   return <>
     <fieldset className="appearance-options">
       <legend>Theme</legend>
@@ -141,10 +143,10 @@ export function Appearance() {
       <div className="choices">
         {accents.map(name => (
           <label key={name} className="choice">
-            <input type="radio" name="accent" value={name} checked={profile.accent === name}
-              onChange={() => updateProfile({accent:name})} />
+            <input type="radio" name="accent" value={name} checked={accent === name}
+              onChange={() => updateProfile({accent: name === monochrome ? 'Black' : name})} />
             <span className="swatch" data-accent={name} aria-hidden="true">
-              {profile.accent === name && <Check />}
+              {accent === name && <Check />}
             </span>
             {name}
           </label>

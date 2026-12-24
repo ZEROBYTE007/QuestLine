@@ -1,5 +1,5 @@
 * {box-sizing:border-box}
-:root {--paper:#f4f1ea;--ink:#25221d;--muted:#716a60;--line:#e4ddcf;--gold:#80530b}
+:root {--paper:#f4f1ea;--ink:#25221d;--muted:#716a60;--line:#e4ddcf;--accent:#111;color-scheme:light}
 body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Inter Variable',sans-serif}
 .cloud {width:min(100% - 36px,860px);margin:auto;padding:24px 0 64px;overflow-wrap:anywhere}
 .cloud :is(header,.brand,.tools,.identity,.task,.eyebrow,h2,a,button,form) {display:flex;align-items:center;gap:10px}
@@ -8,7 +8,7 @@ header {margin-bottom:32px}
 .brand {font-size:23px;font-weight:780;letter-spacing:-.055em}
 .brand img {width:34px}
 .online-companion {
-  --card:white;--soft:var(--line);--accent:#d9b45e;--accent-ink:var(--gold);--font-mono:monospace;
+  --card:white;--soft:var(--line);--accent-ink:var(--accent);--font-mono:monospace;
   display:grid;grid-template-columns:minmax(215px,1fr) minmax(0,1.25fr);align-items:center;gap:24px
 }
 .online-cat {display:grid;place-items:center}
@@ -20,19 +20,19 @@ header {margin-bottom:32px}
 svg {width:17px;height:17px;flex:none}
 button,a {font:inherit;font-weight:600;font-size:14px;color:inherit;cursor:pointer;justify-content:center;min-height:43px}
 button {background:white;border:1px solid var(--line);padding:8px 15px;border-radius:12px}
-button:hover:not(:disabled) {border-color:var(--gold)}
+button:hover:not(:disabled) {border-color:var(--accent)}
 button:disabled {opacity:.6;cursor:default}
 button.primary {background:var(--ink);color:#fff;border-color:transparent}
 button.primary:hover:not(:disabled) {background:#464035}
 a {color:var(--muted);text-decoration:none}
-a:hover {color:var(--gold)}
+a:hover {color:var(--accent)}
 section,.problem {background:white;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,34px);margin-bottom:18px}
 .gate {display:grid;grid-template-columns:38% 1fr;padding:0;overflow:hidden;margin-top:clamp(24px,8vh,90px)}
 .landscape {background:#e5d8bd url('/summit.webp') center 46% / cover;min-height:410px}
 .gate-body {display:grid;align-content:center;gap:17px;padding:clamp(22px,5vw,48px)}
 .gate button {min-height:49px}
 .tools {margin-bottom:18px;flex-wrap:wrap}
-.eyebrow {margin-right:auto;font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.075em;text-transform:uppercase}
+.eyebrow {margin-right:auto;font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.075em;text-transform:uppercase}
 h1,h2,h3,p,ul {margin:0}
 h1 {font-size:clamp(32px,4vw,42px);line-height:1.1;letter-spacing:-.055em;margin:5px 0}
 h2 {font-size:23px;line-height:1.2;letter-spacing:-.035em;margin-bottom:10px}
@@ -53,7 +53,7 @@ input {font:inherit;font-size:16px;font-weight:450;min-height:43px;border:1px so
 ul {list-style:none;padding:0;margin-top:14px}
 li {border-top:1px solid var(--line);padding:14px 0}
 .task div {flex:1;min-width:0}
-.task>svg {color:var(--gold)}
+.task>svg {color:var(--accent)}
 h3 {font-size:16px;font-weight:600}
 @media(max-width:660px) {
   .online-companion {grid-template-columns:minmax(0,1fr);gap:10px}

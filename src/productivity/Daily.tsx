@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, Award, BookOpen, CalendarDays, Check, Code2, Dumbbell, Inbox, Lock, Palette,
-  Pencil, Plus, Tags, Trash2, Trophy, X,
+  ArrowRight, Award, BookOpen, Check, Code2, Dumbbell,
+  Inbox, Lock, Palette, Pencil, Plus, Tags, Trash2, Trophy, X,
 } from 'lucide-react'
 import { CatAvatar } from '../components/cat/CatAvatar'
 import { useGame } from '../store/useGameStore'
@@ -56,14 +56,15 @@ function TaskEditor({ tasks, change, placeholder }: {
 
 function Badges({ challenge }: { challenge?: Challenge }) {
   const stats = challenge && progress(challenge)
-  return <section className="dc-badges" aria-label="Challenge badges">
+  return <section className="dc-card dc-badges" aria-label="Challenge badges">
+    <h2>Milestones</h2>
     {[
       { name: 'Finish', icon: Award, goal: 80, earned: stats?.finish },
       { name: 'Accomplishment', icon: Trophy, goal: 100, earned: stats?.accomplishment },
     ].map(({ name, icon: Icon, goal, earned }) =>
       <div key={name} data-earned={!!earned}>
         <span><Icon size={22}/></span>
-        <div><b>{name}</b><p>{goal}% of all tasks</p></div>
+        <b>{name} · {goal}%</b>
         {earned ? <Check aria-label="Earned"/> : <Lock size={14} aria-label="Locked"/>}
       </div>)}
   </section>
@@ -77,7 +78,7 @@ function Overview({ start, challenge, selected, select }: {
   return <div className="dc-side">
     <section className="dc-card dc-summary">
       <div className="dc-pair">
-        <div><h2>{stats ? 'Your progress' : '30 days'}</h2><p>{date(start)} – {date(start + lengthInDays - 1)}</p></div>
+        <div><h2>30-day progress</h2><p>{date(start)} – {date(start + lengthInDays - 1)}</p></div>
         <CatAvatar mine size={68}/>
       </div>
       {stats && <>
@@ -91,12 +92,13 @@ function Overview({ start, challenge, selected, select }: {
           const missed = tasks && start + i < today && !done
           const status = done ? 'Done' : missed ? 'Backlog' : start + i === today ? 'Today' : 'Planned'
           return <button key={i} disabled={!select} data-status={status} aria-pressed={selected === i}
+            aria-current={start + i === today ? 'date' : undefined} title={date(start + i) + ' · ' + status}
             aria-label={'Day ' + (i + 1) + ', ' + date(start + i) + ', ' + status} onClick={() => select?.(i)}>
-            {done ? <Check size={16}/> : i + 1}
+            {i + 1}
           </button>
         })}
       </div>
-      <p>{challenge ? 'Select a day to see its tasks. Edit today or plan ahead.' : 'Missed tasks go to Backlog. Each day starts fresh.'}</p>
+      {!challenge && <p>Missed tasks go to Backlog. Each day starts fresh.</p>}
     </section>
     <Badges challenge={challenge}/>
   </div>
@@ -151,7 +153,9 @@ function NewChallenge({ cancel, create }: { cancel?: () => void; create: (c: Cha
 
 type View = 'Today' | 'Backlog' | number
 
-function Checklist({ challenge: c, remove }: { challenge: Challenge; remove: () => void }) {
+function Checklist({ challenge: c, remove, create, picker }: {
+  challenge: Challenge; remove: () => void; create: () => void; picker?: React.ReactNode
+}) {
   const { game, notify } = useGame()
   const today = game.lastDay
   const current = today - c.start
@@ -187,12 +191,17 @@ function Checklist({ challenge: c, remove }: { challenge: Challenge; remove: () 
     const rows = c.days[day]
     const done = rows.filter(t => t.done).length
     const future = day > current
-    return <section className="dc-card dc-list" key={day}>
+    return <section className="dc-list" key={day}>
       <div className="dc-pair">
-        <h2>{day === current ? 'Today' : 'Day ' + (day + 1)} <span>· {date(c.start + day)}</span></h2>
+        <h2>{onlyMissed ? 'Day ' + (day + 1) + ' · ' + date(c.start + day) :
+          day === current ? 'Today’s tasks' : future ? 'Planned tasks' : 'Day ' + (day + 1) + ' tasks'}</h2>
         {onlyMissed ? <button className="dc-link" onClick={() => select(day)}>View day</button> :
-          <span>{done} / {rows.length}</span>}
+          <strong aria-live="polite">{done} / {rows.length}</strong>}
       </div>
+      {!onlyMissed && (rows.length <= 20 ?
+        <div className="dc-segments" aria-hidden="true">
+          {rows.map((_, i) => <i key={i} data-filled={i < done}/>)}
+        </div> : <progress max={rows.length} value={done} aria-label="Day progress"/>)}
       {rows.map((t, i) => onlyMissed && t.done ? null :
         <button key={i} className="dc-task" role="checkbox" aria-checked={t.done} disabled={future}
           onClick={() => {
@@ -208,12 +217,33 @@ function Checklist({ challenge: c, remove }: { challenge: Challenge; remove: () 
       </div>}
     </section>
   }
+  const displayDay = tasks ? index : current
+  const heading = tasks ? new Date((c.start + index) * 86400000).toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC',
+  }) : view === 'Backlog' ? 'Backlog' : 'Challenge summary'
   return <div className="dc-layout dc-active">
-    <div>
+    <div className="dc-pair dc-toolbar">
       <div className="dc-heading">
-        <p className="dc-meta">{c.category} · {ended ? '30 days ended' : 'Day ' + (current + 1) + ' of 30'}</p>
-        <h1>{c.name}</h1>
+        <div className="dc-context">
+          <span>Daily challenges</span>
+          <div className="dc-selection">
+            {picker ?? <h1 title={c.category}>{c.name}</h1>}
+            <button className="dc-remove" title="Delete challenge" aria-label={'Delete challenge: ' + c.name}
+              aria-expanded={confirm} onClick={() => ask(!confirm)}><Trash2/>Delete</button>
+          </div>
+        </div>
+        <div className="dc-date"><strong>{heading}</strong>
+          <span>{displayDay >= lengthInDays ? '30 days ended' : 'Day ' + (displayDay + 1) + ' of 30'}</span>
+        </div>
       </div>
+      <button className="dc-new" onClick={create}><Plus/> New challenge</button>
+    </div>
+    {confirm && <section className="dc-card dc-delete" aria-label="Confirm deletion">
+      <b>Delete “{c.name}” and its backlog?</b><p>Earned profile badges stay. This can’t be undone.</p>
+      <div className="dc-actions"><button autoFocus onClick={() => ask(false)}>Cancel</button>
+        <button className="black" onClick={remove}>Delete challenge</button></div>
+    </section>}
+    <div className="dc-card dc-checklist">
       <div className="dc-tabs" role="group" aria-label="Daily lists">
         <button aria-pressed={view === 'Today'} onClick={() => select('Today')}>{ended ? 'Summary' : 'Today'}</button>
         <button aria-pressed={view === 'Backlog'} onClick={() => select('Backlog')}>Backlog <span>{pending}</span></button>
@@ -238,24 +268,16 @@ function Checklist({ challenge: c, remove }: { challenge: Challenge; remove: () 
           </div>}
         {pending ? <><p>Finish missed tasks here. They still count toward both badges.</p>
           {missed.map(i => list(i, true))}</> :
-          <div className="dc-card dc-empty"><Inbox/><h2>Backlog clear</h2><p>Any tasks you miss will appear here.</p></div>}
+          <div className="dc-empty"><Inbox/><h2>Backlog clear</h2><p>Any tasks you miss will appear here.</p></div>}
       </> : tasks ? list(index) :
-        <div className="dc-card dc-empty"><Trophy/><h2>{complete ? 'Every task complete!' : 'Your 30 days are up'}</h2>
+        <div className="dc-empty"><Trophy/><h2>{complete ? 'Every task complete!' : 'Your 30 days are up'}</h2>
           {pending > 0 && <button className="dc-link" onClick={() => select('Backlog')}>Finish {pending} remaining in Backlog <ArrowRight/></button>}
         </div>}
-      {view === 'Today' && !ended && !edit && <p>Unfinished tasks move to Backlog at midnight.</p>}
     </div>
     <Overview start={c.start} challenge={c} selected={index} select={i => {
       select(i === current ? 'Today' : i)
       window.scrollTo(0, 0)
     }}/>
-    <div className="dc-management">
-      {confirm ? <div className="dc-delete">
-        <b>Delete this challenge and its backlog?</b><p>Earned profile badges stay. This can’t be undone.</p>
-        <div className="dc-actions"><button onClick={() => ask(false)}>Cancel</button>
-          <button className="black" onClick={remove}>Delete challenge</button></div>
-      </div> : <button className="dc-remove" onClick={() => ask(true)}><Trash2 size={14}/> Delete challenge</button>}
-    </div>
   </div>
 }
 
@@ -272,19 +294,16 @@ export function Daily() {
     }
   }, [newChallenge, set])
   return <div className="view dc">
-    {selected && !creating && <div className="dc-pair dc-toolbar">
-      {challenges.length === 1 ? <span className="dc-title"><CalendarDays size={17}/> Daily challenges</span> :
-      <Choice aria-label="Choose challenge" value={selected.id} onChange={e => pick(e.target.value)}>
-        {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {date(c.start)}</option>)}
-      </Choice>}
-      <button className="dc-link" onClick={() => start(true)}><Plus size={17}/> New challenge</button>
-    </div>}
     {!selected || creating ? <NewChallenge cancel={selected ? () => start(false) : undefined} create={c => {
       save({ challenges: [c, ...challenges] })
       pick(c.id)
       start(false)
       window.scrollTo(0, 0)
     }}/> : <Checklist key={selected.id + ':' + game.lastDay} challenge={selected}
+      create={() => start(true)}
+      picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => pick(e.target.value)}>
+        {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {date(c.start)}</option>)}
+      </Choice> : undefined}
       remove={() => save({ challenges: challenges.filter(c => c !== selected) })}/>}
   </div>
 }

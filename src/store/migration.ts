@@ -60,6 +60,7 @@ export function migrate(value: unknown): Game {
     ...defaults, ...saved, version: saveVersion,
     profile: {
       ...defaults.profile, ...saved.profile,
+      accent: saved.profile?.accent === 'Blue' ? 'Black' : saved.profile?.accent ?? defaults.profile.accent,
       catStyle,
       outfit: { ...defaults.profile.outfit, ...saved.profile?.outfit, coat: companionFor(saved.profile?.outfit?.coat) },
     },
