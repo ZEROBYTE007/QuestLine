@@ -150,7 +150,10 @@ select pg_temp.expect_error($q$select pg_temp.complete('S1')$q$, 'PT404', 'NOT_F
 select pg_temp.expect_error($q$select pg_temp.reopen('S1')$q$, 'PT404', 'NOT_FOUND');
 do $$
 begin
-  perform pg_temp.ok((select count(*) from public.player_totals) = 1 and (select count(*) from public.catalog) = 14,
+  perform pg_temp.ok((select count(*) from public.player_totals) = 1 and (select count(*) from public.catalog) = 20
+    and (select count(*) from public.catalog where slot = 'coat') = 10
+    and (select count(*) from public.catalog where slot = 'coat' and price = 0
+      and item_id in ('Honey','Pebble','Tux','Mocha','Lumi','Maple','Onyx','Mist','Momo','Pip')) = 10,
     'An outsider sees only their own totals and the catalog');
 end;
 $$;

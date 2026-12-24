@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node check.cjs && npm run test:b01 && npm run test:b02 && npm run test:b03 && npm run test:b04 && npm run test:b05 && npm run test:security && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
+    "test": "node check.cjs && node --test tests/companions.test.mjs && npm run test:b01 && npm run test:b02 && npm run test:b03 && npm run test:b04 && npm run test:b05 && npm run test:security && node render.cjs && node pdf-test.mjs && node pdf-ui-test.cjs",
     "test:b05": "node --test supabase/b05.test.mjs",
     "test:b05:browser": "node tests/online/b05.mjs",
     "test:b05:local": "supabase test db supabase/tests/database/b05.test.sql",

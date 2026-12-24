@@ -129,6 +129,7 @@ async function route(r) {
     const name = p.substring('/rest/v1/rpc/'.length)
     const keys = {
       bootstrap: [],
+      purchase_item: ['p_item_id', 'p_request_id'],
       save_profile: ['p_expected_handle', 'p_expected_name', 'p_handle', 'p_name', 'p_request_id'],
       complete_task: ['p_map_id', 'p_task_id', 'p_expected_version', 'p_proof', 'p_request_id'],
       reopen_task: ['p_map_id', 'p_task_id', 'p_expected_version', 'p_request_id'],
@@ -204,6 +205,15 @@ try {
   const b = await open(390)
   await b.goto(home + '?online=1')
   await signIn(b)
+  await a.getByLabel('Choose your cat').selectOption('Maple')
+  await button(a, 'Equip Maple').click()
+  await button(a, 'Equipped').waitFor()
+  await button(b, 'Refresh').click()
+  await b.locator('.online-cat [data-coat="Maple"]').waitFor()
+  await button(b, '2D').click()
+  await button(b, 'Sleeping').click()
+  await b.locator('.online-cat [data-state="sleeping"][data-3d="off"] img[src^="data:image/svg"]').waitFor()
+  await snap(b, 'Companion-phone')
   await button(a, 'Edit profile').click()
   await a.getByLabel('Display name').fill('River Moss')
   await button(a, 'Save profile').click()

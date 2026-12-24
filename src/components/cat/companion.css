@@ -11,12 +11,8 @@ span.dressed-cat, .jumper span.dressed-cat, .cat-tag span.dressed-cat {
   line-height:1;
   pointer-events:none;
   container-type:inline-size;
-  --cat-tempo:4.6s;
 }
-.dressed-cat[data-coat=Tabby] {--cat-tempo:5.4s}
-.dressed-cat[data-coat=Panda] {--cat-tempo:6.1s}
-.dressed-cat[data-coat=Ginger] {--cat-tempo:3.8s}
-.dressed-cat > .cat-3d-canvas, .dressed-cat > svg.cat-drawing {
+.dressed-cat > .cat-3d-canvas {
   position:absolute;
   inset:0;
   display:block;
@@ -26,7 +22,49 @@ span.dressed-cat, .jumper span.dressed-cat, .cat-tag span.dressed-cat {
   pointer-events:none;
 }
 .dressed-cat[data-3d=pending] > .cat-3d-canvas {visibility:hidden}
-:root[data-theme=Dark] .cat-drawing {filter:drop-shadow(0 0 1px #fff5)}
+.dressed-cat > img.companion-picture {
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  margin:0;padding:0;border-radius:0;object-fit:contain;pointer-events:none;
+}
+/* Distance from the paws to the platform in each crop, relative to portrait width. */
+.dressed-cat {--ground-gap:2cqw}
+.dressed-cat[data-state=idle]:is([data-coat=Honey],[data-coat=Pebble],[data-coat=Mocha],[data-coat=Onyx]) {--ground-gap:4cqw}
+.dressed-cat[data-state=idle]:is([data-3d=off],[data-3d=fallback]) {--ground-gap:0px}
+.dressed-cat[data-coat=Maple][data-state=idle] {--ground-gap:6cqw}
+.dressed-cat[data-state=resting] {--ground-gap:9cqw}
+.dressed-cat[data-coat=Momo][data-state=resting] {--ground-gap:7cqw}
+.dressed-cat[data-state=sleeping] {--ground-gap:12cqw}
+.dressed-cat::before {
+  content:"";position:absolute;inset:86% 11% 0;z-index:-1;
+  background:radial-gradient(ellipse,#48334826,transparent 69%);translate:0 calc(-1 * var(--ground-gap));
+}
+:is(.cat-tag,.jumper,.cat-stage,.online-cat) .dressed-cat::before {
+  inset:85% 6% -2%;
+  background:radial-gradient(ellipse, #23162557, #23162521 45%, transparent 72%);
+}
+:is(.cat-tag,.jumper,.cat-stage,.online-cat) .dressed-cat > :is(img,canvas) {
+  filter:drop-shadow(0 3cqw 2cqw #2c1f221f);
+}
+:root[data-theme=Dark] :is(.cat-tag,.jumper,.cat-stage,.online-cat) .dressed-cat > :is(img,canvas) {
+  filter:drop-shadow(0 0 .85cqw #ffecc253) drop-shadow(0 3cqw 1.5cqw #0007);
+}
+:is(.cat-tag,.jumper) .dressed-cat::after {
+  content:"";position:absolute;inset:87% 5% -1%;z-index:-2;border-radius:50%;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 55%,var(--card)),var(--card));
+  border:1px solid color-mix(in srgb,var(--accent) 65%,var(--ink));
+  box-shadow:0 2px 0 var(--accent-ink),0 5px 8px #0003;
+}
+:is(.cat-tag,.jumper) .dressed-cat > :is(img,canvas) {translate:0 var(--ground-gap)}
+:is(.cat-tag,.jumper) .dressed-cat[data-state]::before {translate:0}
+:is(.cat-tag,.jumper)>span:first-child {
+  white-space:nowrap;max-width:calc(100% - 3px);overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 2px 5px #17121224;
+}
+:is(.cat-tag,.jumper)[data-crowded=true] > span:first-child {font-size:11px;padding-inline:5px}
+.dressed-cat .companion-stars {
+  position:absolute;left:12%;top:17%;color:#ffd560;filter:drop-shadow(0 1px 1px #ad642c);
+  font:normal 12cqw/1 sans-serif;text-shadow:68cqw 30cqw #ffc94c,55cqw -7cqw #ffe99f;
+}
 .dressed-cat .cat-dream {
   position:absolute;
   left:64%;
@@ -35,26 +73,13 @@ span.dressed-cat, .jumper span.dressed-cat, .cat-tag span.dressed-cat {
   color:var(--accent-ink);
   rotate:9deg;
 }
-.dressed-cat:is([data-coat=Ginger],[data-coat=Tabby]) .cat-dream {left:26%;rotate:-11deg}
+.dressed-cat:is([data-coat=Pebble],[data-coat=Mocha],[data-coat=Maple],[data-coat=Mist],[data-coat=Pip]) .cat-dream {left:26%;rotate:-11deg}
 .cat-dream::after {content:'z';position:absolute;font-size:70%;top:-74%;left:108%;rotate:12deg}
-.cat-drawing :is(.kitty-breath,.pet-tail,.kitty-blink,.kitty-face,.kitty-stars) {transform-box:fill-box;transform-origin:center}
-.cat-drawing :is(.kitty-breath,.pet-tail) {transform-origin:center bottom}
 @media(prefers-reduced-motion:no-preference) {
-  .dressed-cat[data-alive=true] .kitty-breath {animation:kitten-breathe var(--cat-tempo) ease-in-out infinite}
-  .dressed-cat[data-alive=true] .pet-tail {animation:tail-flick var(--cat-tempo) ease-in-out infinite}
-  .dressed-cat[data-alive=true] .kitty-blink {animation:kitty-blink var(--cat-tempo) ease-in-out infinite}
-  .dressed-cat[data-alive=true] .kitty-face {animation:head-bob var(--cat-tempo) ease-in-out infinite}
-  .dressed-cat[data-alive=true] .kitty-stars {animation:kitty-shine 1.7s ease-in-out infinite alternate}
+  .dressed-cat[data-mood=happy]:not([data-motion=off]) {animation:pet-hop .62s ease-out}
+  .dressed-cat[data-alive=true] .companion-stars {animation:kitty-shine 1.7s ease-in-out infinite alternate}
   .dressed-cat[data-alive=true] .cat-dream {animation:kitty-dream 3.3s ease-in-out infinite}
-  .dressed-cat[data-state=sleeping] .pet-tail {animation:none}
-  .dressed-cat[data-mood=happy] .cat-drawing {animation:pet-hop .62s ease-out}
-  :is(.outfits button,.cat-stage,.today-cat,.cat-tag,.profile-avatar):hover .dressed-cat:not([data-motion=off]) .kitty-face {translate:0 -2px}
-  .cat-drawing .kitty-face {transition:translate .3s ease-in-out}
 }
-@keyframes kitty-blink {0%,61%,66%,100%{scale:1} 64%{scale:1 .08}}
-@keyframes kitten-breathe {50%{scale:1.025 1.035}}
-@keyframes tail-flick {0%,55%,100%{rotate:0deg} 23%{rotate:6deg} 73%{rotate:-4deg}}
-@keyframes head-bob {50%{transform:translateY(-2px) rotate(1.8deg)}}
 @keyframes pet-hop {26%{transform:translateY(-7%) rotate(-3deg)} 70%{transform:translateY(1%)}}
 @keyframes kitty-shine {to{opacity:.65;translate:0 -6px}}
 @keyframes kitty-dream {0%,100%{opacity:.25} 60%{opacity:1;translate:0 -30%}}
@@ -101,6 +126,3 @@ span.dressed-cat, .jumper span.dressed-cat, .cat-tag span.dressed-cat {
 .cat-style-row .cat-options button {min-width:64px;flex:0 0 auto;padding-inline:10px}
 .cat-poses {container-type:inline-size}
 .cat-poses button {font-size:clamp(10px,4.1cqw,13px);padding-inline:1px}
-@media (prefers-reduced-motion:reduce) {
-  .dressed-cat .kitty-face {transition:none}
-}

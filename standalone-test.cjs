@@ -2,7 +2,7 @@
 const { JSDOM, VirtualConsole } = require('jsdom'),
   { readFileSync } = require('node:fs'),
   assert = require('node:assert/strict')
-const html = readFileSync('dist/Questline-V5.8.html', 'utf-8')
+const html = readFileSync(process.argv.includes('--preview') ? 'build/Questline-Companions.html' : 'dist/Questline-V5.8.html', 'utf-8')
 assert.ok(html.match(/\.ql-menu/) && html.includes('map-search'))
 assert(!/<(?:script|link)\b[^>]*(?:src|href)=["'](?!data:)/i.test(html.split('<script>')[0]))
 assert(!/<script\s+[^>]*src=/i.test(html.slice(0,html.indexOf('<script>')+8)))

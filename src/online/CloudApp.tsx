@@ -5,6 +5,7 @@ import { authClient, authenticate, bindAccount, configuration, login, signOutHer
 import type { CloudAdapter, CloudSession } from '../backend/cloud'
 import type { MapSnapshot } from '../backend/contracts'
 import { Account, Roadmap } from './Player'
+import { OnlineCompanion } from './OnlineCompanion'
 import '@fontsource-variable/inter/index.css'
 import './cloud.css'
 
@@ -25,6 +26,7 @@ const errors: Record<string, string> = {
   INVALID_PROOF: 'Check the evidence type and try again.',
   PROOF_REQUIRED: 'Add evidence before completing this challenge.',
   RATE_LIMITED: 'Too many changes in a short time. Wait a minute, then try again.',
+  UNKNOWN_ITEM: 'This server needs the companion catalog update before you can equip a new cat.',
 }
 const reason = (error: unknown) => (error instanceof Error ? error.message : 'REQUEST_FAILED')
 type Config = ReturnType<typeof configuration>
@@ -242,6 +244,12 @@ function Session({ client, config, code }: { client: Client; config: Config; cod
             }))
           }
         />
+        {view.account.player && <OnlineCompanion
+          key={view.account.profile.user_id + '/' + view.account.profile.cat_style.coat}
+          profile={view.account.profile}
+          busy={busy}
+          equip={name => run(async api => ({ account: await api.equipCompanion(name), map: view.map }))}
+        />}
         <Roadmap
           view={view}
           busy={busy}

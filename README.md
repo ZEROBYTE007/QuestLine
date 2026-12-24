@@ -31,7 +31,13 @@ Choose **Explore the demo** to try a sample map and local social features. The D
 
 ## Cat Studio
 
-Open **Profile → Cat Studio** to try Tuxedo, Tabby, Panda and Ginger. Choose **Idle**, **Resting** or **Sleeping** to preview a pose. **Auto** lets each cat follow its own routine when animations are enabled.
+Choose Honey, Pebble, Tux, Mocha, Lumi, Maple, Onyx, Mist, Momo or Pip during setup or under **Profile → Cat Studio → Cats**. All ten are free. Select a cat to preview it, then choose **Equip** to keep it. Older saves automatically switch from Tuxedo to Tux, Tabby to Pebble, Panda to Pip and Ginger to Honey. Custom names, accessories, gold and purchase history stay with the player.
+
+Map and Studio use a perspective dot grid. In 3D mode, move the pointer over a companion to see it from a different angle. Turning off animations or enabling reduced motion keeps the cats still.
+
+Choose **Idle**, **Resting** or **Sleeping** to preview a pose. **Auto** cycles through all three. The online beta has a companion picker on the account page. After applying the [catalog migration](supabase/migrations/20261220000100_companion_catalog.sql), equipping a cat syncs the choice across devices on refresh. The online 2D or 3D setting is saved separately on each device.
+
+The app uses the optimized files in `public/companions`. The external Blender project is only needed when changing the artwork. To build a separate offline copy without replacing the archived V5.8 release, run `node build-local.mjs --preview` and `node standalone-test.cjs --preview`, then open `build/Questline-Companions.html`.
 
 Switch between **2D** and **3D** in Cat Studio or **Profile → Settings → Appearance**. The choice is saved with your profile and keeps your coat and accessories. The app starts in 3D and shows the 2D illustration if WebGL is unavailable.
 

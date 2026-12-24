@@ -61,7 +61,8 @@ export function positionsFor(m: Roadmap, mobile: boolean, arrange = false) {
     const group = children.get(n.id) ?? []
     put(n, {x,y})
     group.forEach((q,i) => put(q,{x:x+36, y:y+(i+1)*pitch+12}))
-    if (mobile) y += (group.length+1)*pitch+66
+    // Reserve the space above each phase for the companion and name.
+    if (mobile) y += (group.length+1)*pitch+110
     else x += column
   }
   return points

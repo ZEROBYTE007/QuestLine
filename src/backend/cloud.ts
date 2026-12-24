@@ -1,4 +1,5 @@
 import type { Graph, MapSnapshot, PlayerAdapter, TaskCommand, Change } from './contracts'
+import { isCompanion, type Companion } from '../data/companions'
 
 export interface Identity {
   user_id: string
@@ -115,6 +116,12 @@ export class CloudAdapter implements PlayerAdapter {
       p_name: name.trim(),
       p_request_id: requestId,
     })
+    return this.bootstrap()
+  }
+
+  async equipCompanion(name: Companion, requestId = crypto.randomUUID()) {
+    if (!isCompanion(name)) throw Error('UNKNOWN_ITEM')
+    await this.call('purchase_item', { p_item_id: name, p_request_id: requestId })
     return this.bootstrap()
   }
 

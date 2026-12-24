@@ -28,7 +28,7 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 8000000,
         globIgnores: ['**/Questline-V*.html'],
-        globPatterns: ['**/*.{js,css,html,woff2,ttf,json,png,webp}'],
+        globPatterns: ['**/*.{js,css,html,woff2,ttf,json,png,webp,svg,glb}'],
         manifestTransforms: [async entries => ({
           manifest: entries.filter(entry => !entry.url.startsWith('assets/') || emitted.has(entry.url)),
         })],

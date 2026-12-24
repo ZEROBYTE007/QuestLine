@@ -6,6 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import {useGame} from './src/store/useGameStore'
 import {migrate} from './src/store/migration'
 import {CatAvatar} from './src/components/cat/CatAvatar'
+import {companions} from './src/data/companions'
 import {ProfileView} from './src/components/profile/ProfileView'
 import {ShareToChat} from './src/components/social/ShareToChat'
 import {SocialView} from './src/components/social/SocialView'
@@ -22,11 +23,11 @@ export function test(){
    s.updateProfile({catStyle})
    refresh()
    if(migrate(useGame.getState().game).profile.catStyle!==catStyle) throw Error('Lost cat style '+catStyle)
-   for(const [variant,coat] of ['Tuxedo','Tabby','Panda','Ginger'].entries()){
+   for(const [variant,coat] of companions.entries()){
      for(const pose of ['idle','resting','sleeping']){
        const avatar=render(<CatAvatar variant={variant} pose={pose}/>)
        if(!avatar.includes('data-coat="'+coat+'"') || !avatar.includes('data-state="'+pose+'"') ||
-          !avatar.includes('class="cat-drawing"') || avatar.includes('<canvas')!==(catStyle==='3D'))
+          !avatar.includes('class="companion-picture"') || avatar.includes('<canvas')!==(catStyle==='3D'))
          throw Error('Cat preview '+[catStyle,coat,pose].join(' '))
      }
    }
@@ -38,10 +39,10 @@ export function test(){
    if(!profile.includes('Settings')||profile.includes('Weight'))throw Error('Profile '+profileTab)
    if(profileTab==='Overview' && (profile.match(/class="activity-cell"/g)||[]).length!==365)throw Error('Activity calendar')
    if(profileTab==='Cat Studio'){
-     for(const coat of ['Tuxedo','Tabby','Panda','Ginger']){
+     for(const coat of companions){
        if(!profile.includes('data-coat="'+coat+'"'))throw Error('Missing preview for '+coat)
      }
-     if(!profile.includes('Pet Mochi') || !profile.includes('pet-tail'))throw Error('Missing live cat preview')
+     if(!profile.includes('Pet Mochi') || !profile.includes('companion-picture') || profile.includes('Classic coats'))throw Error('Incorrect cat choices')
    }
  }
  for(const mode of ['Solo','Duo','Trio','Quad','Custom']){

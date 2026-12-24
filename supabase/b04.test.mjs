@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
-import { migratedDatabase, runTap } from './pglite.mjs'
+import { migratedDatabase, read, runTap } from './pglite.mjs'
 
 // The real local rules are the reference: transitionTask, rollToDay, startNextSeason,
 // awardProfile and equip, bundled from src the same way as backend.test.cjs.
@@ -42,6 +42,37 @@ test('B04 completion, undo, rewards and seasons enforce access and rules in Post
 const A = '50000000-0000-4000-8000-00000000000a'
 const B = '50000000-0000-4000-8000-00000000000b'
 const iso = day => new Date(day * 86400000).toISOString().slice(0, 10)
+
+test('Retired coats are replaced without changing player items, balances or wallet history', async () => {
+  const migration = '20261220000100_companion_catalog.sql'
+  const db = await migratedDatabase({ before: migration })
+  try {
+    const replacements = { Tuxedo: 'Tux', Tabby: 'Pebble', Panda: 'Pip', Ginger: 'Honey' }
+    for (const coat of Object.keys(replacements)) {
+      const id = crypto.randomUUID()
+      await db.query('insert into auth.users(id) values ($1)', [id])
+      await db.query("select private.set_beta_admission($1, true, 'Fixture')", [id])
+      await db.query('update public.player_totals set coins = 800 where user_id = $1', [id])
+      for (const item of [coat, 'Glasses', 'Rose']) {
+        await call(db, id, 'select public.purchase_item($1, gen_random_uuid()) as result', [item])
+      }
+    }
+    const profiles = async () => (await db.query(`
+      select user_id, cat_style, coins, owned from public.profiles
+      join public.player_totals using (user_id) order by user_id`)).rows
+    const wallet = async () => (await db.query('select * from public.wallet_events order by user_id, amount')).rows
+    const before = await profiles(), history = await wallet()
+    assert.equal(before.length, 4)
+    assert.ok(before.some(p => p.owned.includes('Ginger') && p.coins === 150))
+    await db.exec(await read('./migrations/' + migration))
+    assert.deepEqual(await profiles(), before.map(p => ({
+      ...p, cat_style: { ...p.cat_style, coat: replacements[p.cat_style.coat] },
+    })))
+    assert.deepEqual(await wallet(), history)
+  } finally {
+    await db.close()
+  }
+})
 
 async function call(db, user, sql, params = []) {
   return db.transaction(async tx => {
@@ -195,8 +226,10 @@ for (const seed of seeds) test(`B04 matches the local reward rules move for move
         await call(db, p.user, 'select public.set_goal($1, gen_random_uuid()) as result', [goal])
         label = `step ${step} goal ${goal}`
       } else if (r < 0.92) {
-        const item = pick(wardrobe)
         const before = p.game.profile
+        // Cover a real debit even when most of the catalog is free.
+        const affordable = wardrobe.filter(i => i.price > 0 && i.price <= before.coins && !before.owned.includes(i.name))
+        const item = pick(!before.owned.length && affordable.length ? affordable : wardrobe)
         const after = equip(before, item)
         const query = call(db, p.user, 'select public.purchase_item($1, gen_random_uuid()) as result', [item.name])
         if (after === before) await rejects(db, p.user, query, 'INSUFFICIENT_GOLD')

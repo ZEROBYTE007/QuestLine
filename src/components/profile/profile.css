@@ -118,12 +118,25 @@
 .fitting input {min-width:0}
 .fitting .outline-btn {white-space:nowrap;min-width:68px}
 .fitting .outline-btn:disabled {border-color:var(--line);color:var(--muted)}
-.fitting .reward {margin-top:auto}
+
+@media(min-width:781px) {
+  .studio-items {grid-column:2;grid-row:1}
+  .studio-rewards {grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  .studio-rewards .gold-bonus {margin:0;border:0;padding:0 10px}
+  .studio-rewards .gold-log {grid-column:1 / -1}
+  .studio-shop .fitting {align-self:start;width:100%}
+}
 button.cat-stage,button.cat-stage:hover:not(:disabled) {
-  isolation:isolate;position:relative;width:100%;flex:1;
+  isolation:isolate;position:relative;width:100%;flex:1;overflow:hidden;
   min-height:238px;padding:12px 0;border-radius:15px;
-  background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--accent) 14%,var(--card)),transparent 72%),
-     radial-gradient(var(--soft) .8px,transparent 1px) center / 16px 16px,var(--card);
+  background:radial-gradient(ellipse at 50% 54%,color-mix(in srgb,var(--accent) 23%,var(--card)),transparent 70%),
+     color-mix(in srgb,var(--ink) 4%,var(--card));
+}
+.cat-stage::before {
+  content:"";position:absolute;z-index:-1;inset:-82% -100%;pointer-events:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--ink) 30%,transparent) 1.3px,transparent 1.8px) center / 22px 22px;
+  transform:perspective(450px) rotateX(47deg);
+  mask-image:linear-gradient(transparent 4%,black 46%);
 }
 .cat-stage .dressed-cat {max-width:100%}
 :root[data-theme=Dark] button.cat-stage {background-color:#292a26}
@@ -151,6 +164,22 @@ button.cat-stage,button.cat-stage:hover:not(:disabled) {
 }
 .outfits code {gap:4px;font-size:11px;min-height:18px}
 .outfits .dressed-cat {margin:2px 0 5px}
+.studio-shop .outfits.kitten-grid {gap:8px}
+.studio-shop .kitten-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
+.studio-shop .kitten-grid button {min-width:0;padding:10px 3px;font-size:14px}
+.studio-shop .kitten-grid code {font-size:10px}
+.studio-shop :is(.kitten-grid,.cat-stage) .dressed-cat {max-width:100%;height:auto!important;aspect-ratio:1/.85}
+@media (min-width:781px) and (max-width:1010px) {
+  .studio-shop .outfits button {font-size:13px}
+}
+@media(max-width:780px) {
+  .studio-shop .fitting .cat-stage {min-height:185px;padding:4px 0}
+  .studio-shop .cat-stage .dressed-cat {max-width:225px}
+  .studio-shop .kitten-grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .studio-shop .kitten-grid button {position:relative;padding:8px 0;font-size:clamp(10px,3vw,13px);gap:0;border-radius:10px}
+  .studio-shop .kitten-grid code {position:absolute;right:3px;top:1px;font-size:0;gap:0}
+  .studio-shop .kitten-grid code svg.lucide {width:12px;height:12px;color:var(--accent-ink)}
+}
 .studio-shop .profile-filters {display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--paper);padding:4px;border-radius:12px}
 .studio-shop .profile-filters button {padding:7px 4px}
 .studio-shop .buy button {font-size:13px}

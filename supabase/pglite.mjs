@@ -30,12 +30,14 @@ export const authFixture = `
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `
 
-// A fresh database with every migration applied in filename order.
-export async function migratedDatabase() {
+// Stop before a named migration when a test needs to seed an older database.
+export async function migratedDatabase({ before } = {}) {
   const db = new PGlite()
   await db.exec(authFixture)
   const files = await readdir(new URL('./migrations/', import.meta.url))
+  if (before) assert.ok(files.includes(before), 'Unknown migration ' + before)
   for (const file of files.filter(name => name.endsWith('.sql')).sort()) {
+    if (file === before) break
     await db.exec(await read('./migrations/' + file))
   }
   return db

@@ -2,6 +2,8 @@
 
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
+**20 December 2026 · Companion update** — The local work following `1375fcb` adds ten free companions. Apply [the companion catalog migration](../supabase/migrations/20261220000100_companion_catalog.sql) after migration 006 for online selection. See the 20 December entry in section 11 for verification and rollout details.
+
 **Status** — [Main at 73945fa](https://github.com/ZEROBYTE007/QuestLine/commit/73945fa61648feca03442e93a2383727e9a63015) includes B01–B05, the 2D and 3D companions, migration 006 with the per-player command limit, the [security guide](SECURITY.md) and local post and chat deletion. Online access is off by default. Embedded and browser fixture checks passed. A full Supabase run and a real Google callback remain open. V5.8 stays offline.
 
 **Baseline** — [Main at f705240](https://github.com/ZEROBYTE007/QuestLine/commit/f705240d4b0197b7e47a6fe41aa831ce0d00fc2f) includes V5.8 and the original design. The [B01 and B02 changes](https://github.com/ZEROBYTE007/QuestLine/compare/f705240...67b2d7a) include the player adapters, database migrations, tests and handoff. Check for newer commits before editing.
@@ -447,6 +449,23 @@ Run `npm test`, `npm run build` and `npm run standalone` for release candidates.
 - **Change** — Added a `predev` check in `package.json` and `scripts/check-dev.cjs`. It reports missing packages with the recovery commands and leaves installation under developer control. Updated the README and checkout instructions. No database, environment or saved data changes.
 - **Verification** — On Windows with Node 24.18.1, the old install reported missing `three` before starting Vite. After `npm ci`, the same check passed and Vite resolved the 3D import. The welcome screen and demo loaded through `npm run dev` without console errors. `npm test`, `npm run build` and `node standalone-test.cjs` passed. The original Mac and live Google and Supabase services were outside this test.
 - **Next** — On the affected Mac, stop Vite, pull `main`, run `npm ci` and restart with `npm run dev`. Open the printed address and verify that the welcome screen or saved game loads.
+
+### 2026-12-20 · Asia/Kolkata · Codex · Companion catalog and paw · local
+
+- Started on `main` at `1375fcb`. The ten names in `src/data/companions.ts` are stable coat IDs. Removed the four older designs, their renderers and their shop entries. Local saves and restored backups switch from Tuxedo to Tux, Tabby to Pebble, Panda to Pip and Ginger to Honey. Only the coat changes. Nicknames, accessories, gold and purchase history stay intact.
+- Imported 30 optimized Blender clips, 30 vector loops and stills into `public/companions`. Cat Studio and onboarding share the portrait renderer with the online profile. The online entry stays independent of the local game store. The gallery paw is the header and app mark.
+- The catalog migration inserts the ten free coats, sets Honey as the default, updates existing profile coat IDs and retires the four old catalog entries. The online picker uses the existing authenticated `purchase_item` command and reloads the session. Another browser sees the equipped coat after Refresh. The online rendering preference stays on the device for each account. Local profiles keep both choices in the save.
+- Map and Studio share the perspective grid and player placement rules. Group spacing adapts to the number of players. The camera turns slightly on pointer movement when animations are enabled. The mobile map opens on the player's phase. No environment changes are needed.
+- The catalog now contains 20 rows, including exactly ten free coats. The seeded B04 simulation targets an affordable paid item for the first debit because the larger free selection could otherwise skip every debit. The B05 fixture uses simulated sign-in and a local database. It equips Maple, refreshes another session for the same player and checks the 2D sleeping pose.
+- Ran the app tests, production build, standalone preview and Brave checks. The initial single-file build skipped TypeScript asset mapping. The build now includes all 30 model files and checks their count. Use `node build-local.mjs --preview` and `node standalone-test.cjs --preview` to reproduce the separate offline copy. Run `node --test tests/companions.test.mjs` for asset and loop checks.
+- No hosted migration, deployment, Google login or push. Before staging, back up the catalog and existing profile coat IDs. Apply `20261220000100_companion_catalog.sql` together with the client update. Verify an older profile and a second session see the expected coat with unchanged gold. For rollback, restore the prior catalog, default and coat IDs from the backup along with the previous client. Reconcile any selections made since the backup first. B06–B08 remain separate work.
+
+### 2026-12-21 · Asia/Kolkata · Codex · Companion verification · local
+
+- The offline Brave run covered all 60 combinations of companion, pose and style. It also checked a saved selection after reload, reduced motion and rendering without WebGL. Desktop and phone-sized layouts were checked in an isolated browser profile.
+- Adjusted the shadows and map platforms to match the paw position in each pose. Rebuilt the production app and the separate `build/Questline-Companions.html` preview. The archived releases under `dist` are unchanged.
+- `npm test` passed, including an embedded PostgreSQL upgrade from the four earlier coats. The test purchases the old coats and accessories before migration and compares the entire wallet ledger and remaining balances afterward. Ginger changes to Honey. The migration makes no debit or refund.
+- The client and catalog migration are still local. Staging rollout and the checks in the previous entry remain pending.
 
 ### Copy this entry for every work session
 

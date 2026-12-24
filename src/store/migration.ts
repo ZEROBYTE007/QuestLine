@@ -1,6 +1,7 @@
 import type { Game, Roadmap } from '../types/game'
 import { validateIdentities } from '../backend/steps'
 import { day, initial } from '../data/mockData'
+import { companionFor } from '../data/companions'
 import { cleanChats } from '../data/social'
 import { start, team } from '../world'
 import { upgrade } from './progress'
@@ -12,8 +13,9 @@ export const saveKey = 'questline.v' + saveVersion
 export const demoKey = saveKey + '.demo'
 const versions = [saveKey, 'questline.v5.7', 'questline.v5.6', 'questline.v5.5', 'questline.v5.4', 'questline.v5.3', 'questline.v5.2', 'questline.v5.1', 'questline.v5', 'questline.v2']
 
-export function freshGame(): Game {
+export function freshGame(demo = false): Game {
   const game = start(upgrade(initial()))
+  if (!demo) game.profile.catName = game.profile.outfit.coat
   const solo = team()
   return { ...game, version: saveVersion, squad: solo, teams: { [game.maps[0].id]: solo } }
 }
@@ -25,7 +27,7 @@ export function personalGame(profile: Game['profile'], map: Roadmap): Game {
     ...newProgression(), version: saveVersion, personal: true, demo: false,
     profile: {
       ...newProfile(), id: profile.id, name: profile.name, username: profile.username,
-      catName: profile.catName, catStyle: profile.catStyle, outfit: { ...profile.outfit }, theme: profile.theme,
+      catName: profile.catName, catStyle: profile.catStyle, outfit: { ...profile.outfit, coat: companionFor(profile.outfit.coat) }, theme: profile.theme,
       accent: profile.accent, goal: profile.goal, tourDone: false,
     },
     maps: [map], active: 0, squad: solo, teams: { [map.id]: solo },
@@ -57,7 +59,7 @@ export function migrate(value: unknown): Game {
     profile: {
       ...defaults.profile, ...saved.profile,
       catStyle,
-      outfit: { ...defaults.profile.outfit, ...saved.profile?.outfit },
+      outfit: { ...defaults.profile.outfit, ...saved.profile?.outfit, coat: companionFor(saved.profile?.outfit?.coat) },
     },
     stats: { ...defaults.stats, ...saved.stats },
     proofs: saved.proofs ?? [],
@@ -129,7 +131,7 @@ export type LoadedGame = {
 
 export function loadGame(storage: () => StorageAccess, demo = false): LoadedGame {
   const currentKey = demo ? demoKey : saveKey
-  const empty = () => ({ ...freshGame(), demo })
+  const empty = () => ({ ...freshGame(demo), demo })
   let original: string | null = null
   let recovery: string | undefined
   let blocked = false

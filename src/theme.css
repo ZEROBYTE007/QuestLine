@@ -7,6 +7,16 @@
   --accent-on-ink: var(--accent-light);
   --accent-tint: color-mix(in srgb, var(--accent) 15%, var(--card));
 }
+:root[data-theme=Light] :is(
+  .box, .journey .tools, .inspector .milestone,
+  .studio-outline, .studio-panel, .studio-zoom,
+  .studio-node:not(:hover, [data-active=true], [data-match=true]),
+  .sheet, .certificate, .tip-card, .full-chat, .conversations,
+  .identity, .profile-panel, .season-level
+) {
+  border-color: #111;
+  border-width: 2px;
+}
 :root[data-theme=Dark] {
   color-scheme: dark;
   --color-paper: #181918;
@@ -50,7 +60,6 @@ body, #root {
   color: var(--ink);
 }
 :root[data-theme=Dark] :is(.brand img,.hud .laurel) {filter:invert(1);mix-blend-mode:screen}
-:root[data-theme=Dark] .ripple-canvas {opacity:.4}
 :root[data-theme=Dark] .milestone {background-image:none;color:var(--ink)}
 :root[data-theme=Dark] .current .phase-face code {background:var(--paper);color:var(--ink)}
 option {background:var(--card);color:var(--ink)}

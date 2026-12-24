@@ -205,7 +205,7 @@ export const useGame = create<Store>((raw, get) => {
     const prior=writer.serialized()
     if (!demo && !writer.resetPersonal()) return get().notify('Could not reset the save. Reload and try again.')
     void removeUnusedImages(get().game,prior)
-    const reset = demo ? awardProfile({ ...freshGame(), demo }) : freshGame()
+    const reset = demo ? awardProfile({ ...freshGame(true), demo }) : freshGame()
     raw({
       game: reset, setup: demo ? undefined : 'welcome',
       recovery: undefined,

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createId } from './src/lib/id'
 import { installNavigation } from './src/navigation'
 import { ErrorBoundary } from './src/components/Recovery'
-import { demoKey, freshGame, loadGame, saveKey } from './src/store/migration'
+import { demoKey, freshGame, loadGame, migrate, saveKey } from './src/store/migration'
 import { gameWriter } from './src/store/persistence'
 import { goalFor, levelFor } from './src/store/profile'
 import { useGame, flushSave, rank } from './src/store/useGameStore'
@@ -16,6 +16,14 @@ export async function verifyStability() {
   const id = createId({ getRandomValues: crypto.getRandomValues.bind(crypto) } as Crypto)
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   const game = freshGame()
+  for (const [coat, replacement] of Object.entries({ Panda: 'Pip', Tuxedo: 'Tux', Tabby: 'Pebble', Ginger: 'Honey' })) {
+    const outfit = { ...game.profile.outfit, coat, collar: 'Rose', accessory: 'Glasses' }
+    const profile = { ...game.profile, outfit, catName: 'Biscuit', coins: 70, owned: ['Glasses'],
+      wallet: [{ day: 7, label: 'Glasses', amount: -150 }] }
+    const restored = migrate({ ...game, profile })
+    assert.deepEqual(restored.profile, { ...profile, outfit: { ...outfit, coat: replacement } })
+    assert.deepEqual(migrate(restored).profile, restored.profile)
+  }
   const partial = JSON.stringify({ ...game, version: undefined, profile: { name: 'Kai', outfit: { coat: 'Panda' } } })
   for (const version of ['5.6', '5.5', '5.4', '5.3', '5.2', '5.1', '5', '2']) {
     const saved = new Map([[saveKey, '{broken'], ['questline.v' + version, partial]])
@@ -24,7 +32,7 @@ export async function verifyStability() {
       setItem: (key, val) => { saved.set(key, val) },
     }))
     assert.equal(restored.game.profile.name, 'Kai')
-    assert.equal(restored.game.profile.outfit.coat, 'Panda')
+    assert.equal(restored.game.profile.outfit.coat, 'Pip')
     assert.equal(restored.game.profile.outfit.effect, 'No effect')
     assert.equal(restored.game.profile.accent, 'Gold')
     assert.equal(restored.game.version, '5.8')
@@ -154,7 +162,7 @@ export async function verifyStability() {
   assert.equal(personal.profile.coins, 0)
   assert.equal(personal.profile.tourDone, false)
   assert.equal(goalFor(personal), 100)
-  assert.equal(personal.profile.outfit.coat, 'Tabby')
+  assert.equal(personal.profile.outfit.coat, 'Pebble')
   assert.equal(JSON.parse(localStorage.getItem(saveKey)!).profile.catName, 'Kumo')
   state().updateProfile({goal:400,tourDone:true})
   state().save({daily:120,xp:120,lifetimeXp:120})

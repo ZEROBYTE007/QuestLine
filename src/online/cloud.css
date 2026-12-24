@@ -6,7 +6,17 @@ body {margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 'Inter Var
 header,.identity,.map-link {justify-content:space-between}
 header {margin-bottom:32px}
 .brand {font-size:23px;font-weight:780;letter-spacing:-.055em}
-.brand img {width:34px;border-radius:50%}
+.brand img {width:34px}
+.online-companion {
+  --card:white;--soft:var(--line);--accent:#d9b45e;--accent-ink:var(--gold);--font-mono:monospace;
+  display:grid;grid-template-columns:minmax(215px,1fr) minmax(0,1.25fr);align-items:center;gap:24px
+}
+.online-cat {display:grid;place-items:center}
+.online-companion h2 {margin:0 0 12px}
+.online-companion select {min-width:0;flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:white}
+.online-companion .cat-options button {border:0;background:transparent}
+.online-companion .cat-options button[aria-pressed=true] {background:white}
+.online-companion .cat-poses {margin-top:12px}
 svg {width:17px;height:17px;flex:none}
 button,a {font:inherit;font-weight:600;font-size:14px;color:inherit;cursor:pointer;justify-content:center;min-height:43px}
 button {background:white;border:1px solid var(--line);padding:8px 15px;border-radius:12px}
@@ -46,6 +56,8 @@ li {border-top:1px solid var(--line);padding:14px 0}
 .task>svg {color:var(--gold)}
 h3 {font-size:16px;font-weight:600}
 @media(max-width:660px) {
+  .online-companion {grid-template-columns:minmax(0,1fr);gap:10px}
+  .online-companion .tools button {padding-inline:6px}
   .cloud {padding-top:14px}
   .brand {font-size:20px}
   .brand img {width:29px}

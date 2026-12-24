@@ -1,6 +1,6 @@
 import {
   ReactFlow, ReactFlowProvider, Handle, Position, ViewportPortal,
-  useReactFlow, MarkerType, Background, type Node, type NodeProps, type XYPosition,
+  useReactFlow, MarkerType, type Node, type NodeProps, type XYPosition,
   type Connection, type Edge, useViewport, BaseEdge, type EdgeProps
 } from '@xyflow/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { studioEnd, qAsk } from '../../store/history'
 import { canEdit } from '../../world'
 import type { SkillNode } from '../../types/game'
 import { CatJumpOverlay } from '../cat/CatJumpOverlay'
+import { RippleDotGrid } from '../map/RippleDotGrid'
 import { CreativeToolbar } from './CreativeToolbar'
 import { Outline } from './Outline'
 import { NodeInspector } from './NodeInspector'
@@ -70,6 +71,10 @@ function Bridge({sourceX:x,sourceY:y,targetX:u,targetY:v,...e}:EdgeProps) {
 }
 const edgeTypes={branch:Branch,spine:Spine,bridge:Bridge}
 function Scale(){const {zoom}=useViewport();return <code>{Math.round(zoom*100)}%</code>}
+function StudioGrid() {
+  const viewport = useViewport()
+  return <RippleDotGrid viewport={viewport}/>
+}
 
 function Graph(){
   const {game,selected,set,map,patch,searchHit,searchMatches,notify,page}=useGame(), m=active(game)
@@ -106,7 +111,7 @@ function Graph(){
     if(!el||!points.size)return
     const coords=[...positionsFor(active(useGame.getState().game),mobile).values()]
     const xs=coords.map(p=>p.x),ys=coords.map(p=>p.y)
-    const x=Math.min(...xs)-width/2-28,y=Math.min(...ys)-height/2-110
+    const x=Math.min(...xs)-width/2-28,y=Math.min(...ys)-height/2-145
     const w=Math.max(...xs)+width/2+28-x,h=Math.max(...ys)+height/2+80-y
     pan(x+w/2,y+h/2,Math.min(1.21,el.clientWidth/w,el.clientHeight/h),animate?duration:0)
   }
@@ -196,6 +201,7 @@ function Graph(){
     <div className="studio-body">
       {left&&<Outline index={index} focus={focus} close={()=>showLeft(false)}/>}
       <div className={'studio-canvas '+(edit?'editing':'')} ref={canvas}>
+        <StudioGrid/>
         <ReactFlow<Card> nodes={nodes} edges={edges} nodeOrigin={[.5,.5]} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
           style={{background:'transparent'}} minZoom={.004} maxZoom={2.4}
           onlyRenderVisibleElements={nodes.length>60}
@@ -216,7 +222,6 @@ function Graph(){
           onPaneClick={()=>set({selected:'',searchHit:undefined})}
           onEdgeClick={(event,e)=>{if(edit){event.stopPropagation();qAsk('edge',e.id)}}}
           proOptions={{hideAttribution:true}}>
-          <Background color="var(--line)" gap={21} size={1.1}/>
           <ViewportPortal>{nodes.length>0&&<CatJumpOverlay positions={Object.fromEntries(nodes.map(n=>[n.id,n.position]))}/>}</ViewportPortal>
         </ReactFlow>
         <div className="studio-zoom">

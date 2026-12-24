@@ -1,4 +1,5 @@
 import { createId } from '../lib/id'
+import { companionItems } from '../data/companions'
 import type { Game } from '../types/game'
 import type { MessageData } from '../data/social'
 export { levelFor, levelProgress } from './season'
@@ -24,10 +25,7 @@ export function daysToAfford(p: Profile, price: number) {
   return days
 }
 export const wardrobe = [
-  { slot: 'coat', name: 'Tuxedo', price: 0 },
-  { slot: 'coat', name: 'Tabby', price: 0 },
-  { slot: 'coat', name: 'Panda', price: 0 },
-  { slot: 'coat', name: 'Ginger', price: 500 },
+  ...companionItems,
   { slot: 'collar', name: 'No collar', price: 0 },
   { slot: 'collar', name: 'Sage', price: 0 },
   { slot: 'collar', name: 'Rose', price: 0 },
@@ -49,7 +47,7 @@ export function newProfile() {
     goal: dailyGoal, tourDone: true, title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
     catName: 'Mochi', catStyle: '3D' as '2D' | '3D', coins: 0, claimedDay: -1, owned: [] as string[],
     goalDays: 0, wallet: [] as WalletEntry[],
-    outfit: { coat: 'Tuxedo', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
+    outfit: { coat: 'Honey', collar: 'No collar', accessory: 'None', effect: 'No effect' } as Outfit,
     theme: 'System', accent: 'Gold', visibility: 'Friends', online: true,
     messages: 'Friends only', friendRequests: true, messageRequests: [] as MessageData[],
     approved: [] as string[], animations: true, timer: true, sounds: false,

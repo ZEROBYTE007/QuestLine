@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Compass, HardDrive, PawPrint } from 'lucide-react'
 import { useGame } from '../../store/useGameStore'
 import { CatAvatar } from '../cat/CatAvatar'
+import { CatStyleSwitch } from '../cat/CatStyleSwitch'
 import { OnlineLink } from '../../online/OnlineLink'
 import { Appearance } from '../profile/Preferences'
 import { players } from '../profile/Friends'
 import { Create } from '../../V5'
-import { wardrobe } from '../../store/profile'
+import { companions } from '../../data/companions'
 
-const starters = wardrobe.filter(item => item.slot === 'coat' && item.price === 0)
 const steps = ['identity', 'style', 'journey']
 
 function Identity() {
@@ -16,6 +16,7 @@ function Identity() {
   const [name, setName] = useState(profile.name === 'You' ? '' : profile.name)
   const [handle, setHandle] = useState(profile.username === 'player_' + profile.id.slice(-5).toLowerCase() ? '' : profile.username)
   const [error, warn] = useState('')
+  const [customName, setCustomName] = useState(profile.catName !== profile.outfit.coat)
   function next() {
     const username = handle.trim().replace(/^@/, '').toLowerCase()
     if (!name.trim() || !profile.catName.trim()) return warn('Give yourself and your cat a name.')
@@ -30,19 +31,21 @@ function Identity() {
       <label>Display name<input required maxLength={32} placeholder="Your name" value={name} onChange={e => setName(e.target.value)} /></label>
       <label>Username<input required autoCapitalize="none" spellCheck={false} maxLength={25} placeholder="@username" value={handle} onChange={e => setHandle(e.target.value)} /></label>
     </div>
-    <fieldset className="appearance-options">
+    <CatStyleSwitch />
+    <fieldset className="appearance-options companion-choices">
       <legend>Choose your cat</legend>
-      <div className="choices">{starters.map(({name: coat}) => {
+      <div className="choices">{companions.map(coat => {
         const outfit = { ...profile.outfit, coat }
         const selected = profile.outfit.coat === coat
         return <label className="choice starter-cat" key={coat}>
-          <input type="radio" name="coat" aria-label={coat} checked={selected} onChange={() => updateProfile({outfit})} />
-          <CatAvatar size={72} preview={outfit} />
+          <input type="radio" name="coat" aria-label={coat} checked={selected}
+            onChange={() => updateProfile({outfit, catName: customName ? profile.catName : coat})} />
+          <CatAvatar size={76} preview={outfit} />
           {coat}{selected && <Check aria-hidden />}
         </label>
       })}</div>
     </fieldset>
-    <label>Cat name<input required maxLength={20} value={profile.catName} onChange={e => updateProfile({catName:e.target.value})} /></label>
+    <label>Cat name<input required maxLength={20} value={profile.catName} onChange={e => { setCustomName(true); updateProfile({catName:e.target.value}) }} /></label>
     {error && <p role="alert">{error}</p>}
     <button className="black">Continue <ArrowRight /></button>
   </form>
@@ -86,7 +89,7 @@ export function Welcome() {
         </div>}
         {setup === 'journey' && <Create first />}
         <p className="first-foot">{setup === 'welcome' ? <><HardDrive/> Your progress stays on this device.</> :
-          <><PawPrint/>{profile.catName.trim() || 'Your cat'} · {profile.outfit.coat}</>}</p>
+          <><PawPrint/>{profile.catName.trim() || 'Your cat'} · {profile.catStyle}</>}</p>
       </div>
     </section>
   </div>

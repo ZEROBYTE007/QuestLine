@@ -69,6 +69,7 @@ test('B05 two device adapters share one profile and retry a lost completion resp
       async rpc(name, args) {
         const contracts = {
           bootstrap: [],
+          purchase_item: ['p_item_id', 'p_request_id'],
           get_map: ['p_map_id'],
           save_profile: ['p_expected_handle', 'p_expected_name', 'p_handle', 'p_name', 'p_request_id'],
           complete_task: ['p_map_id', 'p_task_id', 'p_expected_version', 'p_proof', 'p_request_id'],
@@ -96,6 +97,10 @@ test('B05 two device adapters share one profile and retry a lost completion resp
     const b = new CloudAdapter(actor, api)
     const first = await a.bootstrap()
     assert.deepEqual(first.profile, (await b.bootstrap()).profile)
+    const equipped = await a.equipCompanion('Maple')
+    assert.equal(equipped.player.coins, first.player.coins)
+    assert.equal((await b.bootstrap()).profile.cat_style.coat, 'Maple')
+    await assert.rejects(a.equipCompanion('Ginger'), /UNKNOWN_ITEM/)
     await a.saveProfile(first.profile, 'Riley', ' @Cloud_One ')
     assert.equal((await b.bootstrap()).profile.handle, 'cloud_one')
     await assert.rejects(b.saveProfile(first.profile, 'Old tab', 'old'), /STALE_VERSION/)

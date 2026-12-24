@@ -86,7 +86,7 @@ main.studio{--surface:color-mix(in srgb,var(--card) 58%,var(--paper));--rule:col
 .studio .studio-node .react-flow__handle{width:9px;height:9px;border:1.5px solid var(--muted);background:var(--card);opacity:.85}
 .studio .studio-node .react-flow__handle:after{content:'';position:absolute;inset:-6px;border-radius:50%}
 .studio .studio-node .react-flow__handle:hover{background:var(--accent);border-color:var(--accent-ink)}
-.studio .jumper{bottom:7px}
+.studio .jumper{bottom:0}
 .studio .jumper span{font-size:11px}
 .studio .studio-node[data-kind=Boss] .node-meta svg:nth-child(3){color:var(--accent-on-ink)}
 .studio .studio-canvas:not(.editing) .react-flow__handle{opacity:0}
