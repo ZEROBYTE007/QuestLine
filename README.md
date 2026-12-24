@@ -132,3 +132,16 @@ npm run standalone
 The dev server listens on this computer only and prints its address. To open it from a phone on a trusted network, run `npm run dev -- --host`. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML and exercise the compiled app in a simulated DOM. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
 The test suite includes V5.7 save migration in both modes, a 300-node layout and blueprint round trip, graph editing, generated two-page syllabuses, branching graphics, URL annotations, review and cancellation. It also exercises rank thresholds, season changes, XP reversals, gold bonuses, migration, the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.
+## AWS preview handoff (WIP)
+
+Snapshot: the AWS backend and online-profile work is on main at df1f0db. This is a work in progress, not a verified deployment.
+
+Scope: start fresh on AWS in Mumbai (ap-south-1) using free-tier resources only. Preserve the existing Supabase and local-save paths and beta approval gate. The user requested a free preview only; production remains unpublished.
+
+Completed, as reported by Codex: the preview database migration succeeded, all 18 public tables had row-level security enabled, and a signed-out request returned no player data. Locally, 53 schema checks passed; the Amplify test covered email verification, denial before approval, roadmap creation, XP, retry, undo, revocation and sign-out. The local sign-in page and app tests passed, and the preview source was uploaded.
+
+Stopped: the first hosted web build failed because the config check expected a local emulator key instead of AWS's hosted publishable key. Codex then edited vite.config.ts and package.json, but hit its usage limit before reporting a successful rebuild. Confirm the fix and current preview build status rather than assuming deployment succeeded.
+
+Next steps: verify the hosted build configuration and rebuild the preview, then test the hosted sign-in, approval gate, first roadmap and player data isolation end to end. Keep production unpublished and do not commit credentials.
+
+Test gap: package.json references tests/online/aws.mjs for test:aws:browser, but that file was absent from this checkout. Restore or implement it and verify the script before relying on browser-test results.
