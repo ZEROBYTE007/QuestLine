@@ -145,3 +145,9 @@ Stopped: the first hosted web build failed because the config check expected a l
 Next steps: verify the hosted build configuration and rebuild the preview, then test the hosted sign-in, approval gate, first roadmap and player data isolation end to end. Keep production unpublished and do not commit credentials.
 
 Test gap: package.json references tests/online/aws.mjs for test:aws:browser, but that file was absent from this checkout. Restore or implement it and verify the script before relying on browser-test results.
+
+### Preview update (2026-12-24)
+
+The next hosted build passed config validation but failed with EMFILE while Rollup opened lucide-react icons. `vite.config.ts` now caps `maxParallelFileOps` at 32. The subsequent preview build and deployment succeeded; migrations reported 0 applied and 1 skipped, and the preview returned HTTP 200. Production remains unpublished.
+
+Locally, `npm run test:aws` passed 53 checks and `npm run build` passed with a chunk-size warning. The hosted landing page, demo, and sign-in form rendered; empty email validation worked. Hosted sign-in, the approval gate, first roadmap, and player isolation remain unverified. The user requested no sign-in testing now.

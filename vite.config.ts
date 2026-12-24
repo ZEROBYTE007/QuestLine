@@ -30,7 +30,7 @@ export default defineConfig({
     ...(awsUrl ? { 'import.meta.env.VITE_ONLINE_ENABLED': JSON.stringify('true') } : {}),
   },
   base: './',
-  build: awsUrl ? { outDir: 'build/aws', emptyOutDir: true } : { emptyOutDir: false },
+  build: { ...(awsUrl ? { outDir: 'build/aws', emptyOutDir: true } : { emptyOutDir: false }), rollupOptions: { maxParallelFileOps: 32 } },
   resolve: { alias: { '@': rootDir } },
   // Serve on this computer only. To test from a phone on a trusted network, run `npm run dev -- --host`.
   server: { host: '127.0.0.1', port: 3000 },
