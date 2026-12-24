@@ -1,32 +1,39 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Circle, Map as MapIcon, Pencil } from 'lucide-react'
-import type { CloudCommand, CloudSession } from '../backend/cloud'
+import { useUsername } from './Username'
+import type { CloudAdapter, CloudCommand, CloudSession } from '../backend/cloud'
 import type { MapSnapshot } from '../backend/contracts'
 
 export function Account({
+  usernameApi,
+  saveError,
   account,
   busy,
   onSave,
 }: {
+  usernameApi?:CloudAdapter|null
+  saveError?:string
   account: CloudSession
   busy: boolean
   onSave: (name: string, handle: string) => void
 }) {
   const { profile, preferences, player } = account
   const [editing, edit] = useState(false)
-  useEffect(() => edit(false), [profile])
+  const [handle,change]=useState(profile.handle)
+  const claim=useUsername({value:handle,change,api:editing?usernameApi:null,current:profile.handle,disabled:busy,saveError})
+  useEffect(() => {edit(false);change(profile.handle)}, [profile])
   return (
     <section className="account">
       <div className="identity">
         <div>
-          <span className="eyebrow">Player · {profile.player_code}</span>
+          <span className="eyebrow">Profile</span>
           <h1>{profile.display_name}</h1>
           <p>
             @{profile.handle} · {preferences.visibility}
           </p>
         </div>
         {player && !editing && (
-          <button onClick={() => edit(true)} disabled={busy}>
+          <button onClick={() => {change(profile.handle);edit(true)}} disabled={busy}>
             <Pencil /> Edit profile
           </button>
         )}
@@ -36,24 +43,15 @@ export function Account({
           onSubmit={(event) => {
             event.preventDefault()
             const values = new FormData(event.currentTarget)
-            onSave(String(values.get('name')), String(values.get('handle')))
+            if(!claim.blocked)onSave(String(values.get('name')),claim.username)
           }}
         >
           <label>
             Display name
             <input name="name" required maxLength={32} defaultValue={profile.display_name} />
           </label>
-          <label>
-            Handle
-            <input
-              name="handle"
-              required
-              maxLength={25}
-              pattern="@?[A-Za-z0-9_]{3,24}"
-              defaultValue={profile.handle}
-            />
-          </label>
-          <button className="primary" disabled={busy}>
+          {claim.field}
+          <button className="primary" disabled={claim.blocked||busy}>
             Save profile
           </button>
           <button type="button" onClick={() => edit(false)}>

@@ -6,7 +6,7 @@ import { ProofImage } from '../ProofImage'
 import { updateSocial, useSocial } from './useSocial'
 
 // Keep the player's own work accessible without rendering simulated conversations.
-function Notebook() {
+export function Notebook() {
   const {threads, posts} = useSocial()
   const [text, edit] = useState('')
   const entries = [...posts, ...threads.filter(t => t.id === 'Notes').flatMap(t => t.items)].filter(item => item.author === 'You')
@@ -36,16 +36,10 @@ function Notebook() {
   </div>
 }
 
-export function Community({arena=false}: {arena?: boolean}) {
-  const g = useGame(s => s.game)
+export function Community() {
+  const profile = useGame(s => s.game.profile)
   return <section className="view ql-community">
-    <h1>{arena ? 'Arena' : 'Social'}</h1>
-    {arena && <div className="ql-local">
-      <h2>{g.profile.name} · On this device</h2>
-      <div className="ql-bar"><b>{g.lifetimeXp} lifetime XP</b><b>{g.daily} XP today</b><b>{g.streak} day streak</b></div>
-      <p>The leaderboard uses online XP shared by your friends.</p>
-    </div>}
-    <Connect profile={g.profile} arena={arena}/>
-    {!arena && <Notebook/>}
+    <h1>Social</h1>
+    <Connect profile={profile}/>
   </section>
 }

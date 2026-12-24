@@ -35,7 +35,7 @@ export function personalGame(profile: Game['profile'], map: Roadmap): Game {
   return start(upgrade({
     ...newProgression(), version: saveVersion, personal: true, demo: false,
     profile: {
-      ...newProfile(), id: profile.id, name: profile.name, username: profile.username,
+      ...newProfile(), id: profile.id, linked: !!profile.linked, name: profile.name, username: profile.username,
       catName: profile.catName, catStyle: profile.catStyle, outfit: { ...profile.outfit, coat: companionFor(profile.outfit.coat) }, theme: profile.theme,
       accent: profile.accent, goal: profile.goal, tourDone: false,
     },

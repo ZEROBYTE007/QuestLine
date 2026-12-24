@@ -1,3 +1,5 @@
+@import './username.css';
+
 .ql-connect,.ql-friends,.ql-community,.ql-group,.ql-local {
   display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);
   font-size:14px;line-height:1.5;overflow-wrap:anywhere;color:var(--ink)
@@ -14,6 +16,8 @@ dialog.ql-dialog {width:min(94vw,660px);max-height:90dvh;padding:0;border:1px so
 .ql-connect .ql-friends,.ql-group,.ql-foot {padding-top:16px;border-top:1px solid var(--line)}
 .ql-bar,.ql-buttons {display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
 .ql-bar {justify-content:space-between}
+.email-options {flex-basis:100%;grid-column:1/-1}
+.email-options button {min-height:40px;flex:1}
 .ql-bar>div {min-width:0}
 .ql-share {background:var(--soft,#f6f4ef);padding:15px;border-radius:16px}
 :is(.ql-connect,.ql-friends,.ql-local) h2 {display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:-.04em;font-weight:700;font-size:22px;line-height:1.2;margin:0}
@@ -33,6 +37,23 @@ dialog.ql-dialog {width:min(94vw,660px);max-height:90dvh;padding:0;border:1px so
   display:block;color:inherit;background:var(--card,#fff);padding:10px 12px;min-height:44px;
   border:1px solid var(--line);border-radius:12px;font-size:16px;font-weight:450;min-width:0;width:100%
 }
+.profile-quick {margin-block:4px;border:2px solid var(--ink);border-radius:18px}
+.profile-quick .ql-quick label {min-width:min(230px,100%)}
+.profile-quick .ql-friends {padding:0;border:0}
+.ql-friends .ql-quick button {min-height:44px}
+.ql-friends .ql-share {padding:12px 15px}
+.ql-incoming {display:grid;gap:10px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.ql-incoming .ql-bar {padding:12px;background:var(--soft);border-radius:14px}
+.ql-incoming .ql-buttons button {min-height:42px;padding-inline:10px}
+.ql-incoming .ql-buttons button:first-child {background:var(--ink);color:var(--card);border-color:transparent}
+.ql-account {display:grid;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.ql-friends:first-child {border-top:none;padding-top:0}
+@media(max-width:380px){
+  .ql-incoming .ql-buttons {width:100%}
+  .ql-incoming .ql-buttons button {flex:1;padding-inline:4px;font-size:13px}
+}
+.ql-friends .ql-share strong {font-size:15px}
+.ql-friends .ql-share p {font-size:13px}
 .ql-friends summary,.ql-local summary {cursor:pointer;font-weight:550;padding-block:8px}
 .ql-friends details[open]>*+* {margin-top:10px}
 .ql-connect .ql-bar,.ql-friends .ql-bar {min-width:0;max-width:100%}

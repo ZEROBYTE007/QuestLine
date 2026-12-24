@@ -48,7 +48,10 @@ export function Friends() {
     <div className="profile-filters">{['My friends','Find players','Blocked'].map(f =>
       <button key={f} aria-pressed={filter === f} onClick={() => { choose(f); search(''); more(15) }}>{f}</button>)}</div>
     <label className="player-search"><Search /><input type="search" placeholder="Search by username or 10-character ID" aria-label="Search players" value={query} onChange={e => search(e.target.value)} /></label>
-    <p className="local-note">Players are simulated. Messages and invites stay on this device.</p>
+    <p className="local-note">Demo players only. Messages and invites stay on this device.</p>
+    <button className="outline-btn" onClick={()=>location.assign(import.meta.env?.VITE_QL_AWS_URL ? '/?online=1' : 'https://preview-odom--questline.amplify.app/?online=1')}>
+      <UserPlus/> Add real friends
+    </button>
     {filter === 'My friends' && !g.friends.length ? <div className="empty-action">Find a player by username or player ID.
       <button className="outline-btn" onClick={() => { choose('Find players'); search('') }}><UserPlus/>Add friend</button>
     </div> : !results.length && <p>{filter === 'My friends' && query ? 'No matching friends. Try Find players.' : 'No players here.'}</p>}

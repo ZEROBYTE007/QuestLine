@@ -1,6 +1,11 @@
 import type { Graph, MapSnapshot, PlayerAdapter, TaskCommand, Change } from './contracts'
 import { isCompanion, type Companion } from '../data/companions'
 
+export type UsernameCheck = {
+  status: 'invalid' | 'available' | 'own' | 'taken' | 'reserved'
+  suggestions: string[]
+}
+
 export interface Identity {
   user_id: string
   handle: string
@@ -141,6 +146,10 @@ export class CloudAdapter implements PlayerAdapter {
     return { playerId, xp, lifetimeXp, coins }
   }
 
+  checkUsername(handle:string) {
+    return this.call<UsernameCheck>('username_availability',{p_handle:handle})
+  }
+
   async saveProfile(before: Identity, name: string, handle: string, requestId = crypto.randomUUID()) {
     if (before.user_id !== this.actor) throw Error('FORBIDDEN')
     await this.call('save_profile', {
@@ -226,6 +235,17 @@ export class CloudAdapter implements PlayerAdapter {
   }
   reopenTask(cmd: TaskCommand) {
     return this.transition(cmd, false)
+  }
+
+  friendUpdates(seen: string) {
+    return this.call<{stamp:string; identity?:Pick<Identity,'handle'|'display_name'>;
+      board?:FriendSnapshot & {sharing:boolean; cards:Record<string,unknown>}}>('friend_updates',{p_seen:seen})
+  }
+
+  friendLink(token:string, issue:boolean) {
+    return this.call<{handle?:string;already?:boolean}>('friend_link',{
+      p_token:token, p_issue:issue, p_request_id:crypto.randomUUID(),
+    })
   }
 
   raceBoard() {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Provider } from '../backend/provider'
+import { pendingInvite,clearInvite } from './invite'
 import { useSession } from './useSession'
 import { useGame, active } from '../store/useGameStore'
 import { team } from '../world'
@@ -33,46 +34,136 @@ function useHome(provider:Provider) {
   const requests=(board?.people.filter(p=>p.state==='received').length??0)+(board?.maps.filter(m=>!m.outgoing&&!m.joined).length??0)
   const snapshot=useMemo(()=>homeSnapshot(g,code),[g,code])
   const body=sharing?JSON.stringify(snapshot):''
-  async function refresh() {
-    if(!api) return
+  const previousPeople=useRef<Friend[]|undefined>(undefined)
+  useEffect(()=>{
+    const before=previousPeople.current
+    previousPeople.current=board?.people
+    if(!before || !board)return
+    const accepted=board.people.find(p=>p.state==='friends' && before.some(x=>x.code===p.code&&x.state==='sent'))
+    const received=board.people.find(p=>p.state==='received' && !before.some(x=>x.code===p.code))
+    if(accepted)useGame.getState().notify('@'+accepted.handle+' accepted your friend request')
+    else if(received)useGame.getState().notify('Friend request from @'+received.handle+' · Open Social')
+  },[board])
+
+  const stamp=useRef('')
+  const reading=useRef(false)
+  const [ticket,setTicket]=useState(pendingInvite)
+  const [linkStatus,report]=useState('')
+  const [linkRetry,tryLink]=useState(0)
+  const person=account?.profile
+  const needsName=!!person && person.display_name==='Player' && /^player_[a-f0-9]{12}$/.test(person.handle)
+  const ready=!!person && !needsName
+
+  // The approved username is canonical. Internal save and membership keys
+  // stay stable across renames and are never used as a second public ID.
+  useEffect(()=>{
+    if(!person || needsName || g.demo) return
+    const p=useGame.getState().game.profile
+    if(p.username!==person.handle || p.name!==person.display_name || !p.linked)
+      useGame.getState().updateProfile({username:person.handle,name:person.display_name,linked:true})
+  },[person?.handle,person?.display_name,needsName,g.demo,g.profile.username,g.profile.name,g.profile.linked])
+
+  async function refresh(background=false) {
+    if(!api || (background && reading.current)) return
     const id=++loadId.current
+    reading.current=true
     try {
-      const result=await api.raceBoard()
+      const result=await api.friendUpdates(stamp.current)
       if(id!==loadId.current||auth.current.current!==api) return
-      show({code,board:{...result,cards:readCards(result.cards)},at:Date.now()})
+      if(result.board){
+        const board={...result.board,cards:readCards(result.board.cards)}
+        stamp.current=result.stamp
+        show({code,board,at:Date.now()})
+        const p=result.identity
+        if(p && (p.handle!==person?.handle || p.display_name!==person?.display_name))
+          auth.syncIdentity(api.playerId,p)
+      }
       warn('')
     } catch(err) {
       if(id!==loadId.current || auth.current.current!==api)return
-      show(undefined)
-      warn('Unable to refresh friends. Check your connection and retry.')
-      if(['FORBIDDEN','SIGN_IN_REQUIRED'].includes(message(err))) void auth.connect(null)
-    }
+      stamp.current=''
+      if(['FORBIDDEN','SIGN_IN_REQUIRED'].includes(message(err))){
+        show(undefined)
+        void auth.connect(null)
+      }else{
+        // Keep the last same-account snapshot and any unfinished request.
+        warn('Can’t refresh friends. We’ll retry automatically.')
+      }
+    } finally { if (id===loadId.current) reading.current=false }
   }
   useEffect(()=>{
     last.current=''
+    stamp.current=''
     show(undefined)
     warn('')
     setSyncError('')
+    report('')
     visit('')
     if(api) void refresh()
-    return ()=>{loadId.current++}
+    return ()=>{loadId.current++; reading.current=false}
   },[api])
   useEffect(()=>{
     if(!api)return
     const visible=()=>!document.hidden && navigator.onLine
-    const update=()=>{if(visible()){void refresh();tick(i=>i+1)}}
-    const live=page==='Map'||page==='Arena'||page==='Social'||page==='Profile'||page==='Squad'||!!dialog
-    const id=window.setInterval(()=>{if(visible() && live) void refresh()},30000)
+    const update=()=>{if(visible()){void refresh(true);tick(i=>i+1)}}
+    const offline=()=>{
+      loadId.current++
+      reading.current=false
+      warn('You’re offline. Friends will update when you reconnect.')
+    }
+    if(!navigator.onLine)offline()
+    window.addEventListener('offline',offline)
+    const live=page==='Map'||page==='Arena'||page==='Social'||page==='Profile'||!!dialog||!!setup
+    const id=window.setInterval(()=>{if(visible()) void refresh(true)},error?12000:live?2000:8000)
     document.addEventListener('visibilitychange',update)
     window.addEventListener('online',update)
+    window.addEventListener('focus',update)
     return ()=>{
       window.clearInterval(id)
       document.removeEventListener('visibilitychange',update)
+      window.removeEventListener('offline',offline)
       window.removeEventListener('online',update)
+      window.removeEventListener('focus',update)
     }
-  },[api,page,dialog])
+  },[api,page,dialog,setup,error,person?.handle,person?.display_name])
+
+  function dismissLink(){
+    clearInvite()
+    setTicket('')
+    report('')
+  }
   useEffect(()=>{
-    if (!api||!sharing||last.current===body) return
+    if(!api || !ready || !ticket)return
+    let running=false
+    const redeem=async()=>{
+      if(document.hidden || running || auth.current.current!==api)return
+      running=true
+      report('Connecting with your friend…')
+      try{
+        const reply=await api.friendLink(ticket,false)
+        if(auth.current.current!==api)return
+        dismissLink()
+        report(reply.already?'Already friends with @'+reply.handle:'You’re now friends with @'+reply.handle)
+        await refresh()
+      }catch(e){
+        if(auth.current.current!==api)return
+        const reason=message(e)
+        if(reason==='NETWORK'||reason==='RATE_LIMITED'||reason==='SIGN_IN_REQUIRED'){
+          report('Couldn’t open this invitation. Please retry.')
+          return
+        }
+        dismissLink()
+        report(reason==='SELF_REQUEST'?'This is your own invite link.':
+          reason==='LINK_EXPIRED'?'This invite was used or expired. Ask for a new link.':
+          'Unable to connect. Check that both players allow friend requests.')
+      }
+    }
+    void redeem()
+    document.addEventListener('visibilitychange',redeem)
+    return ()=>document.removeEventListener('visibilitychange',redeem)
+  },[api,ready,ticket,linkRetry])
+  useEffect(()=>{
+    if (!api||!sharing||last.current===body||!navigator.onLine) return
     const source=g.race!.source
     const id=window.setTimeout(()=>{
       queue.current=queue.current.then(async()=>{
@@ -80,6 +171,7 @@ function useHome(provider:Provider) {
         send(true)
         try{
           await api.publishRace('sync',source,snapshot.summary,snapshot.tracks)
+          if(auth.current.current!==api)return
           last.current=body
           setSyncError('')
         }catch(e){
@@ -94,6 +186,14 @@ function useHome(provider:Provider) {
     },500)
     return ()=>clearTimeout(id)
   },[body,api,sharing,retry,g.race?.source])
+
+  useEffect(()=>{
+    if(!sharing || !syncError || last.current===body || !navigator.onLine || document.hidden)return
+    const timer=window.setTimeout(()=>{
+      if(navigator.onLine && !document.hidden)tick(i=>i+1)
+    },30000)
+    return ()=>window.clearTimeout(timer)
+  },[syncError,sharing,body,retry])
 
   async function action(job:()=>Promise<void>) {
     if(!api||working)return false
@@ -171,7 +271,7 @@ function useHome(provider:Provider) {
     await api!.friendAction('invite',person.code,id)
     useGame.getState().notify('Invited @'+person.handle+' to '+m.title)
   })
-  return {auth,provider,account,api,code,board,at:state?.at,error,syncError,working,sending,sharing,
+  return {auth,provider,account,api,code,board,ready,needsName,ticket,linkStatus,dismissLink,retryLink:()=>tryLink(i=>i+1),at:state?.at,error,syncError,working,sending,sharing,
     friends,requests,friend,visit,refresh,invite,openMap,enter,toggle,summary:snapshot.summary,
     retry:()=>{tick(i=>i+1);void refresh()}}
 }

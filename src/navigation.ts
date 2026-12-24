@@ -3,7 +3,7 @@ import type { Page } from './types/game'
 
 type State = ReturnType<typeof useGame.getState>
 const pages: Page[] = ['Map', 'Daily', 'Quests', 'Squad', 'Studio', 'Social', 'Arena', 'Profile']
-const tabs = ['Overview', 'Friends', 'Inbox', 'Cat Studio'] as const
+const tabs = ['Overview', 'Friends', 'Inbox', 'Notes', 'Cat Studio'] as const
 const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 
 export function routeFor({ page, profileTab }: Pick<State, 'page' | 'profileTab'>) {

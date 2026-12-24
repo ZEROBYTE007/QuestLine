@@ -120,6 +120,8 @@ function Session({ provider, code }: { provider: Provider; code: string | null }
       {problem}
       <div aria-busy={busy}>
         <Account
+          usernameApi={provider.sendCode ? current.current : null}
+          saveError={error}
           account={view.account}
           busy={busy}
           onSave={(name, handle) =>

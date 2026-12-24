@@ -45,7 +45,7 @@ export function ShareSettings({mini=false}:{mini?:boolean}){
         <button onClick={()=>setReview(false)}>Close</button>
       </div>
     </>}
-    {!mini && <Status/>}
+    {!mini && !home.error && <Status/>}
   </div>
 }
 
@@ -80,7 +80,7 @@ function VisitBody({person}:{person:Friend}) {
   return <>
     <div className="race-identity">
       {s && <CatAvatar preview={s.cat} size={76} interactive/>}
-      <div><h2>{person.name}</h2><p>@{person.handle} · {person.code}</p>
+      <div><h2>{person.name}</h2><p>@{person.handle}</p>
       {s && <b>Lv. {level(s.life)} · {formatXP(s.life)} lifetime XP</b>}</div>
     </div>
     <Invite person={person}/>
@@ -244,7 +244,7 @@ export function RaceArena(){
         </div>
         <RaceList group={group} metric={metric}/>
         <p className="race-note">Equal scores share a rank. Each cat has its own lane.</p>
-        {!h?.account&&<Status/>}
+        {(!h?.account||h.error)&&<Status/>}
       </div>
       <div className="race-rail">
         <div className="box race-main"><h2>Rank ladder</h2>

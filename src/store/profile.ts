@@ -44,7 +44,7 @@ export type Outfit = Record<Item['slot'], string>
 export function newProfile() {
   const id = 'Q' + createId().replaceAll('-', '').slice(0, 8).toUpperCase() + crypto.getRandomValues(new Uint8Array(1))[0] % 10
   return {
-    id, name: 'You', username: 'player_' + id.slice(-5).toLowerCase(), bio: '', status: '',
+    id, linked:false, name: 'You', username: 'player_' + id.slice(-5).toLowerCase(), bio: '', status: '',
     goal: dailyGoal, tourDone: true, title: 'Explorer', badges: ['Explorer'], banner: '', photo: '', usePhoto: false,
     catName: 'Mochi', catStyle: '3D' as '2D' | '3D', coins: 0, claimedDay: -1, owned: [] as string[],
     goalDays: 0, wallet: [] as WalletEntry[],

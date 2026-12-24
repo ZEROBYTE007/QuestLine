@@ -17,9 +17,11 @@ Open the URL Vite prints. If startup reports a missing package such as `three`, 
 
 Run `npm test` for the offline suite, including the AWS migration and legacy database contracts. The [AWS preview guide](docs/AWS.md) covers setup, browser checks, approval, deployment and free plan limits. Plain `npm run dev` starts the local app. The [Supabase setup](supabase/README.md) remains available for legacy development.
 
-In the AWS preview, choose **Sign in or sign up** on Welcome, or open **Social** or **Profile → Friends** after creating a local profile. Verify your email and, once approved, choose **Save online profile** to use your local name and username online. Signing in leaves your device saves separate. **Back to local app** keeps your online session in this tab. Use **Sign out** on a shared device.
+In the AWS preview, choose **Sign in or sign up** on Welcome, or open **Social** or **Profile → Friends** after creating a local profile. Verify your email and, once approved, reserve your unique @username. Your display name is separate. Signing in leaves your device saves separate. The AWS session is shared across tabs on the same site in this browser. Use **Sign out** on a shared device.
 
-On **Map**, use **Add friend** in the sidebar or open **Arena → Add friend**. Send your invite link or enter an exact online @username or ID. Once accepted, select a friend and choose **Invite to this quest**. Your friend can join from the request panel. Both players can turn on **Share my progress** to see their cats on the same map. Each player completes their own tasks.
+Usernames have 3–24 letters, digits or underscores and ignore capitalization. After beta approval, signup and **Profile → Edit profile** check availability as you type. Tap a suggestion to try it. Display names can repeat. A username is reserved for you only when you save it.
+
+On **Profile**, enter a friend's @username and choose **Send request**. They can accept right there. **Copy invite link** makes a private single-use invitation valid for seven days. Opening it while signed in automatically connects approved players. Once connected, select a friend and choose **Invite to this quest**. Your friend can join from the request panel. Both players can turn on **Share my progress** to see their cats on the same map. Each player completes their own tasks.
 
 **Arena** compares season XP, today's XP or goal completion. **This quest** keeps the race on your current map when someone switches goals. Select a friend to see their activity year, skill radar, rank history and shared topic checklists. Sharing uses device-reported progress. A refresh button updates the view immediately. See the [preview guide](docs/AWS.md) for privacy and timing.
 

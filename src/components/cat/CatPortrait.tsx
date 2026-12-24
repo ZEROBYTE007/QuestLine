@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Outfit } from '../../store/profile'
 import { companionFor, type Companion } from '../../data/companions'
-import { registerCatInstance, supportsCompanion3D } from './catEngine'
+import type { registerCatInstance } from './catEngine'
 import { cycle, type CatPose } from './poses'
 import { CompanionPicture } from './CompanionPicture'
 
@@ -73,14 +73,17 @@ function CatArtwork({ webgl, label, coat, pose, outfit, mood, animations, live, 
   latest.current = { outfit, moving }
   useEffect(() => {
     if (!useModel) return
-    if (!supportsCompanion3D()) {
-      setFailed(true)
-      return
-    }
     let active = true
     let release: (() => void) | undefined
-    import('./companionModel').then(async ({ acquireCompanion }) => {
+    // Static portraits and 2D mode can render without loading Three.js.
+    Promise.all([import('./catEngine'), import('./companionModel')]).then(async ([
+      { registerCatInstance, supportsCompanion3D }, { acquireCompanion },
+    ]) => {
       if (!active) return
+      if (!supportsCompanion3D()) {
+        setFailed(true)
+        return
+      }
       const handle = acquireCompanion(coat, pose)
       release = handle.release
       const model = await handle.model

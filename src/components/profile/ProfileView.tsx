@@ -7,9 +7,11 @@ import { inboxCount, titles } from '../../store/profile'
 import { CatAvatar } from '../cat/CatAvatar'
 import { CatStudio } from './CatStudio'
 import { SeasonProgress, TrophyCase } from './SeasonProgress'
+import { Notebook } from '../social/Community'
 import { Friends, Inbox } from './Friends'
 import { ActivityGrid } from './ActivityGrid'
-import { Connect } from '../../online/Connect'
+import { useHomeRace } from '../../online/Home'
+import { Connect, FriendsWidget } from '../../online/Connect'
 import { Preferences } from './Preferences'
 
 export function Radar({data}:{data?:Pick<import('../../types/game').Game,'stats'|'streak'>}) {
@@ -50,12 +52,15 @@ function Overview() {
 }
 
 export function ProfileView() {
-  const { game: g, profileTab: tab = 'Overview', set, notify } = useGame()
+  const { game: g, profileTab: requested = 'Overview', set, notify } = useGame()
   const p = g.profile
+  const tab = requested === 'Notes' && g.demo ? 'Overview' : requested === 'Inbox' && !g.demo ? 'Friends' : requested
+  const home=useHomeRace()
   const [settings, open] = useState('')
   async function copy() {
-    try { await navigator.clipboard.writeText(p.id); notify(g.demo ? 'Player ID copied' : 'Device ID copied') }
-    catch { window.prompt(g.demo ? 'Copy player ID' : 'Copy device ID', p.id) }
+    const value='@'+p.username
+    try { await navigator.clipboard.writeText(value); notify('Username copied') }
+    catch { window.prompt('Copy username', value) }
   }
   return <section className="view player-profile">
     <div className="identity">
@@ -68,24 +73,25 @@ export function ProfileView() {
           {g.demo && p.online && <i aria-label="Online" />}
         </div>
         <div className="player-name">
-          <h1>{p.name}</h1><p>@{p.username} · Lv. {levelFor(g)} · {p.title}</p>
-          <button onClick={copy} title={g.demo ? 'Copy player ID' : 'Copy device ID'}><code>{!g.demo && 'Device · '}{p.id}</code><Copy /></button>
+          <h1>{p.name}</h1><p>{g.demo ? "Demo" : home?.ready ? "Signed in" : home?.needsName ? "Finish signup" : "Offline profile"} · Lv. {levelFor(g)} · {p.title}</p>
+          {home?.ready || (!g.demo && p.linked) ? <button onClick={copy} title="Copy username"><code>@{p.username}</code><Copy /></button> : <code>@{p.username}</code>}
         </div>
         <div className="profile-actions">
           <button className="gold-count" onClick={() => set({ profileTab: 'Cat Studio' })}><Coins /> {p.coins} gold</button>
-          {!g.demo && <button className="outline-btn" onClick={() => set({profileTab:'Friends'})}>Online account &amp; invites</button>}
+          {!g.demo && <button className="outline-btn" onClick={() => set({profileTab:'Friends'})}>{home?.requests ? "Requests · "+home.requests : home?.ready ? "Manage friends" : "Sign in & add friends"}</button>}
           <button className="outline-btn" onClick={() => open('Account')}><Pencil /> Edit profile</button>
         </div>
       </div>
       {(p.status || p.bio) && <div className="profile-bio"><b>{p.status}</b><p>{p.bio}</p></div>}
       <div className="profile-tabs">
-        {(['Overview','Friends','Inbox','Cat Studio'] as const).filter(name => g.demo || name !== 'Inbox').map(name =>
+        {(['Overview','Friends','Inbox','Notes','Cat Studio'] as const).filter(name => name !== (g.demo ? 'Notes' : 'Inbox')).map(name =>
           <button key={name} aria-current={name === tab ? 'page' : undefined} onClick={() => set({profileTab:name})}>
             {name}{name === 'Inbox' && inboxCount(g) > 0 && <code>{inboxCount(g)}</code>}
           </button>)}
       </div>
     </div>
-    {tab === 'Overview' ? <Overview /> : tab === 'Cat Studio' ? <CatStudio /> : !g.demo ? <Connect profile={p}/> : tab === 'Friends' ? <Friends /> : <Inbox />}
+    {tab==='Overview' && !g.demo && home?.ready && <section className="ql-connect profile-quick"><FriendsWidget compact/></section>}
+    {tab === 'Overview' ? <Overview /> : tab === 'Cat Studio' ? <CatStudio /> : tab === 'Notes' ? <Notebook /> : !g.demo ? <Connect profile={p}/> : tab === 'Friends' ? <Friends /> : <Inbox />}
     {settings && <Preferences initial={settings} close={() => open('')} />}
   </section>
 }

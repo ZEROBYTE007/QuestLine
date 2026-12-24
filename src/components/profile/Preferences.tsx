@@ -1,6 +1,9 @@
 import {Choice} from '../../productivity/Choice'
 import { useAppearance } from '../../useAppearance'
 import { useEffect, useRef, useState } from 'react'
+import { useUsername } from '../../online/Username'
+import { useHomeRace } from '../../online/Home'
+import { errors } from '../../online/useSession'
 import { ArrowLeft, Check, ChevronRight, Monitor, Moon, Sun, X } from 'lucide-react'
 import { Help } from '../onboarding/Guide'
 import { Restore } from '../../productivity/Backup'
@@ -26,9 +29,16 @@ async function resize(file: File, banner: boolean) {
 
 function Account({ close }: { close: () => void }) {
   const { game: { profile: p, demo }, updateProfile } = useGame()
+  const home=useHomeRace()
+  const locked=!demo && p.linked && !home?.ready
   const [draft, change] = useState({name:p.name,username:p.username,status:p.status,bio:p.bio,photo:p.photo,banner:p.banner,usePhoto:p.usePhoto})
   const [error, warn] = useState('')
   const [busy, wait] = useState(false)
+  const claim=useUsername({
+    value:draft.username,change:v=>{change({...draft,username:v});warn('')},
+    api:home?.api,current:home?.account?.profile.handle ?? (p.linked?p.username:undefined),
+    disabled:locked||busy,saveError:home?.auth.error
+  })
   async function upload(file: File, key: 'photo' | 'banner') {
     wait(true)
     try {
@@ -38,12 +48,23 @@ function Account({ close }: { close: () => void }) {
     } catch { warn('Choose a readable JPG, PNG or WebP image.') }
     finally { wait(false) }
   }
-  return <form onSubmit={e => {
+  return <form onSubmit={async e => {
     e.preventDefault()
-    const username = draft.username.trim().replace(/^@/,'').toLowerCase()
+    if(claim.blocked)return
+    const username=claim.username
     if (!draft.name.trim()) return warn('Enter a display name.')
-    if (!/^[a-z0-9_]{3,24}$/.test(username)) return warn('Use 3–24 letters, numbers or underscores for your username.')
     if (demo && players.some(n => n.toLowerCase() === username)) return warn('That username is taken.')
+    if(home?.account && (home.account.profile.handle!==username || home.account.profile.display_name!==draft.name.trim())){
+      const before=home.account.profile
+      wait(true)
+      const ok=await home.auth.run(async api=>{
+        try{return {account:await api.saveProfile(before,draft.name,username)}}
+        catch(e){warn(errors[e instanceof Error?e.message:'']??'Could not save your username. Try again.');throw e}
+      })
+      wait(false)
+      if(!ok)return
+      void home.refresh()
+    }
     updateProfile({...draft,name:draft.name.trim(),username})
     close()
   }}>
@@ -62,11 +83,15 @@ function Account({ close }: { close: () => void }) {
       </label>)}
       {draft.banner && <button type="button" onClick={() => change({...draft,banner:''})}>Reset banner</button>}
     </div>
-    {(['name','username','status','bio'] as const).map(k => <label key={k}>{k === 'name' ? 'Display name' : k}
-      <input value={draft[k]} maxLength={{name:32,username:25,status:60,bio:180}[k]} onChange={e => change({...draft,[k]:e.target.value})} />
+    {locked && <p>Sign in to change your name or username.</p>}
+    <label>Display name<input disabled={locked||busy} value={draft.name} maxLength={32}
+      onChange={e=>change({...draft,name:e.target.value})}/></label>
+    {claim.field}
+    {(['status','bio'] as const).map(k => <label key={k}>{k}
+      <input disabled={busy} value={draft[k]} maxLength={{status:60,bio:180}[k]} onChange={e => change({...draft,[k]:e.target.value})} />
     </label>)}
     {error && <p role="alert">{error}</p>}
-    <button className="black" disabled={busy}>{busy ? 'Preparing image…' : 'Save profile'}</button>
+    <button className="black" disabled={claim.blocked || busy || home?.auth.busy}>{busy ? 'Please wait…' : 'Save profile'}</button>
   </form>
 }
 
@@ -168,6 +193,7 @@ export function Appearance() {
 
 export function Preferences({initial,close}: {initial:string;close:()=>void}) {
   const { game:g, updateProfile, save } = useGame()
+  const home=useHomeRace()
   const p = g.profile
   const dialog = useRef<HTMLDialogElement>(null)
   const [page, go] = useState(initial)
@@ -188,7 +214,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
       </div>
       {page === 'Settings' && ['Account','Appearance','Features','Privacy','Notifications',g.demo ? 'Chat & data' : 'Local data','Help & support'].map(name =>
         <button key={name} className="row pref-link" onClick={() => go(name)}>{name}<ChevronRight /></button>)}
-      {page === 'Settings' && <OnlineLink />}
+      {page === 'Settings' && (home?.account ? <button className="outline-btn" onClick={()=>{close();useGame.getState().set({page:'Profile',profileTab:'Friends'})}}>Manage account &amp; friends</button> : <OnlineLink />)}
       {page === 'Settings' && <button className="outline-btn" onClick={() => go('Switch profile')}>{g.demo ? 'Exit demo' : 'Explore the demo'}</button>}
       {page === 'Switch profile' && <>
         <p>{g.demo ? 'Your demo progress will stay here. Return to your own Questline or start a new profile if this is your first visit.' : 'Try a sample roadmap and social features in a separate save. Your personal progress stays here.'}</p>

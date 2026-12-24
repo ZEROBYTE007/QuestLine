@@ -26,7 +26,7 @@ interface Store {
   recovery?: string
   pdfFile?:File|null
   typingFrom?: string
-  profileTab?: 'Overview' | 'Friends' | 'Inbox' | 'Cat Studio'
+  profileTab?: 'Overview' | 'Friends' | 'Inbox' | 'Notes' | 'Cat Studio'
   updateProfile: (change: Partial<Profile>) => void
   arenaTab?:string;player?:string;chatOpen?:number;
   qRequest?:{kind:string;id:string;map:string}|null

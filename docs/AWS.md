@@ -8,7 +8,7 @@
 | --- | --- |
 | Guest, demo, Studio, PDF import, local roadmaps and Daily Challenges | Browser storage for the current origin. Use a full backup to move your local game to a different browser or host. |
 | Online profile, equipped companion, private roadmaps, personal completion and rewards | Amplify Auth, Data API and managed PostgreSQL in Mumbai (`ap-south-1`). Online access requires a verified email plus approval. |
-| Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. The race refreshes every 30 seconds on visible social and map screens, on tab return or manually. |
+| Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. Visible friend, setup and map screens check for changes every two seconds. Other visible screens check every eight seconds. Hidden tabs pause checks. Full progress is returned only when the server version changes. |
 | Older Google and Supabase integration | Available for separate development and regression tests. The Amplify build uses the AWS provider. |
 | Production | Unpublished. Amplify creates an environment slot by default. No production release or Git-based deployment was configured. |
 
@@ -54,12 +54,24 @@ npm run test:aws:browser
 
 ## Invite friends
 
-1. Open **Social** or **Profile → Friends**. During local setup, choose **Sign in, sign up or invite friends** after entering your name. Verify your email and wait for approval. **Check again** refreshes access.
-2. For a new online profile, confirm the suggested name and username, or choose your own. A device ID identifies a local save. Use the **Online ID** or an exact online @username for requests.
-3. Choose **Copy invite link** and share it yourself. The link carries only the sender’s online ID in the fragment. The recipient signs in, reviews the prefilled ID and selects **Send request**. The other player refreshes Friends and accepts or declines. Neither a link nor a request grants beta access.
+1. Open **Social** or **Profile → Friends**. During local setup, choose **Sign in, sign up or invite friends** after entering your name. Verify your email and wait for approval. While this page is visible and connected, it checks for a decision every 15 seconds. **Check again** refreshes access immediately.
+2. Choose one unique username and a separate display name. Sign in to reserve the username. Existing accounts use the saved account username. Change either field in **Profile → Edit profile**.
+3. In **Profile**, enter a friend's username with or without @ and select **Send request**. They can accept in Profile or Social. Alternatively, choose **Copy invite link**. Send it privately to one person. The first eligible player to open it becomes a friend automatically. It expires in seven days. Turning off friend requests in Privacy cancels unused links. An older player-code link still requires a manual request. All routes require verified, approved players.
 4. From **Map → Add friend** or **Arena → Add friend**, accept a request. Select your friend's row and choose **Invite to this quest**. The recipient chooses **Join roadmap**. The shared copy includes the quest structure, titles, tasks, XP values and layout. Notes, proofs, custom prompts and resource links remain private. The original stays on your device. Earlier online roadmaps can also be opened from **Social → Available roadmaps**.
 5. On both profiles, choose **Share my progress → Share this profile** to see both cats. Sending a quest invitation can enable sharing after confirmation. Turning sharing off removes your published card. Blocking, unfriending, leaving or ending shared access stops future disclosures on the next read. A copy already opened by another player stays on their device.
 6. **Arena** gives each cat a separate lane with equal scores tied. Choose **Season XP**, **Today** or **Goal**. **This quest** filters the list to your roadmap. Select a friend to view their last shared activity, season history, skill radar and which shared topics each of you has completed.
+
+### Signing in and reconnecting
+
+Private notes and proof history live in **Profile → Notes** on the device where you created them. Signing in shares your session across tabs. Local game saves stay in that browser. **Today** lists your daily challenges with backlog counts. **Daily** remembers the challenge you selected.
+
+If a connection drops, the friends panel keeps the last list and the username being typed. **Retry** checks immediately and health checks resume automatically. The snapshot lives in memory and is cleared when access ends or the account changes. Progress sharing retries only when enabled.
+
+### Username rules
+
+A username contains 3–24 ASCII letters, digits or underscores. A leading @ is optional. Display names may repeat. The app checks formatting and reserved names locally. Once the player has signed in and received beta approval, the form waits 375 ms after typing and calls `username_availability` once for a name and up to three suggestions. Only approved users can call it. No email, player ID or other profile information is returned.
+
+The database checks the unique handle at save time and blocks protected names on changes, including direct profile updates. Existing handles remain valid. Protected names include Questline, support and staff roles, common numeric lookalikes, and generated account placeholders. A username alone never confers administrative access.
 
 ### What progress sharing publishes
 
@@ -69,7 +81,7 @@ Players report their own progress from a local save. The race is for comparing p
 
 ## Preview administration
 
-Open the [admin dashboard](https://preview-odom--questline.amplify.app/?online=1&admin=1) in the same tab as your online profile, or select **Admin dashboard** from that profile. Sign in with your verified administrator email if prompted. After an access change, the player can choose **Check again**. Reload once for a newly deployed version.
+Open the [admin dashboard](https://preview-odom--questline.amplify.app/?online=1&admin=1) in the same browser profile as Questline, or select **Admin dashboard** from that profile. Sign in with your verified administrator email if prompted. After an access change, the player can choose **Check again**. Reload once for a newly deployed version.
 
 - **Pending** lists verified requests first. Use **Approve** to grant access. **Reject** blocks a request until an admin approves it.
 - Search by email, display name or handle. **Suspend** pauses access until restored. **Revoke access** withdraws admission until a new approval. Both preserve progress.
@@ -122,6 +134,14 @@ Amplify runs `npm ci` and `npm run build`, then publishes only `build/aws`. Vite
 Keep committed migrations byte-for-byte intact. Add a new migration for a schema change. Migration steps can succeed before a web build fails, so inspect the applied list before retrying. If a web release regresses, redeploy the last working source with the full applied migration history and a compatible schema. A frontend rollback alone cannot undo database changes.
 
 ## Verification record
+
+Preview deployment `wo9oi3q0zf` published the navigation, Daily, friends and startup improvements with no new migrations. The site and backend responded with HTTP 200. Signed-out checks on the hosted preview covered mobile onboarding, username validation, Profile → Notes, invitations, Arena, admin sign-in and importing the sample PDF in the demo. Two isolated local players tested automatic approval checks, mobile acceptance, a failed refresh with a draft in progress, retry, shared quests, revocation and cross-tab sign-out. Production was unchanged.
+
+On 24 December 2026, preview deployment `g3jk8g6lbv` applied `20261224162256_username_availability`. The site and backend returned HTTP 200. Read-only checks verified the reserved name rules, profile trigger, anonymous denial and closed registration. A signed-out mobile smoke test checked reserved and malformed names. Local two-player tests covered the live check, delayed responses, suggestions, duplicate display names and renaming while connected.
+
+On 24 December 2026, preview deployment `9rwiktl7nw` applied `20261224160206_friend_links_and_updates`. Site and backend health checks returned HTTP 200. The invite table has row-level security and denies direct reads to players. Only authenticated callers can use the new functions. Registration remained closed and both administrators stayed active.
+
+Two local test players verified the Profile widget, automatic request and acceptance updates, username collisions and changes, opening a single-use invitation across tabs, rejecting a repeat opening, and cross-tab sign-out. The signed-out mobile smoke test on the preview checked both invite formats, reload and cancellation. No production release was made.
 
 On 24 December 2026, preview deployment `rlrlm3rqlc` applied `20261224085003_race_board` and received all preview traffic. The site and backend health checks returned HTTP 200. Both administrators remained active, registration stayed closed, and the race table and its read and write functions denied anonymous access. No production deployment was made.
 

@@ -5,6 +5,7 @@ import { CatAvatar } from '../cat/CatAvatar'
 import { CatStyleSwitch } from '../cat/CatStyleSwitch'
 import { OnlineLink } from '../../online/OnlineLink'
 import { Appearance } from '../profile/Preferences'
+import { useUsername } from '../../online/Username'
 import { useHomeRace } from '../../online/Home'
 import { Connect, ConnectButton } from '../../online/Connect'
 import { Create } from '../../V5'
@@ -13,24 +14,36 @@ import { companions } from '../../data/companions'
 const steps = ['identity', 'style', 'journey']
 
 function Identity() {
+  const home=useHomeRace()
   const {game: {profile}, set, updateProfile} = useGame()
   const [name, setName] = useState(profile.name === 'You' ? '' : profile.name)
   const [handle, setHandle] = useState(profile.username === 'player_' + profile.id.slice(-5).toLowerCase() ? '' : profile.username)
   const [error, warn] = useState('')
+  const claim=useUsername({
+    value:handle,change:v=>{setHandle(v);warn('')},api:home?.api,current:home?.account?.profile.handle,
+    disabled:home?.auth.busy,saveError:home?.auth.error
+  })
   const [customName, setCustomName] = useState(profile.catName !== profile.outfit.coat)
-  function next() {
-    const username = handle.trim().replace(/^@/, '').toLowerCase()
+  async function next() {
+    if(claim.blocked)return
+    const username=claim.username
     if (!name.trim() || !profile.catName.trim()) return warn('Give yourself and your cat a name.')
-    if (!/^[a-z0-9_]{3,24}$/.test(username)) return warn('Use 3–24 letters, numbers or underscores for your username.')
+    if(home?.account && (username!==home.account.profile.handle || name.trim()!==home.account.profile.display_name)){
+      const before=home.account.profile
+      if(!await home.auth.run(async api=>({account:await api.saveProfile(before,name,username)}))){
+        warn('Couldn’t save this username. Try a different username or check your connection.')
+        return
+      }
+    }
     updateProfile({ name: name.trim(), username, catName: profile.catName.trim() })
     set({ setup: 'style' })
   }
   return <form className="first-form" onSubmit={event => { event.preventDefault(); next() }}>
     <h1>Meet your companion</h1>
-    <p>Choose a local name and username. You can use them online in the next step.</p>
+    <p>Friends add you by @username. Your display name can be different.</p>
     <div className="first-names">
       <label>Display name<input required maxLength={32} placeholder="Your name" value={name} onChange={e => setName(e.target.value)} /></label>
-      <label>Username<input required autoCapitalize="none" spellCheck={false} maxLength={25} placeholder="@username" value={handle} onChange={e => setHandle(e.target.value)} /></label>
+      {claim.field}
     </div>
     <CatStyleSwitch />
     <fieldset className="appearance-options companion-choices">
@@ -48,7 +61,7 @@ function Identity() {
     </fieldset>
     <label>Cat name<input required maxLength={20} value={profile.catName} onChange={e => { setCustomName(true); updateProfile({catName:e.target.value}) }} /></label>
     {error && <p role="alert">{error}</p>}
-    <button className="black">Continue <ArrowRight /></button>
+    <button className="black" disabled={claim.blocked || home?.auth.busy}>Continue <ArrowRight /></button>
   </form>
 }
 

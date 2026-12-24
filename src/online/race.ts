@@ -49,6 +49,9 @@ function describe(m:Roadmap) {
 
 export function homeSnapshot(g:Game, code:string) {
   const active=g.maps[g.active]
+  const challenges=g.challenges??[]
+  const chosen=challenges.find(c=>c.id===g.activeChallenge)
+  const ordered=chosen ? [chosen,...challenges.filter(c=>c!==chosen)] : challenges
   const tracks:Record<string,Track>={}
   for (const m of g.maps) {
     if (!m.party || m.party.code!==code || m.archivedAt || m.party.shape!==shape(m)) continue
@@ -64,7 +67,7 @@ export function homeSnapshot(g:Game, code:string) {
     history:g.seasonHistory.slice(0,20).map(({number,xp,peak})=>({number,xp,peak})),
     skills:{Tech:g.stats.Tech,Academics:g.stats.Academics,Fitness:g.stats.Fitness,Creative:g.stats.Creative},
     focus:active.vacant||active.archivedAt ? null : describe(active).goal,
-    dailyList:(g.challenges??[]).slice(0,10).map(c=>{
+    dailyList:ordered.slice(0,10).map(c=>{
       const {done,total}=progress(c), today=c.days[g.lastDay-c.start]??[]
       return {name:c.name,done,total,count:today.filter(t=>t.done).length,due:today.length}
     })

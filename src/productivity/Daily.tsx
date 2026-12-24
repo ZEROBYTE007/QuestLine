@@ -285,8 +285,7 @@ function Checklist({ challenge: c, remove, create, picker }: {
 export function Daily() {
   const { game, save, newChallenge, set } = useGame()
   const challenges = game.challenges ?? []
-  const [id, pick] = useState('')
-  const selected = challenges.find(c => c.id === id) ?? challenges[0]
+  const selected = challenges.find(c => c.id === game.activeChallenge) ?? challenges[0]
   const [creating, start] = useState(!!newChallenge)
   useEffect(() => {
     if (newChallenge) {
@@ -296,15 +295,17 @@ export function Daily() {
   }, [newChallenge, set])
   return <div className="view dc">
     {!selected || creating ? <NewChallenge cancel={selected ? () => start(false) : undefined} create={c => {
-      save({ challenges: [c, ...challenges] })
-      pick(c.id)
+      save({ challenges: [c, ...challenges], activeChallenge:c.id })
       start(false)
       window.scrollTo(0, 0)
     }}/> : <Checklist key={selected.id + ':' + game.lastDay} challenge={selected}
       create={() => start(true)}
-      picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => pick(e.target.value)}>
+      picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => save({activeChallenge:e.target.value})}>
         {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {c.category} · {date(c.start)}</option>)}
       </Choice> : undefined}
-      remove={() => save({ challenges: challenges.filter(c => c !== selected) })}/>}
+      remove={() => {
+        const remaining=challenges.filter(c=>c!==selected)
+        save({ challenges:remaining, activeChallenge:remaining[0]?.id })
+      }}/>}
   </div>
 }

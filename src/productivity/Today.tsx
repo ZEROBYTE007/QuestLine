@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { backlog } from './challenges'
 import { ArrowUpRight, Check, Timer, ArrowLeft, CalendarPlus, Map as MapIcon, FolderOpen, CalendarCheck } from 'lucide-react'
 import { useGame } from '../store/useGameStore'
 import { reviewOnly, xpLabel } from './tasks'
@@ -39,6 +40,12 @@ function taskDate(map: Roadmap, task: SkillNode, today: number) {
 export function Today() {
   const { game: g, set, notify } = useGame()
   const [tab, selectTab] = useState<Tab>('Today')
+  const daily=(g.challenges??[]).flatMap(c=>{
+    const rows=c.days[g.lastDay-c.start]??[]
+    const missed=backlog(c,g.lastDay).reduce((n,i)=>n+c.days[i].filter(t=>!t.done).length,0)
+    if(!rows.length && !missed)return []
+    return [{c,missed,done:rows.filter(t=>t.done).length,total:rows.length}]
+  })
   const all = todayRows(g)
   const rows = (name: Tab) => all.filter((row) => matches(row, name, g.lastDay))
   const plan = rows('Today')
@@ -88,11 +95,23 @@ export function Today() {
           </div>
         </div>
         <dl>
-          <div><dt>Quests done</dt><dd>{done} / {plan.length}</dd></div>
+          <div><dt>{daily.length ? 'Map quests' : 'Quests done'}</dt><dd>{done} / {plan.length}</dd></div>
           <div><dt>Daily XP</dt><dd>{g.daily} / {goal}</dd></div>
           <div><dt>Focused</dt><dd>{duration(focus)}</dd></div>
         </dl>
       </div>
+      {tab==='Today' && daily.length>0 && <section className="box today-dailies" aria-label="Daily challenges">
+        <h2>Daily challenges</h2>
+        {daily.map(({c,missed,done,total})=><button key={c.id} onClick={()=>{
+          useGame.getState().save({activeChallenge:c.id})
+          set({page:'Daily',selected:''})
+        }}>
+          <CalendarCheck size={18}/>
+          <span><b>{c.name}</b><small>{c.category}{missed?' · '+missed+' in backlog':''}</small></span>
+          <strong>{total ? done+' / '+total : 'Ended'}</strong>
+          <ArrowUpRight size={16}/>
+        </button>)}
+      </section>}
       <div className="ql-segments" role="group" aria-label="Filter quests">
         {tabs.map((v) => (
           <button key={v} aria-pressed={v === tab} onClick={() => selectTab(v)}>
@@ -109,7 +128,7 @@ export function Today() {
       {!list.length && (
         <section className="box today-empty">
           <CalendarCheck />
-          <b>{tab === 'Today' ? 'You’re clear for today' : 'No ' + tab.toLowerCase() + ' quests'}</b>
+          <b>{tab === 'Today' ? daily.length ? 'No roadmap quests due today' : 'You’re clear for today' : 'No ' + tab.toLowerCase() + ' quests'}</b>
           <p>{all.length ? 'Only active roadmaps are included.' : 'Create a roadmap, resume a paused one or add quests in Studio.'}</p>
           {tab === 'Today' && rows('Unscheduled').length > 0
             ? <button className="outline-btn" onClick={() => selectTab('Unscheduled')}>Plan unscheduled quests</button>

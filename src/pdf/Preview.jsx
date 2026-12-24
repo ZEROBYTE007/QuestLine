@@ -32,7 +32,6 @@ import { useGame } from '../store/useGameStore'
 import { categories } from '../data/mockData'
 import { team } from '../world'
 import { draftFrom, roadmap, phase, task, count, chain, safeUrl } from './model'
-import { readFile } from './read'
 import { samplePdf } from './sample'
 
 function Tool({ label, icon: Icon, onClick, ...props }) {
@@ -1090,6 +1089,11 @@ export function PdfImport() {
       }
     }, 120000)
     try {
+      // Keep the PDF engine and worker out of startup, including on phones.
+      const { readFile } = await import('./read').catch(() => {
+        throw Error('The PDF reader couldn’t load. Reconnect and open this file again.')
+      })
+      if (ctrl.signal.aborted) return
       const result = await readFile(file, ctrl.signal, S)
       if (ctrl.signal.aborted) {
         result.release()

@@ -1,6 +1,6 @@
 import {levelFor,levelProgress,goalFor} from '../../store/profile'
 import {MiniClock} from '../../productivity/Focus'
-import {CloudCheck,CloudAlert,LoaderCircle} from 'lucide-react'
+import {HardDrive,CloudAlert,LoaderCircle} from 'lucide-react'
 import {Notice} from '../../V5'
 import {Plus,Flame,Zap} from 'lucide-react'
 import {CatAvatar} from '../cat/CatAvatar'
@@ -12,7 +12,7 @@ export function Meter({value}:{value:number}){return <span className="meter"><i 
 export function TopHud(){const {game:g,set,page,saving,storageWarning,showRecap}=useGame()
  const info=rankInfo(g.xp)
  const status=storageWarning?'Save failed':saving?'Saving':'Saved locally'
- const Icon=storageWarning?CloudAlert:saving?LoaderCircle:CloudCheck
+ const Icon=storageWarning?CloudAlert:saving?LoaderCircle:HardDrive
 return <><header><button className="brand" onClick={()=>set({page:'Map',selected:''})}><img src="./face.png" alt=""/>Questline</button><TopNav/><div className="actions"><span className="save-state" data-warning={!!storageWarning} role="status" title={storageWarning||status} aria-label={status}><Icon size={16}/><span>{status}</span></span><MiniClock/>{g.demo&&<button className="demo-chip" title="Exit demo" onClick={()=>set({dialog:'exit-demo'})}>Demo</button>}<Notice/><button className="black" onClick={()=>set({dialog:'architect'})}><Plus/>New Questline</button></div></header>
 {page!=='Daily'&&page!=='Social'&&page!=='Profile'&&<div className="hud"><button title={formatXP(g.lifetimeXp)+' lifetime XP'} onClick={()=>set({page:'Profile',profileTab:'Overview',selected:''})}><CatAvatar mine size={53} days={g.idleDays}/><div><div className="row"><b>Lv. {levelFor(g)}</b><code className="gold-count">{g.profile.coins} gold</code></div><Meter value={levelProgress(g)}/></div></button>
 <button className="hud-rank" title="Season recap and ranks" onClick={()=>showRecap()}>

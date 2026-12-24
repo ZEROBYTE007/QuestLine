@@ -1,0 +1,35 @@
+.username-field {
+  display:grid;align-content:start;min-width:0;gap:6px;
+  --name-good:light-dark(#196644,#8bdfb7);
+  --name-warn:light-dark(#984420,#ffc89d);
+}
+.first-names {align-items:start}
+.first-names .username-field {gap:8px}
+.username-field>label {font-size:inherit}
+.ql-connect .username-field>label {min-width:0}
+.prefs .username-field input:not([type=checkbox]) {margin:0}
+.username-field input[aria-invalid=true] {border-color:var(--name-warn)}
+.username-hint {display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;line-height:1.4;color:var(--muted)}
+.username-hint:empty {display:none}
+.username-hint svg {flex-shrink:0}
+.username-field[data-tone=warning] .username-hint {color:var(--name-warn)}
+.username-field[data-tone=success] .username-hint {color:var(--name-good)}
+.name-options {display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.name-options>span {flex-basis:100%;font-size:12px;font-weight:500;color:var(--muted);margin-top:3px}
+.username-field button.name-choice {
+  display:inline-flex;justify-content:center;align-items:center;min-height:34px;height:auto;width:auto;
+  max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;border-radius:18px;
+  font-size:13px;font-weight:550;padding:6px 11px;color:var(--ink);background:var(--soft,var(--paper));
+  border:1px solid var(--line);cursor:pointer;
+}
+.username-field button.name-choice:is(:hover,:focus-visible) {border-color:currentColor}
+.ql-connect form.claim-name {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;max-width:480px;gap:16px;
+}
+.ql-connect form.claim-name .ql-primary {justify-self:start}
+.cloud .username-field {flex:1 1 205px}
+.cloud .username-field>input {min-width:0;width:100%}
+@media (prefers-reduced-motion:no-preference) {
+  .username-hint:not(:empty),.name-options {animation:show-name-hint .16s ease-out}
+  @keyframes show-name-hint {from {opacity:0;transform:translateY(-2px)}}
+}

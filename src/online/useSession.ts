@@ -13,10 +13,11 @@ export const errors: Record<string, string> = {
   AUTH_FAILED: 'Could not start Google sign-in. Check your connection and try again.',
   SIGN_OUT_FAILED: 'Sign-out could not be confirmed. Reconnect and try signing out again.',
   FORBIDDEN:
-    'Your account needs beta approval. Ask the Questline administrator to approve your login, then check again.',
+    'Ask a Questline administrator to approve your account. This page checks automatically while it’s open.',
   NETWORK: 'Could not reach Questline. Check your connection and refresh before making another change.',
-  INVALID_PROFILE: 'Use a name of up to 32 characters and a handle of 3–24 letters, numbers or underscores.',
-  HANDLE_TAKEN: 'That handle is taken. Choose another one.',
+  INVALID_PROFILE: 'Use a name of up to 32 characters and a username of 3–24 letters, numbers or underscores.',
+  HANDLE_RESERVED: 'That username is reserved. Choose another one.',
+  HANDLE_TAKEN: 'That username is taken. Choose another one.',
   STALE_VERSION: 'Another session made a change. The latest version is shown. Review it before trying again.',
   MAP_LOCKED: 'This roadmap is paused, archived or has not started yet.',
   NOT_FOUND: 'That roadmap is no longer available.',
@@ -36,11 +37,13 @@ export function useSession(provider: Provider, code: string | null) {
   const [admin, setAdmin] = useState(false)
   const current = useRef<CloudAdapter | null>(null)
   const generation = useRef(0)
+  const connecting = useRef(false)
 
   function clear() {
     generation.current++
     current.current?.close()
     current.current = null
+    connecting.current = false
     setView(undefined)
     setError('')
     setSignedIn(false)
@@ -49,6 +52,7 @@ export function useSession(provider: Provider, code: string | null) {
 
   async function connect(callback: string | null) {
     clear()
+    connecting.current = true
     const id = generation.current
     setBusy(true)
     try {
@@ -68,7 +72,7 @@ export function useSession(provider: Provider, code: string | null) {
     } catch (err) {
       if (generation.current === id) setError(reason(err))
     } finally {
-      if (generation.current === id) setBusy(false)
+      if (generation.current === id) {connecting.current=false; setBusy(false)}
     }
   }
 
@@ -78,6 +82,8 @@ export function useSession(provider: Provider, code: string | null) {
       if (!actor) {
         clear()
         setBusy(false)
+      } else if (!current.current && !connecting.current) {
+        void connect(null)
       } else if (current.current && actor !== current.current.playerId) {
         clear()
         setBusy(false)
@@ -96,6 +102,34 @@ export function useSession(provider: Provider, code: string | null) {
       current.current?.close()
     }
   }, [])
+
+  // Keep the form steady while waiting for a beta decision. Only a confirmed
+  // change should restart authentication and the normal access checks.
+  useEffect(() => {
+    const api = current.current
+    if (!api || !provider.sendCode || view || busy || !signedIn || error !== 'FORBIDDEN') return
+    let stopped = false
+    let checking = false
+    const check = async () => {
+      if (checking || document.hidden || !navigator.onLine || current.current !== api) return
+      checking = true
+      try {
+        const rights = await api.access()
+        if (!stopped && current.current === api && rights.state !== 'pending') void connect(null)
+      } catch (err) {
+        if (!stopped && current.current === api && reason(err) === 'SIGN_IN_REQUIRED') void connect(null)
+      } finally { checking = false }
+    }
+    const timer = window.setInterval(check, 15000)
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('online', check)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('online', check)
+    }
+  }, [provider, signedIn, view, busy, error])
 
   async function signOut() {
     const api = current.current
@@ -139,7 +173,7 @@ export function useSession(provider: Provider, code: string | null) {
         await connect(null)
         setError((previous) => previous || message)
       } else {
-        if (['FORBIDDEN', 'SIGN_IN_REQUIRED', 'NETWORK', 'REQUEST_FAILED'].includes(message)) setView(undefined)
+        if (['FORBIDDEN', 'SIGN_IN_REQUIRED', 'REQUEST_FAILED'].includes(message)) setView(undefined)
         setError(message)
       }
       return false
@@ -148,5 +182,10 @@ export function useSession(provider: Provider, code: string | null) {
     }
   }
 
-  return {view, error, busy, signedIn, admin, current, connect, signOut, signIn, run}
+  function syncIdentity(actor:string, identity:{handle:string;display_name:string}) {
+    setView(v=>v?.account.profile.user_id===actor
+      ? {...v,account:{...v.account,profile:{...v.account.profile,...identity}}}
+      : v)
+  }
+  return {syncIdentity,view, error, busy, signedIn, admin, current, connect, signOut, signIn, run}
 }

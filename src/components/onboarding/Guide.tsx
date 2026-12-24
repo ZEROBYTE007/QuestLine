@@ -66,11 +66,13 @@ const entries = [
   ['Boss & proof', 'A milestone you finish by attaching a link, image or two lines of takeaways.'],
   ['XP, level & rank', 'Earn a level every 500 lifetime XP. Season XP moves you from Bronze III toward Apex. Select your rank to see every step.'],
   ['Seasons', 'Each season lasts 90 days. Your closing rank goes into your trophy case. Your level, streak, roadmaps, cat and gold carry over.'],
+  ['Daily challenges', 'Open Daily for your 30-day checklist. Missed tasks move to Backlog. Select Daily XP to see all your challenges and map quests together in Today.'],
   ['Daily XP', 'You can earn up to 500 XP per day. Undo a quest today to reverse its XP. Reopen older quests for practice without changing earned XP.'],
   ['Streak', 'Earn XP on consecutive days. A seven-day streak increases quest XP by 25%.'],
   ['Gold', 'Reaching your daily goal earns 50 gold once per day. Every seventh goal adds 100 gold, even if you missed a day. Cat Studio shows prices, purchases and earnings.'],
   ['Studio & Arena', 'Edit your roadmap in Studio. See rankings and compare progress in Arena.'],
-  ['Invite friends', 'Open Social to sign in or sign up. Send a link or enter a friend’s online ID. The demo uses sample players.'],
+  ['Private notes', 'In your personal game, open Profile → Notes to save ideas and review proofs. They stay in this browser.'],
+  ['Invite friends', 'Open Social to sign in or sign up. In Profile, enter their @username or share a one-use link. The demo uses sample players.'],
 ]
 export function Help({ close }: { close: () => void }) {
   const { set, updateProfile } = useGame()

@@ -9,6 +9,12 @@ header .top-nav { gap: clamp(16px, 1.8vw, 30px) }
   .bottom button { font-size: 11px; min-width: 0 }
   .today-actions { flex-wrap: wrap }
 }
+.today-dailies {display:grid;gap:6px;min-width:0}
+.today-dailies h2 {font-size:17px;letter-spacing:-.03em}
+.today-dailies button {display:flex;align-items:center;gap:12px;text-align:left;padding:12px 6px;border-top:1px solid var(--soft)}
+.today-dailies button span {flex:1;min-width:0;overflow-wrap:anywhere}
+.today-dailies small {display:block;color:var(--muted);margin-top:4px}
+.today-dailies strong {font:600 13px var(--font-mono)}
 .dc.view {
   max-width: 974px;
   padding-top: clamp(24px, 4vh, 46px);

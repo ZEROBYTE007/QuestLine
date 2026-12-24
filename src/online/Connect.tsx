@@ -6,57 +6,89 @@ import { useGame } from '../store/useGameStore'
 import { ShareSettings } from './RaceView'
 import { EmailLogin } from './EmailLogin'
 import { FriendPanel, invitation } from './FriendPanel'
+import { useUsername } from './Username'
 import { errors } from './useSession'
 
-type Props = { profile: {name: string; username: string}; arena?: boolean; setup?: boolean }
+type Props = { profile: {name: string; username: string}; setup?: boolean }
+
+export function FriendsWidget({compact=false,setup=false}:{compact?:boolean;setup?:boolean}) {
+  const home=useHomeRace()
+  if(!home?.api || !home.account || !home.ready)return null
+  if(!home.board)return <p role="status">{home.error || 'Loading friends…'} {home.error && <button onClick={home.retry}>Retry</button>}</p>
+  return <>
+    {home.error && <div className="ql-bar ql-share" role="alert">
+      <span>{home.error} Showing your last update.</span>
+      <button onClick={home.retry}>Retry</button>
+    </div>}
+    <FriendPanel key={home.code} compact={compact} api={home.api} account={home.account} busy={home.auth.busy||home.working||!navigator.onLine}
+    snapshot={home.board} changed={home.refresh} openMap={home.openMap} viewFriend={setup?undefined:home.visit}
+    refresh={()=>home.auth.run(async api=>({account:await api.bootstrap()}))}/>
+  </>
+}
+
+function ClaimUsername({profile,arriving}:{profile:Props['profile'];arriving:boolean}) {
+  const {api,auth,account}=useHomeRace()!
+  const [value,change]=useState(arriving?'':profile.username)
+  const claim=useUsername({value,change,api,disabled:auth.busy,saveError:auth.error})
+  if(!account)return null
+  return <form className="claim-name" onSubmit={event=>{
+    event.preventDefault()
+    if(claim.blocked || auth.busy)return
+    const name=String(new FormData(event.currentTarget).get('name'))
+    void auth.run(async api=>({account:await api.saveProfile(account.profile,name,claim.username)}))
+  }}>
+    <p>Friends add you by @username. Your display name can be different.</p>
+    <label>Display name<input name="name" defaultValue={arriving?'':profile.name} maxLength={32} required/></label>
+    {claim.field}
+    <button type="submit" className="ql-primary" disabled={auth.busy||claim.blocked}>Save username</button>
+  </form>
+}
 
 function Online({profile, setup}: Props) {
   const home=useHomeRace()!
   const {provider,auth}=home
   const arriving=useGame(s=>s.setup==='welcome')
-  const {view, signedIn, admin, busy, error, current, connect, signOut, run} = auth
+  const {view, signedIn, admin, busy, error, current, connect, signOut} = auth
   const account = view?.account
   const online = account?.profile
-  const suggested = online?.display_name === 'Player' && /^player_[a-f0-9]{12}$/.test(online.handle)
+  const suggested = home.needsName
+  const signOutButton = signedIn && <button type="button" onClick={()=>{home.dismissLink();void signOut()}} disabled={busy}><LogOut size={15}/> Sign out</button>
   return <>
-    {invitation() && !account && <div><h2>You’re invited</h2><p>Sign in to connect with {invitation()} on your Map.</p></div>}
-    <div className="ql-bar">
-      <h2>{account ? online?.display_name : signedIn ? error === 'FORBIDDEN' ? 'Approval needed' : 'Your account' :
+    {(home.ticket || invitation()) && !account && <div><h2>You’re invited</h2>
+      <p>{home.ticket?'Sign in to automatically add this friend.':'Sign in to send a friend request.'}</p>
+      {home.ticket && <button onClick={home.dismissLink}>Skip invitation</button>}</div>}
+    {home.linkStatus && <div className="ql-bar ql-share" role="status"><b>{home.linkStatus}</b>
+      {home.ticket && home.linkStatus.includes('retry') && <button onClick={home.retryLink}>Retry</button>}
+      {!home.ticket && <button onClick={home.dismissLink}>Dismiss</button>}</div>}
+    {(!home.ready || setup) && <div className="ql-bar">
+      <h2>{account ? suggested ? "Choose your username" : online?.display_name : signedIn ? error === 'FORBIDDEN' ? 'Approval needed' : 'Your account' :
         busy ? 'Connecting…' : 'Sign in or sign up'}</h2>
-      {signedIn && <button type="button" onClick={signOut} disabled={busy}><LogOut size={15}/> Sign out</button>}
-    </div>
-    {error && <p role="alert">{errors[error] ?? 'Unable to connect. Please try again.'}</p>}
+      {signOutButton}
+    </div>}
+    {error && !(suggested && ['HANDLE_TAKEN','HANDLE_RESERVED'].includes(error)) && <p role="alert">{errors[error] ?? 'Unable to connect. Please try again.'}</p>}
     {!busy && !account && (signedIn ?
       <button className="ql-primary" type="button" onClick={() => connect(null)}>Check again</button> :
       <EmailLogin provider={provider} connected={() => connect(null)}/>)}
     {account && current.current && <>
-      {suggested && <form className="ql-bar" onSubmit={event => {
-        event.preventDefault()
-        const values = new FormData(event.currentTarget)
-        void run(async api => ({account: await api.saveProfile(account.profile, String(values.get('name')), String(values.get('handle')))}))
-      }}>
-        <p>{arriving?'Choose your display name and username so friends can find you.':'Use your local name and username online so friends can find you. You can edit them here first.'}</p>
-        <label>Online name<input name="name" defaultValue={arriving?'':profile.name} maxLength={32} required/></label>
-        <label>Online username<input name="handle" defaultValue={arriving?'':profile.username} maxLength={24}
-          pattern="[a-zA-Z0-9_]{3,24}" autoCapitalize="none" required/></label>
-        <button type="submit" className="ql-primary" disabled={busy}>Save online profile</button>
-      </form>}
-      <div className="ql-buttons">
-        {arriving ? <button className="ql-primary" disabled={suggested||busy} onClick={home.enter}>Continue to Map</button> :
-          setup ? <p>Finish setup to start your own roadmap.</p> : <button onClick={()=>useGame.getState().set({page:'Map',dialog:'',selected:''})}>Go to Map <ArrowUpRight size={16}/></button>}
-        {admin && <a href="/?online=1&admin=1">Admin dashboard <ArrowUpRight size={16}/></a>}
-      </div>
-      {!setup && <ShareSettings/>}
-      <FriendPanel api={current.current} account={account} busy={busy||home.working} changed={home.refresh} openMap={home.openMap} viewFriend={setup?undefined:home.visit}
-        refresh={() => run(async api => ({account: await api.bootstrap()}))}/>
-      {account.maps.length>0 && <details className="ql-group">
+      {suggested && <ClaimUsername key={home.code} profile={profile} arriving={arriving}/>}
+      {home.ready && setup && (arriving ? <button className="ql-primary" disabled={busy} onClick={home.enter}>Continue to Map</button> :
+        <p>Finish setup to start your own roadmap.</p>)}
+      <FriendsWidget setup={setup}/>
+      {!setup && home.ready && <ShareSettings/>}
+      {home.ready && account.maps.length>0 && <details className="ql-group">
         <summary>Available roadmaps · {account.maps.length}</summary>
         {account.maps.map(m=><div key={m.id} className="ql-bar"><b>{m.title}</b>
           <button disabled={home.working} onClick={()=>home.openMap(m.id)}>Open on Map</button></div>)}
       </details>}
-      <a href="/?online=1&library=1">Manage previous online saves <ArrowUpRight size={16}/></a>
+      {home.ready && <div className="ql-account">
+        {!setup && <div className="ql-bar"><div><b>{online?.display_name}</b><p>Signed in as @{online?.handle}</p></div>{signOutButton}</div>}
+        <div className="ql-buttons">
+          {admin && <a href="/?online=1&admin=1">Admin dashboard <ArrowUpRight size={16}/></a>}
+          <a href="/?online=1&library=1">Manage previous online saves <ArrowUpRight size={16}/></a>
+        </div>
+      </div>}
     </>}
-    <p className="ql-foot">Your personal save stays on this device. You choose what friends see.</p>
+    <p className="ql-foot">Sign-in is shared across tabs in this browser. Sign out on shared devices.</p>
   </>
 }
 

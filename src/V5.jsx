@@ -87,7 +87,7 @@ export function Create({first=false}={}){
  <h1>{step==='fork'?'Fork & Remix':'Templates'}</h1>
  {step==='templates'?<>{g.templates.map((b,i)=><button key={i} className="outline-btn" onClick={()=>preview(parse(JSON.stringify(b),{fromPdf:!!b.imported}))}>{b.title} · Saved</button>)}{templates.map(([v])=><button key={v} className="outline-btn" onClick={()=>preview(build(v))}>{v}</button>)}</>:<>{g.maps.filter(m=>!m.vacant&&!m.archivedAt).map(m=><button key={m.id} className="outline-btn" onClick={()=>preview({...parse(JSON.stringify(blueprint(m)),{fromPdf:!!m.imported}),title:m.title+' · Remix'})}>{m.title}</button>)}{g.demo&&g.social.posts.filter(p=>p.kind==='New roadmap').map(p=><button className="outline-btn" key={p.id} onClick={()=>preview(build(p.road))}>{p.road} · {p.author}</button>)}</>}{back('start')}</>:step==='mode'?<>
  <h1>{draft.title}</h1><details><summary>{draft.nodes.length} nodes · Preview</summary>{draft.nodes.map(n=><p key={n.id}>{n.kind} · {n.title}</p>)}</details>
- {!g.demo?<p>This roadmap stays on this device. To share a roadmap with friends, create one in your online profile.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
+ {!g.demo?<p>After creating your map, select a friend and choose “Invite to this quest” to share a copy.</p>:<Mode t={t} set={T}/>}{t.mode!=='Solo'&&<Toggle label="Invite friends after creation" value={invite} on={I}/>}
  <button className="black" onClick={()=>S('plan')}>Continue</button>{back(origin)}</>:<>
  <h1>Plan your journey</h1><label>Title<input value={goal} maxLength={90} onChange={e=>G(e.target.value)}/></label>
  <Field label="Category" values={categories} value={draft.category} on={category=>D({...draft,category})}/>
@@ -276,5 +276,6 @@ function Discover(){
 export {ArenaRace as Arena,travel,msg,pushTeam,Tabs,Discover}
 export function Notice(){
  const {game:g}=useGame(),home=useHomeRace(),n=g.demo?inboxCount(g):home?.requests??0
- return <button className="vnotice" title={g.demo?'Friends & invitations':'Sign in or invite friends'} aria-label={g.demo?'Friends and invitations':'Sign in or invite friends'} onClick={()=>state().set({page:'Profile',profileTab:g.demo&&n?'Inbox':'Friends',selected:''})}><Users/>{n>0&&g.allowInvites&&<b>{n}</b>}</button>
+ const label=g.demo?'Friends and invitations':home?.ready?'Friends and invitations · @'+g.profile.username:'Sign in or invite friends'
+ return <button className="vnotice" title={label} aria-label={label} onClick={()=>state().set({page:'Profile',profileTab:g.demo&&n?'Inbox':'Friends',selected:''})}><Users/>{n>0&&(!g.demo||g.allowInvites)&&<b>{n}</b>}</button>
 }

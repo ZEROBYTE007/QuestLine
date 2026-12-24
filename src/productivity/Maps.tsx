@@ -81,16 +81,16 @@ export function EmptyMap() {
   return (
     <section className="empty-maps box">
       <MapIcon />
-      <h1>No active roadmaps</h1>
-      <p>Create a Questline or return to an archived one.</p>
-      {!game.demo && <button className="outline-btn" onClick={()=>set({dialog:'friends'})}>Friends and shared roadmaps</button>}
-      {!!game.challenges?.length && <button className="outline-btn" onClick={() => set({ page: 'Daily' })}>
-        <CalendarDays/> Daily challenges
-      </button>}
+      <h1>{game.maps.some(m=>m.archivedAt) ? 'No active roadmaps' : 'Start your first roadmap'}</h1>
+      <p>Break a goal into steps, follow a 30-day checklist or join a friend.</p>
       <button className="black" onClick={() => set({ dialog: 'architect' })}>
         <Plus />
         New Questline
       </button>
+      <button className="outline-btn" onClick={() => set({ page: 'Daily' })}>
+        <CalendarDays/> Daily challenges
+      </button>
+      {!game.demo && <button className="outline-btn" onClick={()=>set({dialog:'friends'})}>Friends and shared roadmaps</button>}
       {game.maps.some((m) => m.archivedAt) && (
         <button className="outline-btn" onClick={() => set({ dialog: 'manage' })}>
           View archive
