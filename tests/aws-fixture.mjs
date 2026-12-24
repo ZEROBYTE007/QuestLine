@@ -14,13 +14,15 @@ const admission = allowed => {
     from auth."user" where email = '${email}' and "emailVerified"`
   execFileSync('aws', ['amplifygen3','local','db','query',sql], {stdio:['ignore','pipe','pipe']})
 }
+const usedMessages = new Set()
 async function readCode() {
   const mail = async path => (await fetch(local.mail_url + '/api/v1/' + path, {redirect:'error'})).json()
   for (let i = 0; i < 15; i++) {
     const { messages } = await mail('messages')
-    const match = messages.find(m => m.To.some(recipient => recipient.Address === email))
+    const match = messages.find(m => !usedMessages.has(m.ID) && m.To.some(recipient => recipient.Address === email))
     if (match) {
       const msg = await mail('message/' + match.ID)
+      usedMessages.add(match.ID)
       return (msg.Subject + ' ' + msg.Text).match(/\b\d{6}\b/)?.[0]
     }
     await delay(500)

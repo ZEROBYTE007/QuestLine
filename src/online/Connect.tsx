@@ -7,6 +7,7 @@ import { ShareSettings } from './RaceView'
 import { EmailLogin } from './EmailLogin'
 import { FriendPanel, invitation } from './FriendPanel'
 import { useUsername } from './Username'
+import { CloudEntry } from './ActivityCenter'
 import { errors } from './useSession'
 
 type Props = { profile: {name: string; username: string}; setup?: boolean }
@@ -71,6 +72,7 @@ function Online({profile, setup}: Props) {
       <EmailLogin provider={provider} connected={() => connect(null)}/>)}
     {account && current.current && <>
       {suggested && <ClaimUsername key={home.code} profile={profile} arriving={arriving}/>}
+      {home.ready && <CloudEntry/>}
       {home.ready && setup && (arriving ? <button className="ql-primary" disabled={busy} onClick={home.enter}>Continue to Map</button> :
         <p>Finish setup to start your own roadmap.</p>)}
       <FriendsWidget setup={setup}/>

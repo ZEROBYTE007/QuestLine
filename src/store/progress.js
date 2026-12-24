@@ -89,7 +89,7 @@ export function transitionTask(g,id,proof,step,mapId){
  const log=g.activityDays??savedActivity(g)
  const countDelta=review?0:undo?-1:1
  const activityDays=review?log:changeDay(log,g.lastDay,delta,countDelta)
- const updated=awardProfile({...g,activityDays,maps:g.maps.map((v,i)=>i===index?next:v),proofs,dayStart:baseline,
+ const updated=awardProfile({...g,resume:{page:'Map',mapId:m.id,task:undo?id:undefined},activityDays,maps:g.maps.map((v,i)=>i===index?next:v),proofs,dayStart:baseline,
   daily,xp:g.xp+delta,lifetimeXp:g.lifetimeXp+delta,seasonPeak:Math.max(g.seasonPeak,g.xp+delta),
   seasonTasks:Math.max(0,g.seasonTasks+countDelta),seasonBosses:Math.max(0,g.seasonBosses+(boss?countDelta:0)),
   idleDays:restore?baseline.idleDays:undo||review?g.idleDays:0,

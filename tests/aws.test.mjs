@@ -5,6 +5,33 @@ import { PGlite } from '@electric-sql/pglite'
 import { build } from 'esbuild'
 import { authFixture } from '../supabase/pglite.mjs'
 
+test('Weekly reports count late work on completion, undo it, and compare matching weekdays', async () => {
+  const compiled=await build({stdin:{contents:[
+    "export * from './src/productivity/week'",
+    "export * from './src/productivity/challenges'",
+  ].join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'esm'})
+  const mod=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].contents).toString('base64'))
+  const mon=mod.monday(21000)
+  assert.equal(mod.monday(mon+6),mon)
+  assert.equal(mod.monday(mon+7),mon+7)
+  const c=mod.createChallenge('Read','Study',mon-1,['A chapter'])
+  const done=mod.toggleDailyTask(c,0,0,mon)
+  const game={activityDays:{[mon+1]:{xp:40,tasks:2}},challenges:[done],focusLog:[{date:mon,seconds:1500},{date:mon+7,seconds:900}]}
+  assert.equal(mod.week(game,mon-7).checks,0)
+  const current=mod.week(game,mon)
+  assert.equal(current.checks,1)
+  assert.equal(current.active,2)
+  assert.equal(current.seconds,1500)
+  assert.equal(current.xp,40)
+  assert.equal(current.tasks,2)
+  assert.equal(mod.week(game,mon,mon).xp,0)
+  game.challenges=[mod.toggleDailyTask(done,0,0,mon+1)]
+  assert.equal(mod.week(game,mon).checks,0)
+  c.days[0][0].done=true
+  game.challenges=[c]
+  assert.equal(mod.week(game,mon-7).checks,1)
+})
+
 test('Home race sends only a goal summary and consented topic states, including Daily and Studio changes', async () => {
   const compiled=await build({stdin:{contents:[
     "export * from './src/online/race'",
@@ -48,9 +75,12 @@ const fixture = authFixture.replaceAll('auth.users', 'auth."user"')
   .replace('returns uuid', 'returns text').replace(')::uuid', ')')
 function adapt(sql) {
   return sql.replaceAll('auth.users', 'auth."user"')
+    .replace('authenticated:public.player_totals:SELECT,', 'authenticated:public.player_continuity:SELECT,authenticated:public.player_totals:SELECT,')
+    .replace('authenticated:preferences.allow_invites:UPDATE,','authenticated:player_continuity.operation:UPDATE,authenticated:player_continuity.owner_id:INSERT,authenticated:player_continuity.receipts:UPDATE,authenticated:player_continuity.snapshot:UPDATE,authenticated:preferences.allow_invites:UPDATE,')
+    .replace('authenticated:public.save_graph,','authenticated:public.save_continuity,authenticated:public.save_graph,')
     .replace('authenticated:public.bootstrap,', 'authenticated:public.admin_change,authenticated:public.admin_dashboard,authenticated:public.bootstrap,')
     .replace('authenticated:public.purchase_item,', 'authenticated:public.player_access,authenticated:public.purchase_item,')
-    .replace('authenticated:public.reopen_task,', 'authenticated:public.race_board,authenticated:public.race_publish,authenticated:public.reopen_task,')
+    .replace('authenticated:public.reopen_task,', 'authenticated:public.race_board,authenticated:public.race_publish,authenticated:public.read_continuity,authenticated:public.read_notices,authenticated:public.reopen_task,')
     .replace('authenticated:public.start_season', 'authenticated:public.start_season,authenticated:public.username_availability')
     .replace('authenticated:public.get_map,', 'authenticated:public.friend_action,authenticated:public.friend_link,authenticated:public.friend_list,authenticated:public.friend_updates,authenticated:public.get_map,')
     .replace(/(auth.uid\(\) is distinct from '[\w-]+')::uuid/g, '$1::text')
@@ -81,6 +111,27 @@ test('Amplify Postgres follows the existing access, progress, rewards and securi
     const {rows} = await db.query('select public.bootstrap() as player')
     assert.equal(rows[0].player.profile.user_id, actor)
     assert.equal(rows[0].player.player.playerId, actor)
+    const writeSave=(expected,raw,op)=>db.query('select public.save_continuity($1,$2,$3) as v',[expected,raw,op]).then(r=>r.rows[0].v)
+    const readSave=()=>db.query('select public.read_continuity(true) as v').then(r=>r.rows[0].v)
+    const op='00000000-0000-4000-8000-000000000001'
+    const again='00000000-0000-4000-8000-000000000002'
+    assert.equal((await writeSave(0,'{"private":1}',op)).revision,1)
+    assert.equal((await writeSave(0,'{"private":1}',op)).revision,1)
+    assert.equal((await writeSave(0,'{"private":2}',again)).conflict,true)
+    await db.query("select public.read_notices(array['a','b','a'])")
+    assert.deepEqual((await readSave()).receipts,['a','b'])
+    assert.equal((await readSave()).revision,1)
+    assert.equal((await readSave()).snapshot,'{"private":1}')
+    await assert.rejects(writeSave(1,JSON.stringify({data:'a'.repeat(393216)}),again))
+    await db.exec("set request.jwt.claim.sub = '" + other + "'")
+    assert.equal((await readSave()).revision,0)
+    assert.equal((await db.query('select * from public.player_continuity')).rows.length,0)
+    assert.equal((await db.query("update public.player_continuity set receipts='{}' returning *")).rows.length,0)
+    await assert.rejects(db.query('insert into public.player_continuity(owner_id) values ($1)',[actor]))
+    await db.exec("set request.jwt.claim.sub = 'notApproved'")
+    await assert.rejects(readSave(),/FORBIDDEN/)
+    await db.exec("set request.jwt.claim.sub = '" + actor + "'")
+    t.diagnostic('Private save isolation, receipts, admission, size limits, stale writes and repeat requests passed')
     // Exercise the payload produced by the online editor against real PostgreSQL.
     const bundle = await build({ entryPoints: ['src/backend/cloud.ts'], bundle: true, write: false, format: 'esm' })
     const { CloudAdapter } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))

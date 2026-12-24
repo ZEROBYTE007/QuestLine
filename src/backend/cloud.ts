@@ -39,6 +39,9 @@ export interface CloudSession {
   maps: { id: string; title: string; category: string; revision: number; role: string }[]
 }
 
+export type Continuity = { revision:number; savedAt?:string; receipts:string[]; snapshot?:string }
+export type SaveReply = { revision:number; savedAt:string; conflict?:boolean }
+
 export type FriendSnapshot = {
   requests: boolean
   shareXp: boolean
@@ -84,6 +87,15 @@ export class CloudAdapter implements PlayerAdapter {
     return this.actor
   }
 
+  continuity(load = false) {
+    return this.call<Continuity>('read_continuity', {p_load:load})
+  }
+  saveContinuity(revision:number, snapshot:string, operation:string) {
+    return this.call<SaveReply>('save_continuity', {p_expected:revision,p_snapshot:snapshot,p_operation:operation})
+  }
+  markNotices(ids:string[]) {
+    return this.call<string[]>('read_notices',{p_ids:ids.slice(0,128)})
+  }
   access() {
     return this.call<{state: AccessState; admin: boolean}>('player_access')
   }

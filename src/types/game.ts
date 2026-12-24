@@ -20,6 +20,7 @@ export interface Proof {time?:number;road?:string;gain?:number;name:string;title
 export interface Season {xp:number;daily:number;day:number;streak:number;sprint:boolean}
 export interface Game extends CatState,Season,Progression {
  race?:{code:string; source:string}
+ resume?: {page:'Daily';challenge:string;backlog?:boolean} | {page:'Map';mapId:string;task?:string}
  activeChallenge?:string
  challenges?:import('../productivity/challenges').Challenge[]
  teams?:Record<string,Squad>

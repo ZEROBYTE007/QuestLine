@@ -94,7 +94,7 @@ export function selectMap(index: number) {
   const s = useGame.getState()
   if (!s.game.maps[index] || !live(s.game.maps[index])) return
   s.set({
-    game: { ...s.game, active: index },
+    game: { ...s.game, active: index, resume:{page:'Map',mapId:s.game.maps[index].id} },
     page: s.page === 'Studio' ? 'Studio' : 'Map',
     selected: '',
     jump: undefined,

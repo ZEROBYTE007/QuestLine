@@ -109,7 +109,7 @@ export function Welcome() {
           <button className="black" onClick={() => set({setup:'journey'})}>Choose your first activity <ArrowRight /></button>
         </div>}
         {setup === 'journey' && <Create first />}
-        <p className="first-foot">{setup === 'welcome' ? <><HardDrive/> Your progress stays on this device.</> :
+        <p className="first-foot">{setup === 'welcome' ? <><HardDrive/> Saved on this device until you enable cloud save.</> :
           <><PawPrint/>{profile.catName.trim() || 'Your cat'} · {profile.catStyle}</>}</p>
       </div>
     </section>

@@ -71,6 +71,8 @@ const entries = [
   ['Streak', 'Earn XP on consecutive days. A seven-day streak increases quest XP by 25%.'],
   ['Gold', 'Reaching your daily goal earns 50 gold once per day. Every seventh goal adds 100 gold, even if you missed a day. Cat Studio shows prices, purchases and earnings.'],
   ['Studio & Arena', 'Edit your roadmap in Studio. See rankings and compare progress in Arena.'],
+  ['Continue your work', 'Open Profile to jump to your next task or focus session. Open the bell to review invitations, milestones and this week’s progress.'],
+  ['Cloud save', 'Sign in and enable cloud save from Profile. On another device, sign in to the same account and choose Continue from cloud. Personal notes, proof files and active timers stay here.'],
   ['Private notes', 'In your personal game, open Profile → Notes to save ideas and review proofs. They stay in this browser.'],
   ['Invite friends', 'Open Social to sign in or sign up. In Profile, enter their @username or share a one-use link. The demo uses sample players.'],
 ]

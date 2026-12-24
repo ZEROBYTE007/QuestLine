@@ -12,6 +12,9 @@ import { awardProfile, type Profile } from './profile'
 import { rollToDay, startNextSeason, dueRecap } from './season'
 export { rank, multiplier } from './season'
 interface Store {
+  center?: 'Notifications' | 'Weekly report' | 'Cloud save'
+  reportStart?:number
+  dailyBacklog?: string
   newChallenge?: boolean
   setup?: 'welcome' | 'identity' | 'style' | 'journey'
   switchMode: (demo: boolean) => void
@@ -58,7 +61,16 @@ function inDemo() {
 const loaded = loadGame(() => localStorage, inDemo())
 let timer: number
 export const useGame = create<Store>((raw, get) => {
- const set=(s:Partial<Store>)=>raw(s.game?{...s,game:sync(get()?.game,s.game)}:s)
+ const set=(s:Partial<Store>)=>{
+   const current=get()
+   // Only an intentional selection on the map changes the saved place.
+   if(s.selected && !s.game && !s.dialog && current.page==='Map' && !current.setup && !current.game.demo){
+     const map=current.game.maps[current.game.active]
+     const resume={page:'Map' as const,mapId:map.id,task:s.selected}
+     return raw({...s,game:{...current.game,resume}})
+   }
+   raw(s.game?{...s,game:sync(current?.game,s.game)}:s)
+ }
  return ({
   game: loaded.game,
   setup: loaded.welcome ? 'welcome' : undefined,
@@ -85,7 +97,7 @@ export const useGame = create<Store>((raw, get) => {
     raw({
       game: target.welcome ? target.game : awardProfile(rollToDay(target.game, day())), setup: target.welcome ? 'welcome' : undefined,
       storageWarning: target.blocked ? blockedMessage : '', recovery: target.recovery,
-      page: 'Map', profileTab: 'Overview', selected: '', dialog: '', toast: '', pdfFile: null,
+      page: 'Map', profileTab: 'Overview', center:undefined, dailyBacklog:undefined, selected: '', dialog: '', toast: '', pdfFile: null,
       pendingTask:undefined,undoTask:undefined,focusTarget:undefined,searchHit:undefined,searchMatches:undefined,saving:false,qRequest: null, typingFrom: undefined, player: undefined, chatOpen: undefined, arenaTab: undefined, jump: undefined,
     })
     get().roll()
@@ -208,7 +220,7 @@ export const useGame = create<Store>((raw, get) => {
     void removeUnusedImages(get().game,prior)
     const reset = demo ? awardProfile({ ...freshGame(true), demo }) : freshGame()
     raw({
-      game: reset, setup: demo ? undefined : 'welcome',
+      game: reset, center:undefined, dailyBacklog:undefined, setup: demo ? undefined : 'welcome',
       recovery: undefined,
       pdfFile: null,
       pendingTask:undefined,undoTask:undefined,focusTarget:undefined,searchHit:undefined,searchMatches:undefined,saving:false,qRequest: null,
@@ -259,7 +271,7 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 })
 export const active = (g: Game) => g.maps[g.active]
 
-export function restoreGame(game:Game,expected:Game){
+export function restoreGame(game:Game,expected:Game,cloud=false){
  const s=useGame.getState()
  if(s.game!==expected||!!game.demo!==!!s.game.demo)throw Error('This profile changed. Review your backup again.')
  const prior=writer.serialized()
@@ -271,7 +283,7 @@ export function restoreGame(game:Game,expected:Game){
  }finally{applyingExternal=false}
  void removeUnusedImages(expected,prior)
  useGame.getState().roll()
- useGame.getState().notify('Backup restored')
+ useGame.getState().notify(cloud ? 'Cloud save loaded' : 'Backup restored')
 }
 
 // A clean tab follows the current profile. Never discard a pending edit or replace a recovery session.

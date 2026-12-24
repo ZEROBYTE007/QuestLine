@@ -103,7 +103,7 @@ export function Today() {
       {tab==='Today' && daily.length>0 && <section className="box today-dailies" aria-label="Daily challenges">
         <h2>Daily challenges</h2>
         {daily.map(({c,missed,done,total})=><button key={c.id} onClick={()=>{
-          useGame.getState().save({activeChallenge:c.id})
+          useGame.getState().save({activeChallenge:c.id,resume:{page:'Daily',challenge:c.id}})
           set({page:'Daily',selected:''})
         }}>
           <CalendarCheck size={18}/>

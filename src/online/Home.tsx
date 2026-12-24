@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Provider } from '../backend/provider'
 import { pendingInvite,clearInvite } from './invite'
+import { useContinuity } from './useContinuity'
 import { useSession } from './useSession'
 import { useGame, active } from '../store/useGameStore'
 import { team } from '../world'
@@ -53,6 +54,7 @@ function useHome(provider:Provider) {
   const person=account?.profile
   const needsName=!!person && person.display_name==='Player' && /^player_[a-f0-9]{12}$/.test(person.handle)
   const ready=!!person && !needsName
+  const cloud=useContinuity(ready?api:null,g.profile.id)
 
   // The approved username is canonical. Internal save and membership keys
   // stay stable across renames and are never used as a second public ID.
@@ -271,7 +273,7 @@ function useHome(provider:Provider) {
     await api!.friendAction('invite',person.code,id)
     useGame.getState().notify('Invited @'+person.handle+' to '+m.title)
   })
-  return {auth,provider,account,api,code,board,ready,needsName,ticket,linkStatus,dismissLink,retryLink:()=>tryLink(i=>i+1),at:state?.at,error,syncError,working,sending,sharing,
+  return {cloud,auth,provider,account,api,code,board,ready,needsName,ticket,linkStatus,dismissLink,retryLink:()=>tryLink(i=>i+1),at:state?.at,error,syncError,working,sending,sharing,
     friends,requests,friend,visit,refresh,invite,openMap,enter,toggle,summary:snapshot.summary,
     retry:()=>{tick(i=>i+1);void refresh()}}
 }

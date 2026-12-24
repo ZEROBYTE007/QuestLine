@@ -1,7 +1,7 @@
 import { createId } from '../lib/id'
 
 export const lengthInDays = 30
-export type DailyTask = { title: string; done: boolean }
+export type DailyTask = { title: string; done: boolean; completedDay?:number }
 export type Challenge = {
   id: string
   name: string
@@ -28,7 +28,8 @@ export function validateChallenges(items: Challenge[]) {
         !Number.isSafeInteger(c.start) || Math.abs(c.start) > 99999900 ||
         !Array.isArray(c.days) || c.days.length !== lengthInDays ||
         !c.days.every(tasks => Array.isArray(tasks) && tasks.length > 0 &&
-          tasks.every(t => t && label(t.title, 150) && typeof t.done === 'boolean'))) {
+          tasks.every(t => t && label(t.title, 150) && typeof t.done === 'boolean' &&
+            (t.completedDay === undefined || (t.done && Number.isSafeInteger(t.completedDay) && t.completedDay >= c.start))))) {
       throw Error('Invalid daily challenge')
     }
     ids.add(c.id)
@@ -58,7 +59,7 @@ export function replaceDay(c: Challenge, index: number, tasks: DailyTask[], toda
 export function toggleDailyTask(c: Challenge, index: number, row: number, today: number) {
   if (c.start + index > today || !c.days[index]?.[row]) return c
   const days = c.days.map((day, i) => i === index
-    ? day.map((t, j) => j === row ? { ...t, done: !t.done } : t)
+    ? day.map((t, j) => j === row ? (t.done ? {title:t.title,done:false} : {...t,done:true,completedDay:today}) : t)
     : day)
   return { ...c, days }
 }

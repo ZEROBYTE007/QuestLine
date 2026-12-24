@@ -1,3 +1,4 @@
+import { nextStep } from './productivity/continuity'
 import { useGame } from './store/useGameStore'
 import type { Page } from './types/game'
 
@@ -30,8 +31,16 @@ export function installNavigation() {
         useGame.getState().set({ dialog: link[1], player: link[2] })
       } else {
         const { game } = useGame.getState()
+        const s=useGame.getState()
+        const step=!location.hash&&!s.setup&&!game.demo&&game.resume ? nextStep(game) : undefined
         const dailyOnly = !location.hash && game.maps[game.active].vacant && game.challenges?.length
-        useGame.getState().set({ ...decodeRoute(dailyOnly ? '#/daily' : location.hash), selected: '', dialog: '', qRequest: null })
+        const daily=step?.page==='Daily'
+        const mapIndex=step?.page==='Map'?game.maps.findIndex(m=>m.id===step.mapId):-1
+        if(daily && game.activeChallenge!==step.challenge)s.save({activeChallenge:step.challenge})
+        if(mapIndex>=0&&game.active!==mapIndex)s.save({active:mapIndex})
+        s.set({ ...decodeRoute(daily||dailyOnly ? '#/daily' : location.hash), selected: '', dialog: '', qRequest: null,
+          searchHit:step?.page==='Map'?{mapId:step.mapId,id:step.task,key:performance.now()}:undefined,
+          dailyBacklog:daily&&step.backlog?step.challenge:undefined })
       }
       history.replaceState(null, '', routeFor(useGame.getState()))
     } finally {

@@ -90,7 +90,9 @@ function Journey({onPhaseChange}: JourneyProps){
  },[selected,height,base,points,reduced])
  function close(){if(expandedPhaseId){expand('');move(before.current)}set({selected:'',searchHit:undefined})}
  function toggle(i:number){const node=nodes[i];if(node.id===expandedPhaseId)return close()
- const origin={...readPoint(points[i]),timestamp:performance.now()};ripple(origin);expand(node.id);set({selected:'',searchHit:undefined});if(!expandedPhaseId)before.current=api.getViewport()
+ const origin={...readPoint(points[i]),timestamp:performance.now()};ripple(origin);expand(node.id);set({selected:'',searchHit:undefined});
+ if(!g.demo)save({resume:{page:'Map',mapId:m.id,task:tasks(m,node).find(t=>!t.done)?.id}})
+ if(!expandedPhaseId)before.current=api.getViewport()
  const h=Math.min(276,tasks(m,node).length*46+12),vp=api.getViewport(),zoom=Math.min(size.w/320,size.h/(h+228),Math.max(vp.zoom,.93))
  const pos=base[i],clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(n,max))
  const x=clamp(vp.x+pos.x*zoom,155*zoom,size.w-155*zoom)-pos.x*zoom

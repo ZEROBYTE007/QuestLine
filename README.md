@@ -68,6 +68,17 @@ Switch between **2D** and **3D** in Cat Studio or **Profile → Settings → App
 - Start focus from Today, a quest or the map. Use the header countdown to pause, resume, switch the linked quest or discard the session. Click the linked roadmap to open the quest. Under **Profile → Activity → Focus**, select a day to review completed sessions. The session is recorded against the final linked quest and earns no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
 - Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
+## Pick up where you left off
+
+Open **Profile** for the next unfinished task, your weekly report and cloud settings. A normal launch can return to your last roadmap or Daily checklist. Explicit links still take you to the requested screen.
+
+- **Cloud save** is optional on the AWS preview. Sign in, open **Profile → Cloud save** and choose **Enable cloud save**. Use the same account on your next device and choose **Continue from cloud**. The app keeps one private version, up to 384 KiB. If the two copies differ, export the local backup before picking which to keep. Pausing stops future sync on that browser.
+- **Notifications** opens from the bell. It groups incoming requests, shared quests, connections, badges, backlog reminders and weekly summaries. You can filter unread items or mark them all read.
+- **Weekly report** compares Monday through Sunday with the matching days last week. Select XP, Tasks or Focus and tap a day for details. Older Daily tasks without a completion date count on their scheduled day.
+- **Continue** returns to a running or paused focus session, the selected unfinished quest, or the next open checklist item. Archived and paused roadmaps are skipped.
+
+Cloud saves include roadmap content, progress, Daily lists, rewards, your cat and completed focus sessions. Private notebook entries, proofs, uploaded photos and active timers stay in the browser. Local saves remain after sign-out. Use a personal browser and export a full backup to transfer local-only items.
+
 ## Daily challenges
 
 Open **Daily** or choose **New Questline → 30-day challenge**. Pick a category or enter your own, name the challenge and add one or more tasks. **Use example** fills in an editable starter list. **Start challenge** gives each of 30 calendar days its own copy, starting today.

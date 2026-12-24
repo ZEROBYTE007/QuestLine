@@ -12,6 +12,7 @@ import { Friends, Inbox } from './Friends'
 import { ActivityGrid } from './ActivityGrid'
 import { useHomeRace } from '../../online/Home'
 import { Connect, FriendsWidget } from '../../online/Connect'
+import { ProfileTools } from '../../online/ActivityCenter'
 import { Preferences } from './Preferences'
 
 export function Radar({data}:{data?:Pick<import('../../types/game').Game,'stats'|'streak'>}) {
@@ -90,6 +91,7 @@ export function ProfileView() {
           </button>)}
       </div>
     </div>
+    {tab==='Overview' && <ProfileTools/>}
     {tab==='Overview' && !g.demo && home?.ready && <section className="ql-connect profile-quick"><FriendsWidget compact/></section>}
     {tab === 'Overview' ? <Overview /> : tab === 'Cat Studio' ? <CatStudio /> : tab === 'Notes' ? <Notebook /> : !g.demo ? <Connect profile={p}/> : tab === 'Friends' ? <Friends /> : <Inbox />}
     {settings && <Preferences initial={settings} close={() => open('')} />}

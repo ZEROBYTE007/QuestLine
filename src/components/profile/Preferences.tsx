@@ -130,11 +130,12 @@ function Storage({ close }: { close: () => void }) {
       {threads.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
     </Choice></label>
     <button className="outline-btn" onClick={() => ask('clear')}>{id ? 'Clear conversation' : 'Clear all chat history'}</button></>}
+    {!game.demo&&<button className="outline-btn" onClick={()=>{close();useGame.getState().set({center:'Cloud save'})}}>Cloud save</button>}
     <ExportSave label="Export local data" /><Restore close={close}/>
     {warning ? <p role="alert">{warning}</p> : <p role="status">{saving ? 'Saving…' : 'Saved locally on this device'}</p>}
     <button onClick={() => ask('reset')}>{game.demo ? 'Reset demo' : 'Reset local account'}</button>
     {confirm && <div className="confirm-panel" role="alert">
-      <b>{confirm === 'reset' ? (game.demo ? 'Reset the sample map and all demo progress? Your personal profile will stay unchanged.' : 'Reset your profile, maps, coins, chats and progress? Your demo will stay unchanged.') :
+      <b>{confirm === 'reset' ? (game.demo ? 'Reset the sample map and all demo progress? Your personal profile will stay unchanged.' : 'Reset this device’s profile, maps, coins, chats and progress? Your demo and cloud save will stay unchanged.') :
         id ? 'Clear your history with '+title+'?' : 'Clear all direct messages, group histories and message requests in this profile?'}</b>
       <p>This cannot be undone.</p>
       <div className="row"><button onClick={() => ask('')}>Cancel</button>
@@ -232,7 +233,7 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         {g.demo && <label className="row">Show other cats on map<input type="checkbox" checked={!g.hideCats} onChange={() => save({hideCats:!g.hideCats})} /></label>}
       </>}
       {page === 'Privacy' && !g.demo && <>
-        <p>Local maps and notes stay on this device. Manage friend requests, blocking and XP sharing in your online account.</p>
+        <p>Cloud save is optional. Personal notes, proof history and photos stay on this device. You choose what friends can see.</p>
         <button className="outline-btn" onClick={() => { close(); useGame.getState().set({page:'Profile',profileTab:'Friends'}) }}>Friends and privacy</button>
       </>}
       {page === 'Privacy' && g.demo && <>

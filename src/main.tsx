@@ -12,6 +12,7 @@ import { CatAvatar } from './components/cat/CatAvatar'
 import { TopHud } from './components/hud/TopHud'
 import { RoadmapCanvas as Studio } from './components/roadmap/RoadmapCanvas'
 import { RoadmapCanvas } from './components/map/RoadmapCanvas'
+import { ActivityCenter } from './online/ActivityCenter'
 import { HomeProvider } from './online/Home'
 import { RaceArena, FriendVisit } from './online/RaceView'
 import { Community } from './components/social/Community'
@@ -41,6 +42,7 @@ import './lobby.css'
 import './components/profile/profile.css'
 import './components/cat/companion.css'
 import './theme.css'
+import './online/center.css'
 import './recovery.css'
 import './components/onboarding/onboarding.css'
 import { Welcome } from './components/onboarding/Welcome'
@@ -264,6 +266,7 @@ root.render(
     <HomeProvider>
       <App />
       <FriendVisit/>
+      <ActivityCenter/>
     </HomeProvider>
     <SaveNotice />
     <FindShortcut />

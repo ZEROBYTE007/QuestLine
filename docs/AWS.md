@@ -6,7 +6,7 @@
 
 | Feature | Storage and access |
 | --- | --- |
-| Guest, demo, Studio, PDF import, local roadmaps and Daily Challenges | Browser storage for the current origin. Use a full backup to move your local game to a different browser or host. |
+| Guest, demo, Studio, PDF import, local roadmaps and Daily Challenges | Browser storage for the current origin. Approved players can opt into private cloud save for personal progress. A full backup includes local-only material. |
 | Online profile, equipped companion, private roadmaps, personal completion and rewards | Amplify Auth, Data API and managed PostgreSQL in Mumbai (`ap-south-1`). Online access requires a verified email plus approval. |
 | Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. Visible friend, setup and map screens check for changes every two seconds. Other visible screens check every eight seconds. Hidden tabs pause checks. Full progress is returned only when the server version changes. |
 | Older Google and Supabase integration | Available for separate development and regression tests. The Amplify build uses the AWS provider. |
@@ -63,9 +63,17 @@ npm run test:aws:browser
 
 ### Signing in and reconnecting
 
-Private notes and proof history live in **Profile → Notes** on the device where you created them. Signing in shares your session across tabs. Local game saves stay in that browser. **Today** lists your daily challenges with backlog counts. **Daily** remembers the challenge you selected.
+Private notes and proof history live in **Profile → Notes** on the device where you created them. Signing in shares your session across tabs. Local progress stays in that browser unless you enable cloud save. **Today** lists your daily challenges with backlog counts. **Daily** remembers the challenge you selected.
 
 If a connection drops, the friends panel keeps the last list and the username being typed. **Retry** checks immediately and health checks resume automatically. The snapshot lives in memory and is cleared when access ends or the account changes. Progress sharing retries only when enabled.
+
+### Cloud save and inbox
+
+The existing Amplify Gen 3 backend stores one row per player in `public.player_continuity`. The migration `20261224171255_private_player_continuity` uses the existing admission check and owner-only row policies. The API functions run with caller permissions. A snapshot is limited to 384 KiB and the 128 most recent read receipts are kept separately in the same row. Reading notifications does not advance the save revision.
+
+Once enabled on a personal browser, changes are batched after a short pause. A write includes the last known revision and an operation ID for retry. A stale revision stops saving until you review both versions. An unchanged paired copy can load newer progress at launch. A session already in progress offers a review instead. A backup export is available before replacing either copy. Closing the app before an upload completes can leave changes on that browser until it reconnects.
+
+The app checks metadata on sign-in, when returning to a visible page and every 30 seconds while paired or viewing the activity center. Notifications are in-app only. Weekly comparisons and resume suggestions run in the browser. Neither uses a scheduler, new AWS service or outbound email. Sync is independent of the separate permission to share progress with friends.
 
 ### Username rules
 
@@ -134,6 +142,8 @@ Amplify runs `npm ci` and `npm run build`, then publishes only `build/aws`. Vite
 Keep committed migrations byte-for-byte intact. Add a new migration for a schema change. Migration steps can succeed before a web build fails, so inspect the applied list before retrying. If a web release regresses, redeploy the last working source with the full applied migration history and a compatible schema. A frontend rollback alone cannot undo database changes.
 
 ## Verification record
+
+Preview deployment `dtfj646e30` applied `20261224171255_private_player_continuity`. Both health checks returned HTTP 200. The preview database confirmed three row policies, no anonymous table or save-read function access and a closed registration gate. A signed-out mobile browser checked the inbox, a weekly report from a completed Daily task, chart switching, the cloud sign-in prompt and Profile resume. On the local Amplify stack, two independent browser sessions verified private cloud saves, read receipts, automatic updates, conflict resolution and restoring progress on launch. No production deployment was made.
 
 Preview deployment `wo9oi3q0zf` published the navigation, Daily, friends and startup improvements with no new migrations. The site and backend responded with HTTP 200. Signed-out checks on the hosted preview covered mobile onboarding, username validation, Profile → Notes, invitations, Arena, admin sign-in and importing the sample PDF in the demo. Two isolated local players tested automatic approval checks, mobile acceptance, a failed refresh with a draft in progress, retry, shared quests, revocation and cross-tab sign-out. Production was unchanged.
 

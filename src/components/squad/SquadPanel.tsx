@@ -23,7 +23,7 @@ function PersonalPanel() {
     <RaceSidebar/>
     <div className="divider"/>
     <div className="row"><h2><ScrollText/>My proofs</h2>
-      <button aria-label="My notes and proofs" onClick={() => set({page:'Social',selected:''})}><ArrowUpRight/></button></div>
+      <button aria-label="My notes and proofs" onClick={() => set({page:'Profile',profileTab:'Notes',selected:''})}><ArrowUpRight/></button></div>
     <div className="feed">
       {!proofs.length && <div className="empty-action">Your first completed boss proof will appear here.</div>}
       {proofs.map(p => <div className="proof" key={p.id}><b>{p.title || p.road}</b>

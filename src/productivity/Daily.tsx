@@ -160,7 +160,14 @@ function Checklist({ challenge: c, remove, create, picker }: {
   const today = game.lastDay
   const current = today - c.start
   const ended = current >= lengthInDays
-  const [view, show] = useState<View>('Today')
+  const target=useGame(s=>s.dailyBacklog)
+  const [view, show] = useState<View>(()=>target===c.id ? 'Backlog' : 'Today')
+  useEffect(()=>{
+    if(target){
+      show(target===c.id?'Backlog':'Today')
+      useGame.getState().set({dailyBacklog:undefined})
+    }
+  },[c.id,target])
   const [edit, setEdit] = useState<DailyTask[]>()
   const [confirm, ask] = useState(false)
   const [lastDone, remember] = useState<{ day: number; row: number }>()
@@ -183,7 +190,7 @@ function Checklist({ challenge: c, remove, create, picker }: {
     if (!old || old !== c || today !== g.lastDay) return notify('Your list changed. Check it and try again.')
     const next = transform(old, g.lastDay)
     const updated = awardProfile({ ...g, challenges: g.challenges!.map(item => item === old ? next : item) })
-    state.save({ challenges: updated.challenges, profile: updated.profile, seasonGold: updated.seasonGold })
+    state.save({ resume:{page:'Daily',challenge:c.id,backlog:view==='Backlog'}, challenges: updated.challenges, profile: updated.profile, seasonGold: updated.seasonGold })
     const earned = updated.profile.badges.filter(b => !g.profile.badges.includes(b))
     if (earned.length && g.profile.achievementAlerts) notify(earned.join(' & ') + ' badge earned!')
   }
@@ -295,12 +302,12 @@ export function Daily() {
   }, [newChallenge, set])
   return <div className="view dc">
     {!selected || creating ? <NewChallenge cancel={selected ? () => start(false) : undefined} create={c => {
-      save({ challenges: [c, ...challenges], activeChallenge:c.id })
+      save({ challenges: [c, ...challenges], activeChallenge:c.id, resume:{page:'Daily',challenge:c.id} })
       start(false)
       window.scrollTo(0, 0)
     }}/> : <Checklist key={selected.id + ':' + game.lastDay} challenge={selected}
       create={() => start(true)}
-      picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => save({activeChallenge:e.target.value})}>
+      picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => save({activeChallenge:e.target.value,resume:{page:'Daily',challenge:e.target.value}})}>
         {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {c.category} · {date(c.start)}</option>)}
       </Choice> : undefined}
       remove={() => {
