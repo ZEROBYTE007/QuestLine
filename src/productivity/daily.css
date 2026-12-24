@@ -74,6 +74,7 @@ header .top-nav { gap: clamp(16px, 1.8vw, 30px) }
 .dc-selection { display: flex; gap: 8px; align-items: center; min-width: 0; max-width: 100% }
 .dc-context .ql-choice { width: 260px; padding-block: 4px; flex-shrink: 1 }
 .dc-date { margin-top: 9px }
+.dc-date small { color: var(--muted); font-size: 13px; font-weight: 550; overflow-wrap: anywhere }
 .dc-date strong { font-size: clamp(30px,3.25vw,42px); letter-spacing: -.045em; line-height: 1.1; font-weight: 620 }
 .dc-date span {
   background: color-mix(in srgb,var(--accent-light) 50%,var(--card));

@@ -1,6 +1,6 @@
 # Questline V5.8
 
-**V5.9 development** — The `main` branch includes the B05 Google sign-in preview for approved players. It loads your online profile and shared maps, lets you edit your name and handle, and tracks your own task completions, XP and gold. Online access is off by default. V5.8 and the single-file edition still run locally.
+**[Open the AWS preview](https://preview-odom--questline.amplify.app/)** or [go directly to Online profile](https://preview-odom--questline.amplify.app/?online=1). The hosted beta uses AWS Amplify in Mumbai and email verification codes. Online players need approval. Local play, the demo and Daily Challenges work without a login.
 
 ## Run after cloning or pulling main
 
@@ -15,13 +15,15 @@ Open the URL Vite prints. If startup reports a missing package such as `three`, 
 
 ## Online preview and tests
 
-After `npm ci`, run `npm test` for the offline suite or `npm run test:b05` for the new session and database checks. See the [Supabase setup](supabase/README.md) for the optional two-browser test, [Google sign-in setup](supabase/README.md#try-google-sign-in) and the [backend handoff](docs/BACKEND-HANDOFF.md) for branch status and next steps. The [security guide](docs/SECURITY.md) lists which keys are public, the hosted settings and the headers to apply before going online.
+Run `npm test` for the offline suite, including the AWS migration and legacy database contracts. The [AWS preview guide](docs/AWS.md) covers setup, browser checks, approval, deployment and free plan limits. Plain `npm run dev` starts the local app. The [Supabase setup](supabase/README.md) remains available for legacy development.
 
-With online mode enabled, open **Online profile** from Welcome or **Profile → Settings**. Use **Refresh** to see another device’s changes. **Back to local app** leaves the online session signed in. **Sign out** ends the session on this browser. Local saves stay separate. Imports and live friend tracking are scheduled for B06 and B07.
+With online mode enabled, open **Online profile** from Welcome or **Profile → Settings**. Use **Refresh** to see another device’s changes. **Back to local app** leaves the online session signed in. **Sign out** ends the current online session. The AWS tab uses session storage. Local saves stay separate. Imports and live friend tracking are scheduled for B06 and B07.
 
 Open [Questline V5.8](dist/Questline-V5.8.html) for the single-file edition. The [V5.7 edition](dist/Questline-V5.7.html) remains available. Open the file in a recent desktop browser. The app runs without a server or an API key.
 
 ## First visit
+
+New profiles start in Light mode. The monochrome accent switches from black to white in Dark mode. Select System to follow device changes. Older Blue preferences move to monochrome. Gold, Sage and Rose stay as selected.
 
 Choose **Start my own Questline** to name your profile and cat, pick a starter coat, set your appearance and choose a daily XP goal. Start with a template, a goal, a blank phase, a PDF or a blueprint. Creating the first roadmap saves the profile and starts a Solo journey at level 1 with zero XP. You can edit it in Studio. The first Map visit offers a short tour.
 
@@ -132,22 +134,3 @@ npm run standalone
 The dev server listens on this computer only and prints its address. To open it from a phone on a trusted network, run `npm run dev -- --host`. The production build writes the PWA into `dist` and preserves standalone editions. Run the standalone command last to recreate the portable HTML and exercise the compiled app in a simulated DOM. The PDF.js engine and its module worker are bundled locally. The portable HTML bundles the reader as a classic worker for browsers that restrict module workers on local files. A restrictive Content Security Policy must permit the local blob module and worker for this feature. See `PDFJS-LICENSE.txt` for the bundled PDF.js license.
 
 The test suite includes V5.7 save migration in both modes, a 300-node layout and blueprint round trip, graph editing, generated two-page syllabuses, branching graphics, URL annotations, review and cancellation. It also exercises rank thresholds, season changes, XP reversals, gold bonuses, migration, the previous game and social flows, generated PDFs, the reader, preview edits, Studio import, local saves, proof requirements, undo and redo, JSON export, XP and cat movement. To check your own sample files, use `node pdf-test.mjs /path/to/example.pdf`. Sample documents stay outside the source tree.
-## AWS preview handoff (WIP)
-
-Snapshot: the AWS backend and online-profile work is on main at df1f0db. This is a work in progress, not a verified deployment.
-
-Scope: start fresh on AWS in Mumbai (ap-south-1) using free-tier resources only. Preserve the existing Supabase and local-save paths and beta approval gate. The user requested a free preview only; production remains unpublished.
-
-Completed, as reported by Codex: the preview database migration succeeded, all 18 public tables had row-level security enabled, and a signed-out request returned no player data. Locally, 53 schema checks passed; the Amplify test covered email verification, denial before approval, roadmap creation, XP, retry, undo, revocation and sign-out. The local sign-in page and app tests passed, and the preview source was uploaded.
-
-Stopped: the first hosted web build failed because the config check expected a local emulator key instead of AWS's hosted publishable key. Codex then edited vite.config.ts and package.json, but hit its usage limit before reporting a successful rebuild. Confirm the fix and current preview build status rather than assuming deployment succeeded.
-
-Next steps: verify the hosted build configuration and rebuild the preview, then test the hosted sign-in, approval gate, first roadmap and player data isolation end to end. Keep production unpublished and do not commit credentials.
-
-Test gap: package.json references tests/online/aws.mjs for test:aws:browser, but that file was absent from this checkout. Restore or implement it and verify the script before relying on browser-test results.
-
-### Preview update (2026-12-24)
-
-The next hosted build passed config validation but failed with EMFILE while Rollup opened lucide-react icons. `vite.config.ts` now caps `maxParallelFileOps` at 32. The subsequent preview build and deployment succeeded; migrations reported 0 applied and 1 skipped, and the preview returned HTTP 200. Production remains unpublished.
-
-Locally, `npm run test:aws` passed 53 checks and `npm run build` passed with a chunk-size warning. The hosted landing page, demo, and sign-in form rendered; empty email validation worked. Hosted sign-in, the approval gate, first roadmap, and player isolation remain unverified. The user requested no sign-in testing now.

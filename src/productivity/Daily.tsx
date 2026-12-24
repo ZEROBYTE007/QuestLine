@@ -227,13 +227,14 @@ function Checklist({ challenge: c, remove, create, picker }: {
         <div className="dc-context">
           <span>Daily challenges</span>
           <div className="dc-selection">
-            {picker ?? <h1 title={c.category}>{c.name}</h1>}
+            {picker ? <><h1 className="sr-only">{c.name}</h1>{picker}</> : <h1>{c.name}</h1>}
             <button className="dc-remove" title="Delete challenge" aria-label={'Delete challenge: ' + c.name}
               aria-expanded={confirm} onClick={() => ask(!confirm)}><Trash2/>Delete</button>
           </div>
         </div>
         <div className="dc-date"><strong>{heading}</strong>
           <span>{displayDay >= lengthInDays ? '30 days ended' : 'Day ' + (displayDay + 1) + ' of 30'}</span>
+          <small>{c.category}</small>
         </div>
       </div>
       <button className="dc-new" onClick={create}><Plus/> New challenge</button>
@@ -302,7 +303,7 @@ export function Daily() {
     }}/> : <Checklist key={selected.id + ':' + game.lastDay} challenge={selected}
       create={() => start(true)}
       picker={challenges.length > 1 ? <Choice aria-label="Choose challenge" value={selected.id} onChange={e => pick(e.target.value)}>
-        {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {date(c.start)}</option>)}
+        {challenges.map(c => <option value={c.id} key={c.id}>{c.name} · {c.category} · {date(c.start)}</option>)}
       </Choice> : undefined}
       remove={() => save({ challenges: challenges.filter(c => c !== selected) })}/>}
   </div>

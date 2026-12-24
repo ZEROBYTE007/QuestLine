@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { build } from 'esbuild'
 import { authFixture } from '../supabase/pglite.mjs'
 
 // Run the same five database suites against the AWS migrations. The provider
@@ -31,12 +32,38 @@ test('Amplify Postgres follows the existing access, progress, rewards and securi
       t.diagnostic(name + ': ' + rows.length + ' checks passed')
     }
     const actor = 'amplifyIdentityWithoutUuid'
-    await db.exec('insert into auth."user" (id) values (\'' + actor + '\')')
-    await db.query("select private.set_beta_admission($1,true,'Fixture')", [actor])
+    const other = 'secondAmplifyPlayer'
+    for (const id of [actor, other]) {
+      await db.query('insert into auth."user" (id) values ($1)', [id])
+      await db.query("select private.set_beta_admission($1,true,'Fixture')", [id])
+    }
     await db.exec("set role authenticated; set request.jwt.claim.sub = '" + actor + "'")
     const {rows} = await db.query('select public.bootstrap() as player')
     assert.equal(rows[0].player.profile.user_id, actor)
     assert.equal(rows[0].player.player.playerId, actor)
+    // Exercise the payload produced by the online editor against real PostgreSQL.
+    const bundle = await build({ entryPoints: ['src/backend/cloud.ts'], bundle: true, write: false, format: 'esm' })
+    const { CloudAdapter } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'))
+    const api = {
+      async rpc(name, params) {
+        if (name === 'create_map') {
+          const { p_graph, p_state, p_request_id } = params
+          await db.query('select public.create_map($1, $2, $3)', [p_graph, p_state, p_request_id])
+        } else if (name === 'get_map') {
+          const result = await db.query('select public.get_map($1) as map', [params.p_map_id])
+          return result.rows[0].map
+        } else assert.fail('Unexpected call ' + name)
+      },
+    }
+    const owner = new CloudAdapter(actor, api)
+    const map = await owner.createMap('Study plan', 'Academics', ['Review notes', 'Take a quiz'])
+    assert.equal(map.progress.playerId, actor)
+    assert.equal(map.graph.nodes.length, 2)
+    assert.ok(map.graph.nodes.every(node => node.xp === 40))
+    await db.exec("set request.jwt.claim.sub = '" + other + "'")
+    await assert.rejects(new CloudAdapter(other, api).fetchMap(map.graph.id), /NOT_FOUND/)
+    assert.deepEqual((await db.query('select public.bootstrap() as player')).rows[0].player.maps, [])
+    t.diagnostic('Online roadmap creation and private map isolation passed for two Amplify player IDs')
   } catch (err) {
     t.diagnostic([err.detail, err.where, err.internalQuery].filter(Boolean).join(' '))
     throw err

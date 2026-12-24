@@ -1,5 +1,7 @@
 # Questline | Backend design and developer handoff
 
+> For the current AWS preview, use the [AWS guide](AWS.md). This document records the earlier Supabase design.
+
 **Checkpoint · 17 December 2026 · V5.8 → V5.9**
 
 **20 December 2026 · Companion update** — The local work following `1375fcb` adds ten free companions. Apply [the companion catalog migration](../supabase/migrations/20261220000100_companion_catalog.sql) after migration 006 for online selection. See the 20 December entry in section 11 for verification and rollout details.

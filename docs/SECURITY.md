@@ -1,5 +1,7 @@
 # Questline security guide
 
+> For the current AWS preview, use the [AWS guide](AWS.md). This document records the earlier Supabase design.
+
 **Audit · 17 December 2026 · branch `claude/security-hardening` (from `codex/b05-cloud-session` at `2862e6d`)**
 
 This guide covers what protects Questline today, the settings to apply when it goes online, and the release checks. The [backend handoff](BACKEND-HANDOFF.md) records the full session.

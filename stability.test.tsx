@@ -16,6 +16,15 @@ export async function verifyStability() {
   const id = createId({ getRandomValues: crypto.getRandomValues.bind(crypto) } as Crypto)
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   const game = freshGame()
+  assert.equal(game.profile.theme, 'Light')
+  assert.equal(game.profile.accent, 'Black')
+  for (const accent of ['Blue', 'Black', 'Gold', 'Sage', 'Rose']) {
+    const profile = { ...game.profile, theme: 'System', accent }
+    const restored = migrate({ ...game, profile })
+    assert.equal(restored.profile.theme, 'System')
+    assert.equal(restored.profile.accent, accent === 'Blue' ? 'Black' : accent)
+    assert.deepEqual(migrate(restored).profile, restored.profile)
+  }
   for (const [coat, replacement] of Object.entries({ Panda: 'Pip', Tuxedo: 'Tux', Tabby: 'Pebble', Ginger: 'Honey' })) {
     const outfit = { ...game.profile.outfit, coat, collar: 'Rose', accessory: 'Glasses' }
     const profile = { ...game.profile, outfit, catName: 'Biscuit', coins: 70, owned: ['Glasses'],
