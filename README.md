@@ -68,6 +68,18 @@ Switch between **2D** and **3D** in Cat Studio or **Profile → Settings → App
 - Start focus from Today, a quest or the map. Use the header countdown to pause, resume, switch the linked quest or discard the session. Click the linked roadmap to open the quest. Under **Profile → Activity → Focus**, select a day to review completed sessions. The session is recorded against the final linked quest and earns no XP. Enable sounds before starting to hear a chime. The browser must allow audio and be running to play it.
 - Selectors follow the active theme and support typing, arrow keys, Home, End, Enter and Escape.
 
+## Social
+
+Sign in to the [AWS preview](https://preview-odom--questline.amplify.app/?online=1) with an approved username. Open **Social** to see your feed, friends’ activity and chat. On a phone, switch between **Feed**, **Activity** and **Chat**. **Friends** at the top opens requests, invitation links, shared roadmaps, privacy controls and account actions.
+
+- Publish an update, achievement, roadmap suggestion, outline or proof photo. Posts are visible to accepted friends, including friends you add later. **Respect** toggles a like. Comment, save a tip or share a post to chat. Only friends of the original author can open it. Removing a post removes its shared copies.
+- The activity panel shows real posts and the progress each friend chooses to share. Opening a name brings up their profile. **Message** opens your direct conversation.
+- Expand chat to search, filter, pin and create squad chats. Choose up to seven friends. Each participant must be friends with all other members to see the chat. Use the message menu to reply, react, copy, pin, edit your text or delete. **Delete for me** hides a message for you. Only the sender can delete it for everyone.
+- Adjust read receipts and typing in **Profile → Settings → Privacy**, and message alerts in **Notifications**. The bell links directly to unread conversations.
+- A private note, a completed quest or a local proof does not publish anything by itself. Only content you explicitly share is posted. **Share roadmap outline** publishes phase and task names for a friend to fork as an independent map. Use a roadmap invitation to track each other on the same quest.
+
+The demo uses its own sample data. Signed-out players can sign in from Social. Local demo messages and photos are never imported into online conversations.
+
 ## Pick up where you left off
 
 Open **Profile** for the next unfinished task, your weekly report and cloud settings. A normal launch can return to your last roadmap or Daily checklist. Explicit links still take you to the requested screen.

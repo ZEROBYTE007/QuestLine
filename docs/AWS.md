@@ -8,7 +8,7 @@
 | --- | --- |
 | Guest, demo, Studio, PDF import, local roadmaps and Daily Challenges | Browser storage for the current origin. Approved players can opt into private cloud save for personal progress. A full backup includes local-only material. |
 | Online profile, equipped companion, private roadmaps, personal completion and rewards | Amplify Auth, Data API and managed PostgreSQL in Mumbai (`ap-south-1`). Online access requires a verified email plus approval. |
-| Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. Visible friend, setup and map screens check for changes every two seconds. Other visible screens check every eight seconds. Hidden tabs pause checks. Full progress is returned only when the server version changes. |
+| Friend requests, progress comparisons and map invitations | Authenticated functions on the same preview database. No public player directory. The visible Social page checks about every 1.6 seconds. Other visible friend, setup and map screens check every 2.5 seconds. Other visible screens check every eight seconds. Hidden tabs pause checks. Full progress is returned only when the server version changes. |
 | Older Google and Supabase integration | Available for separate development and regression tests. The Amplify build uses the AWS provider. |
 | Production | Unpublished. Amplify creates an environment slot by default. No production release or Git-based deployment was configured. |
 
@@ -66,6 +66,16 @@ npm run test:aws:browser
 Private notes and proof history live in **Profile → Notes** on the device where you created them. Signing in shares your session across tabs. Local progress stays in that browser unless you enable cloud save. **Today** lists your daily challenges with backlog counts. **Daily** remembers the challenge you selected.
 
 If a connection drops, the friends panel keeps the last list and the username being typed. **Retry** checks immediately and health checks resume automatically. The snapshot lives in memory and is cleared when access ends or the account changes. Progress sharing retries only when enabled.
+
+### Social feed and chat
+
+The Social page reuses the original desktop layout, mobile tabs, message controls and fullscreen chat. The signed-in view uses approved player codes as stable references and displays usernames. The demo and private notebook retain their separate device storage.
+
+Migration `20261225072126_friends_social` adds six RLS tables. The three authenticated RPCs `social_updates`, `social_write` and `social_photo` use caller privileges. The database derives authorship from the current player and checks accepted friendships, membership and admission. Each viewer sees interactions from their own friends and themselves. Private bookmarks, pins and hidden messages are personal. Removing or blocking a friend removes access to that conversation. Reconnecting can restore its history. A shared post refers to the source row, with deletion cascading to chat copies and comments. Reply previews resolve from visible messages only.
+
+The Social view checks for updates about every 1.6 seconds while visible. Other active screens use the existing slower friend refresh to fetch unread counts. Changes trigger an immediate refresh. Hidden tabs pause polling. The server skips unchanged feed and chat payloads. The initial view covers 20 posts and 50 messages in the open chat. Earlier items can be loaded up to 80 posts and 250 messages. The feed returns up to 500 recent visible comments. Search and filters apply to loaded items. Photos are loaded separately as they enter the viewport.
+
+The beta caps each author at 80 posts including 12 compressed JPEGs of up to 96 KiB encoded each, 500 comments, 100 created chats and 2,000 messages within their accessible history. The write checks also limit bursts to 60 new entries of each type per minute. The app uses the existing Amplify backend without adding an external messaging service or media bucket. Free plan capacity is shared with all other features. Monitor database usage before increasing access.
 
 ### Cloud save and inbox
 
@@ -142,6 +152,8 @@ Amplify runs `npm ci` and `npm run build`, then publishes only `build/aws`. Vite
 Keep committed migrations byte-for-byte intact. Add a new migration for a schema change. Migration steps can succeed before a web build fails, so inspect the applied list before retrying. If a web release regresses, redeploy the last working source with the full applied migration history and a compatible schema. A frontend rollback alone cannot undo database changes.
 
 ## Verification record
+
+Preview deployment `s6td5vfvsb` applied `20261225072126_friends_social` on 25 December 2026. The site and backend both returned HTTP 200. All six Social tables had RLS enabled, with 19 policies, no anonymous table access and three authenticated caller-privilege RPCs. Registration remained closed. A signed-out mobile browser loaded the new page and AWS client bundles and verified Social sign-in, invitation and account routes without sending email. Two separate local Amplify browser sessions tested the feed, photos, roadmap outlines, likes, saved tips, comments, direct and squad messages, unread alerts, quote updates, reactions, pins, deletion and narrow layouts. Additional PostgreSQL tests covered unrelated users, forged authors, retries and blocked contacts. Production was unchanged.
 
 Preview deployment `dtfj646e30` applied `20261224171255_private_player_continuity`. Both health checks returned HTTP 200. The preview database confirmed three row policies, no anonymous table or save-read function access and a closed registration gate. A signed-out mobile browser checked the inbox, a weekly report from a completed Daily task, chart switching, the cloud sign-in prompt and Profile resume. On the local Amplify stack, two independent browser sessions verified private cloud saves, read receipts, automatic updates, conflict resolution and restoring progress on launch. No production deployment was made.
 

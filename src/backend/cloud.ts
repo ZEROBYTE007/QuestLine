@@ -1,3 +1,4 @@
+import type { SocialUpdate, SocialViewState } from './social'
 import type { Graph, MapSnapshot, PlayerAdapter, TaskCommand, Change } from './contracts'
 import { isCompanion, type Companion } from '../data/companions'
 
@@ -249,9 +250,15 @@ export class CloudAdapter implements PlayerAdapter {
     return this.transition(cmd, false)
   }
 
-  friendUpdates(seen: string) {
-    return this.call<{stamp:string; identity?:Pick<Identity,'handle'|'display_name'>;
-      board?:FriendSnapshot & {sharing:boolean; cards:Record<string,unknown>}}>('friend_updates',{p_seen:seen})
+  socialWrite(action:string, data:Record<string,unknown>) {
+    return this.call<boolean>('social_write',{p_action:action,p_data:data})
+  }
+  socialPhoto(id:string) {
+    return this.call<string|null>('social_photo',{p_id:id})
+  }
+  friendUpdates(seen: string, social?:{version:string;view:SocialViewState & {open:boolean}}) {
+    return this.call<SocialUpdate & {stamp:string; identity?:Pick<Identity,'handle'|'display_name'>;
+      board?:FriendSnapshot & {sharing:boolean; cards:Record<string,unknown>}}>(social?'social_updates':'friend_updates',social?{p_seen:seen,p_social:social.version,p_view:social.view}:{p_seen:seen})
   }
 
   friendLink(token:string, issue:boolean) {

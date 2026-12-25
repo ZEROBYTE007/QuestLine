@@ -20,7 +20,15 @@ function useFeed(){
   const fallback=useContinuity(null,g.profile.id)
   const cloud=home?.cloud??fallback
   const items:{key:string;title:string;text:string;icon:typeof Bell;go:()=>void}[]=[]
-  const social=()=>useGame.getState().set({center:undefined,page:'Social',selected:''})
+  const social=()=>useGame.getState().set({center:undefined,page:'Social',dialog:'friends',selected:''})
+  if(home && g.profile.chatAlerts)for(const r of home.rooms.filter(r=>r.unread)){
+    const peer=home.friends.find(p=>r.members.includes(p.code))
+    items.push({key:'chat-'+r.last,title:r.title||(peer?'@'+peer.handle:'Messages'),
+      text:r.unread+' unread '+(r.unread===1?'message':'messages'),icon:Inbox,go:()=>{
+        home.viewSocial(v=>({...v,room:r.id,messages:50}))
+        useGame.getState().set({center:undefined,page:'Social',chatOpen:Date.now(),selected:''})
+      }})
+  }
   if(cloud.change)items.push({key:'save-'+cloud.meta?.revision,title:cloud.change==='new'?'Newer cloud save':'Two saves need review',
     text:'Review your progress before continuing.',icon:Cloud,go:()=>open('Cloud save')})
   for(const p of home?.board?.people??[]){

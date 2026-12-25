@@ -1,3 +1,4 @@
+import { useLive } from './live'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Pencil, Pin, Reply, Trash2, X } from 'lucide-react'
 import type { MessageData } from '../../data/social'
@@ -17,6 +18,8 @@ type Props = {
 }
 
 export function MessageActions({message:m, threadId, close, reply}: Props) {
+  const live=useLive()
+  const [busy,wait]=useState(false)
   const ref = useRef<HTMLDialogElement>(null)
   const [action, choose] = useState('')
   const [text, write] = useState(m.text)
@@ -24,7 +27,14 @@ export function MessageActions({message:m, threadId, close, reply}: Props) {
   const votes = reactionsFor(m)
   useEffect(() => { ref.current?.showModal() }, [])
 
+  async function apply(result: Promise<boolean>){
+    wait(true)
+    const ok=await result
+    wait(false)
+    if(ok)close()
+  }
   function change(patch: Partial<MessageData>) {
+    if(live)return apply(patch.edited?live.write('edit',{id:m.id,text:patch.text}):live.mark(m.id,'pin',!!patch.pinned))
     const thread = useGame.getState().game.social!.threads.find(t => t.id === threadId)
     if (!thread) return
     const items = thread.items.map(i => i.id === m.id ? { ...i, ...patch } : i)
@@ -32,12 +42,14 @@ export function MessageActions({message:m, threadId, close, reply}: Props) {
     close()
   }
 
-  function remove() {
+  function remove(everyone=false) {
+    if(live)return apply(everyone?live.write('delete',{kind:'message',id:m.id}):live.mark(m.id,'hide',true))
     deleteMessage(threadId, m.id)
     close()
   }
 
   function react(emoji:string) {
+    if(live)return apply(live.mark(m.id,'emoji',votes.You!==emoji,emoji))
     const next = { ...votes }
     if (next.You === emoji) delete next.You
     else next.You = emoji
@@ -46,16 +58,17 @@ export function MessageActions({message:m, threadId, close, reply}: Props) {
 
   return <dialog className="message-options" ref={ref} aria-label="Message actions" onCancel={e => { e.stopPropagation(); close() }}
     onClick={e => { if (e.target === ref.current) close() }}>
-    <article>
+    <article inert={busy}>
       <div className="row"><b>{m.author}</b><button aria-label="Close actions" onClick={close}><X /></button></div>
+      {live?.failure&&<p role="alert">{live.failure}</p>}
       {action === 'edit' ? <>
         <textarea aria-label="Edit message" maxLength={2000} autoFocus value={text} onChange={e => write(e.target.value)} />
         <button className="black" disabled={!text.trim()} onClick={() => change({text:text.trim(), edited:true})}>Save changes</button>
       </> : action === 'delete' ? <>
         <p>{threadId === 'Notes' ? 'Delete this note?' : 'Delete this message?'}</p>
-        {threadId === 'Notes' ? <button className="black" onClick={remove}>Delete note</button> : <>
-          <button className="outline-btn" onClick={remove}>Delete for me</button>
-          {mine && <button className="black" onClick={remove}>Delete for everyone</button>}
+        {threadId === 'Notes' ? <button className="black" onClick={()=>remove()}>Delete note</button> : <>
+          <button className="outline-btn" onClick={()=>remove()}>Delete for me</button>
+          {mine && <button className="black" onClick={()=>remove(true)}>Delete for everyone</button>}
         </>}
         <button onClick={close}>Cancel</button>
       </> : <>

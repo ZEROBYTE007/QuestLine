@@ -1,3 +1,4 @@
+import {useLive} from './live'
 import { createId } from '../../lib/id'
 import {useGame} from '../../store/useGameStore'
 import type {Game} from '../../types/game'
@@ -87,6 +88,8 @@ export function sharePost(post: Post, ids: string[]) {
 }
 export function useSocial(){
  const g=useGame(s=>s.game),s=g.social!
+ const live=useLive()
+ if(live)return {threads:live.threads,thread:live.thread,posts:live.posts,interactions:{} as Social['interactions'],since:0,active:live.thread?.id??'',activity:undefined}
  const proofs:Post[]=g.proofs.flatMap((p,i)=>p.hiddenFromFeed ? [] : [{
    id:proofPostId(g,i),author:p.name,time:p.time??s.since-(i+2)*86400000,
    road:p.road??(g.demo?'Full-Stack Backend Engineer':'My proof'),kind:'Proof' as const,text:p.detail,

@@ -1,3 +1,4 @@
+import { directRoom } from '../backend/social'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check, ChevronRight, Flag, Plus, RefreshCw, Users, X } from 'lucide-react'
 import { useGame, active } from '../store/useGameStore'
@@ -144,6 +145,11 @@ export function FriendVisit(){
     onClick={e=>{if(e.target===ref.current)close()}}>
     <article key={person.code}>
       <div className="race-head"><b>Friend profile</b><Refresh/><button className="race-icon" aria-label="Close profile" onClick={close}><X size={17}/></button></div>
+      <button className="outline-btn" onClick={()=>{
+        close()
+        home.viewSocial(v=>({...v,room:directRoom(home.code,person.code),messages:50}))
+        useGame.getState().set({page:'Social',chatOpen:Date.now(),dialog:'',selected:''})
+      }}>Message @{person.handle}</button>
       <VisitBody person={person}/>
       {home.error&&<p role="alert">{home.error}</p>}
     </article>

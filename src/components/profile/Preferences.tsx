@@ -233,7 +233,8 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         {g.demo && <label className="row">Show other cats on map<input type="checkbox" checked={!g.hideCats} onChange={() => save({hideCats:!g.hideCats})} /></label>}
       </>}
       {page === 'Privacy' && !g.demo && <>
-        <p>Cloud save is optional. Personal notes, proof history and photos stay on this device. You choose what friends can see.</p>
+        <p>Cloud saves exclude your private notes and proof history. Posts and photos you publish in Social are visible to friends. Messages go to chat participants.</p>
+        {toggle('Share read receipts and typing on this device','readReceipts')}
         <button className="outline-btn" onClick={() => { close(); useGame.getState().set({page:'Profile',profileTab:'Friends'}) }}>Friends and privacy</button>
       </>}
       {page === 'Privacy' && g.demo && <>
@@ -249,8 +250,8 @@ export function Preferences({initial,close}: {initial:string;close:()=>void}) {
         <p>Messages and invites stay on this device.</p>
       </>}
       {page === 'Notifications' && <>
-        {g.demo && <><label className="row">Request badges<input type="checkbox" checked={g.allowInvites} onChange={() => save({allowInvites:!g.allowInvites})} /></label>
-        {toggle('New message alerts','chatAlerts')}</>}
+        {g.demo && <label className="row">Request badges<input type="checkbox" checked={g.allowInvites} onChange={() => save({allowInvites:!g.allowInvites})} /></label>}
+        {toggle('New message alerts','chatAlerts')}
         {toggle('Badge unlocks','achievementAlerts')}
       </>}
       {(page === 'Chat & data' || page === 'Local data') && <Storage close={close} />}

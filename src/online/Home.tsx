@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { initialSocial, directRoom, type SocialData, type ChatRoom } from '../backend/social'
 import type { Provider } from '../backend/provider'
 import { pendingInvite,clearInvite } from './invite'
 import { useContinuity } from './useContinuity'
@@ -46,6 +47,14 @@ function useHome(provider:Provider) {
     else if(received)useGame.getState().notify('Friend request from @'+received.handle+' · Open Social')
   },[board])
 
+  const [socialView,viewSocial]=useState(initialSocial)
+  const [updates,setUpdates]=useState<{code:string;rooms:ChatRoom[];data?:SocialData}>()
+  const socialVersion=useRef('')
+  const social=updates?.code===code?updates:undefined
+  const rooms=social?.rooms??[]
+  const unread=rooms.reduce((n,r)=>n+r.unread,0)
+  const currentView=useRef(socialView)
+  currentView.current=socialView
   const stamp=useRef('')
   const reading=useRef(false)
   const [ticket,setTicket]=useState(pendingInvite)
@@ -70,8 +79,20 @@ function useHome(provider:Provider) {
     const id=++loadId.current
     reading.current=true
     try {
-      const result=await api.friendUpdates(stamp.current)
+      const view=currentView.current
+      const open=useGame.getState().page==='Social'
+      const result=await api.friendUpdates(stamp.current,ready?{version:socialVersion.current,view:{...view,open}}:undefined)
       if(id!==loadId.current||auth.current.current!==api) return
+      if(result.rooms){
+        const data=open?result.social:undefined
+        if(data)socialVersion.current=result.version??''
+        if(!open)socialVersion.current=''
+        setUpdates(old=>{
+          const next=data??(open&&old?.code===code?old.data:undefined)
+          if(old?.code===code&&old.data===next&&JSON.stringify(old.rooms)===JSON.stringify(result.rooms))return old
+          return {code,rooms:result.rooms!,data:next}
+        })
+      }
       if(result.board){
         const board={...result.board,cards:readCards(result.board.cards)}
         stamp.current=result.stamp
@@ -95,6 +116,9 @@ function useHome(provider:Provider) {
   }
   useEffect(()=>{
     last.current=''
+    socialVersion.current=''
+    setUpdates(undefined)
+    viewSocial(initialSocial)
     stamp.current=''
     show(undefined)
     warn('')
@@ -104,6 +128,18 @@ function useHome(provider:Provider) {
     if(api) void refresh()
     return ()=>{loadId.current++; reading.current=false}
   },[api])
+  useEffect(()=>{
+    if(!api||!ready)return
+    if(page==='Social'&&!socialView.room&&friends.length){
+      viewSocial(v=>({...v,room:rooms.find(r=>r.unread)?.id??rooms[0]?.id??directRoom(code,friends[0].code)}))
+      return
+    }
+    if(page!=='Social'){
+      socialVersion.current=''
+      setUpdates(old=>old?.data?{...old,data:undefined}:old)
+    }
+    void refresh()
+  },[api,ready,page,socialView,friends.length])
   useEffect(()=>{
     if(!api)return
     const visible=()=>!document.hidden && navigator.onLine
@@ -116,7 +152,7 @@ function useHome(provider:Provider) {
     if(!navigator.onLine)offline()
     window.addEventListener('offline',offline)
     const live=page==='Map'||page==='Arena'||page==='Social'||page==='Profile'||!!dialog||!!setup
-    const id=window.setInterval(()=>{if(visible()) void refresh(true)},error?12000:live?2000:8000)
+    const id=window.setInterval(()=>{if(visible()) void refresh(true)},error?12000:page==='Social'?1600:live?2500:8000)
     document.addEventListener('visibilitychange',update)
     window.addEventListener('online',update)
     window.addEventListener('focus',update)
@@ -273,7 +309,7 @@ function useHome(provider:Provider) {
     await api!.friendAction('invite',person.code,id)
     useGame.getState().notify('Invited @'+person.handle+' to '+m.title)
   })
-  return {cloud,auth,provider,account,api,code,board,ready,needsName,ticket,linkStatus,dismissLink,retryLink:()=>tryLink(i=>i+1),at:state?.at,error,syncError,working,sending,sharing,
+  return {social,rooms,unread,socialView,viewSocial,cloud,auth,provider,account,api,code,board,ready,needsName,ticket,linkStatus,dismissLink,retryLink:()=>tryLink(i=>i+1),at:state?.at,error,syncError,working,sending,sharing,
     friends,requests,friend,visit,refresh,invite,openMap,enter,toggle,summary:snapshot.summary,
     retry:()=>{tick(i=>i+1);void refresh()}}
 }

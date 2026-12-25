@@ -1,3 +1,5 @@
+import {useHomeRace} from '../../online/Home'
+import {OnlineSocial} from './OnlineSocial'
 import { useState } from 'react'
 import { createId } from '../../lib/id'
 import { Connect } from '../../online/Connect'
@@ -38,8 +40,11 @@ export function Notebook() {
 
 export function Community() {
   const profile = useGame(s => s.game.profile)
+  const home=useHomeRace()
+  const inDialog=useGame(s=>s.dialog==='friends')
+  if(home?.ready&&home.api)return <OnlineSocial home={home} key={home.code}/>
   return <section className="view ql-community">
     <h1>Social</h1>
-    <Connect profile={profile}/>
+    {!inDialog&&<Connect profile={profile}/>}
   </section>
 }

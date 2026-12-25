@@ -1,0 +1,63 @@
+.online-social .live-title{margin-bottom:18px;align-items:center;justify-content:space-between}
+.live-title h1{font-size:28px;font-weight:750;letter-spacing:-.04em}
+.online-social .live-title button{min-height:38px;gap:8px;padding:0 15px;border-radius:12px}
+.online-social button.live-name{max-width:100%;height:auto;width:auto;padding:0;justify-content:flex-start}
+.online-social .thread-title b,.online-social .thread-strip button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.online-social .thread-strip button{flex-shrink:0;max-width:100%}
+.online-social .mini-profile .row>span:nth-child(2),.online-social .post-author>div{min-width:0}
+.online-social .mini-profile code{overflow-wrap:anywhere;white-space:normal}
+.online-social .post-author button,.online-social .mini-profile button{white-space:normal;overflow-wrap:anywhere}
+.online-social .post-author code{font-size:11px;color:var(--muted)}
+.online-social .feed-column>.filters{flex-wrap:wrap;border-radius:16px}
+.online-social .feed-column>.filters button{padding:0 7px;font-size:12px}
+.live-empty{display:flex;align-items:center;flex-direction:column;text-align:center;gap:12px;color:var(--muted);padding:26px 14px;font-size:14px}
+.live-empty b{font-size:16px;color:var(--ink)}
+.online-social .activity .live-empty button,.online-social .activity>button{border:0;padding:12px 0 0;text-align:left;align-items:center}
+.online-social .activity>button{border-top:1px solid var(--soft);margin-top:14px}
+.online-social .activity h2 span{font:12px var(--font-mono);color:var(--muted)}
+.online-social .live-outline,.online-social .audience{font-size:12px;color:var(--muted);justify-content:flex-start;text-align:left;align-self:flex-start;gap:6px}
+.online-social .live-outline[aria-pressed=true]{color:var(--ink);text-decoration:underline}
+.live-error{font-size:13px;padding:12px;background:var(--soft);border-radius:10px}
+.live-error button{text-decoration:underline}
+.online-social .comments p button{float:right}
+.online-social .comments .row button,.online-social .composer .row:last-child button{flex:none;white-space:nowrap}
+.online-social .comments input{min-width:0;flex:1}
+.online-social .live-invite{gap:12px;padding:12px 16px;margin-bottom:16px;flex-wrap:wrap}
+.online-social .live-invite b{flex:1}
+.online-social .live-invite button{text-decoration:underline}
+ .online-social .feed-column>.filters{gap:2px}
+.online-social .feed-column>.filters button span:last-child{display:none}
+.online-social .chat-head .thread-title button.live-name{height:auto;max-width:100%;width:auto;justify-content:flex-start}
+.online-social .thread-title button.live-name b{max-width:100%}
+.online-social .live-title button,.online-social .post-actions button{white-space:normal}
+.online-social .feed-post .post-author .post-tools{flex-shrink:0}
+.online-social .post-author .post-tools small{white-space:nowrap}
+.online-social .post-author>div{min-width:90px}
+@media(max-width:540px){
+ .online-social .feed-column>.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-block:3px}
+ .online-social .feed-column>.filters button{flex:auto}
+ .online-social .feed-column>.filters button span:first-child{display:none}
+ .online-social .feed-column>.filters button span:last-child{display:block}
+ .online-social .social-switch button{transition:none}
+}
+.live-photo{min-height:55px;color:var(--muted);font-size:13px}
+.live-photo img{margin:auto}
+.online-social .tip-card .row{flex-wrap:wrap;gap:8px}
+.online-social .post-actions button{min-width:0}
+.squad-picker{display:grid;gap:10px;padding:12px;background:var(--paper);max-height:42dvh;overflow:auto}
+.squad-picker label{display:flex;align-items:center;gap:10px;font-size:13px;overflow-wrap:anywhere}
+.squad-picker input[type=checkbox]{width:16px;height:16px;min-height:0}
+@media(max-width:919px){
+ .online-social .live-title{margin-bottom:12px}
+ .live-title h1{font-size:23px}
+ .online-social .chat-rail .dock:not([data-collapsed=true]){height:calc(100dvh - 265px);min-height:340px}
+}
+@media(max-width:540px){
+ .online-social .feed-column>.filters{border-radius:12px}
+ .online-social .post-author{flex-wrap:wrap;gap:8px}
+ .online-social .post-author code{display:block;margin:0}
+ .online-social .post-tools{margin-left:auto}
+ .online-social .post-actions button{flex:1;flex-direction:column;gap:4px;font-size:11px;padding-inline:1px}
+ .online-social .composer .row{flex-wrap:nowrap}
+ .online-social .composer textarea,.online-social .comments input{min-width:0}
+}

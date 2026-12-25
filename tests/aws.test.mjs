@@ -73,8 +73,29 @@ const fixture = authFixture.replaceAll('auth.users', 'auth."user"')
   .replace('id uuid primary key', 'id text primary key')
   .replace('deleted_at timestamptz', '"emailVerified" boolean generated always as (not is_anonymous) stored')
   .replace('returns uuid', 'returns text').replace(')::uuid', ')')
+// Keep table DELETE and per-column INSERT/UPDATE privileges explicit.
+const socialAccess = {
+  comments:['body id post','','author created'],
+  marks:['item kind value','value','author message post'],
+  messages:['body id milestone post quoted room','body','author changed created'],
+  posts:['body id kind outline photo title','','author created'],
+  reads:['receipt room seen typing','receipt seen typing',null],
+  rooms:['id members title','',null],
+}
+const tables = [], columns = []
+for (const [name,[insert,update,del]] of Object.entries(socialAccess)) {
+  const key = 'social_'+name
+  for (const op of del?['DELETE','SELECT']:['SELECT']) tables.push('authenticated:public.'+key+':'+op)
+  for (const [op,fields] of Object.entries({INSERT:insert,UPDATE:update}))
+    if (fields) for (const field of fields.split(' ')) columns.push('authenticated:'+key+'.'+field+':'+op)
+}
 function adapt(sql) {
-  return sql.replaceAll('auth.users', 'auth."user"')
+  return sql
+    .replace('authenticated:public.season_results:SELECT,','authenticated:public.season_results:SELECT,'+tables.join(',')+',')
+    .replace('authenticated:task_plans.due_on:INSERT,',columns.sort().join(',')+',authenticated:task_plans.due_on:INSERT,')
+    .replace('authenticated:private.map_role,','authenticated:private.map_role,authenticated:private.social_circle,authenticated:private.social_me,')
+    .replace('authenticated:public.start_season','authenticated:public.social_photo,authenticated:public.social_updates,authenticated:public.social_write,authenticated:public.start_season')
+    .replaceAll('auth.users', 'auth."user"')
     .replace('authenticated:public.player_totals:SELECT,', 'authenticated:public.player_continuity:SELECT,authenticated:public.player_totals:SELECT,')
     .replace('authenticated:preferences.allow_invites:UPDATE,','authenticated:player_continuity.operation:UPDATE,authenticated:player_continuity.owner_id:INSERT,authenticated:player_continuity.receipts:UPDATE,authenticated:player_continuity.snapshot:UPDATE,authenticated:preferences.allow_invites:UPDATE,')
     .replace('authenticated:public.save_graph,','authenticated:public.save_continuity,authenticated:public.save_graph,')
@@ -264,6 +285,61 @@ test('Amplify Postgres follows the existing access, progress, rewards and securi
     assert.deepEqual((await list()).people,[{state:'received',name:a.display_name,handle:a.handle,code:a.player_code,xp:null}])
     assert.deepEqual((await board()).cards,{})
     await act('accept',a.player_code)
+    const write = (action,params) => db.query('select public.social_write($1,$2) as v',[action,params]).then(r=>r.rows[0].v)
+    const feed = (room='',version='') => db.query('select public.social_updates($1,$2,$3) as v',['',version,{open:true,room,posts:15,messages:35}]).then(r=>r.rows[0].v)
+    const post=crypto.randomUUID(), dm=crypto.randomUUID(), reply=crypto.randomUUID()
+    const room=[a.player_code,b.player_code].sort().join('-')
+    const tip={id:post,kind:'Suggestion',text:'Practice with a partner'}
+    await write('post',tip)
+    await write('post',tip)
+    await write('send',{id:dm,room,text:'Welcome to chat'})
+    await write('send',{id:dm,room,text:'Welcome to chat'})
+    await as('fresh')
+    assert.deepEqual((await feed(room)).social.posts,[])
+    assert.deepEqual((await feed(room)).rooms,[])
+    await assert.rejects(write('send',{id:crypto.randomUUID(),room,text:'no access'}))
+    await assert.rejects(write('comment',{id:crypto.randomUUID(),post,text:'no access'}))
+    await assert.rejects(write('mark',{id:post,kind:'like',on:true}))
+    await assert.rejects(db.query('insert into public.social_posts(author,id,body,kind) values ($1,$2,$3,$4)',[a.player_code,crypto.randomUUID(),'forge','Update']))
+    await as(actor)
+    const snapshot=await feed(room)
+    assert.equal(snapshot.social.posts.length,1)
+    assert.equal(snapshot.social.messages.length,1)
+    assert.equal(snapshot.rooms[0].unread,1)
+    assert.equal((await feed(room,snapshot.version)).social,undefined)
+    assert.equal(await write('delete',{id:post,kind:'post'}),false)
+    await assert.rejects(write('edit',{id:dm,text:'forge'}))
+    await write('mark',{id:post,kind:'like',on:true})
+    await write('mark',{id:post,kind:'like',on:true})
+    await write('mark',{id:post,kind:'save',on:true})
+    await write('mark',{id:dm,kind:'emoji',value:'🔥',on:true})
+    await write('comment',{id:crypto.randomUUID(),post,text:'Good idea'})
+    await write('seen',{id:dm,room,receipt:true})
+    assert.equal((await feed(room)).rooms[0].unread,0)
+    await write('send',{room,id:reply,quote:dm,text:'Reply'})
+    await write('edit',{id:reply,text:'Edited'})
+    await write('share',{post,rooms:[{room,id:crypto.randomUUID()}]})
+    const group=crypto.randomUUID()
+    await write('group',{id:group,title:'Study buddies',members:[b.player_code]})
+    await write('send',{room:group,id:crypto.randomUUID(),text:'Study now'})
+    await as(other)
+    const changed=await feed(room)
+    assert.equal(changed.social.comments.length,1)
+    assert.equal(changed.social.marks.length,2)
+    assert.ok(changed.rooms.find(r=>r.id===room).read)
+    assert.equal(changed.social.messages.find(m=>m.id===reply).body,'Edited')
+    assert.equal(changed.social.messages.filter(m=>m.post===post).length,1)
+    assert.equal((await feed(group)).social.messages.find(m=>m.room===group).body,'Study now')
+    await write('delete',{id:dm,kind:'message'})
+    await write('delete',{id:post,kind:'post'})
+    const deleted=(await feed(room)).social
+    assert.equal(deleted.comments.length+deleted.posts.length+deleted.marks.length,0)
+    assert.equal(deleted.messages.filter(m=>m.room===room).length,1)
+    await write('post',{...tip,id:crypto.randomUUID()})
+    await as('visitor')
+    await assert.rejects(feed(room),/FORBIDDEN/)
+    await as(other)
+    t.diagnostic('Social feed, chat, membership, owner checks, retries, receipts and cascades passed')
     const card=async () => (await board()).cards[a.player_code]
     assert.deepEqual((await card()).summary,{xp:57})
     assert.deepEqual((await card()).tracks,{})
@@ -292,6 +368,9 @@ test('Amplify Postgres follows the existing access, progress, rewards and securi
     assert.deepEqual((await board()).cards,{})
     await as(actor)
     assert.deepEqual((await list()).people,[])
+    assert.deepEqual((await feed(room)).rooms,[])
+    assert.deepEqual((await feed(room)).social.posts,[])
+    await assert.rejects(write('send',{id:crypto.randomUUID(),room,text:'blocked'}))
     await assert.rejects(act('request',b.player_code),/UNAVAILABLE/)
     await as(other)
     const blockedLink=crypto.randomUUID()

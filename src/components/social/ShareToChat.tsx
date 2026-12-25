@@ -1,3 +1,4 @@
+import {useLive} from './live'
 import { ProofImage } from '../ProofImage'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Search, Send, X } from 'lucide-react'
@@ -13,9 +14,11 @@ export function ShareToChat({ post, close }: { post: Post; close: () => void }) 
   const [query, search] = useState('')
   const [selected, select] = useState<string[]>([])
   const [error, setError] = useState('')
-  const recipients = shareRecipients(game)
+  const live=useLive()
+  const [busy,wait]=useState(false)
+  const recipients = live?new Map(live.threads.map(t=>[t.id,t])):shareRecipients(game)
   const matches = [...recipients.values()].filter(recipient =>
-    recipient.group
+    live||recipient.group
       ? recipient.title.toLowerCase().includes(query.trim().toLowerCase())
       : matchesPlayer(recipient.id, query))
 
@@ -30,8 +33,12 @@ export function ShareToChat({ post, close }: { post: Post; close: () => void }) 
     select(ids => ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id])
   }
 
-  function submit() {
-    if (!sharePost(post, selected)) {
+  async function submit() {
+    if(busy)return
+    wait(true)
+    const ok=live?await live.write('share',{post:post.id,rooms:selected.map(room=>({room,id:crypto.randomUUID()}))}):sharePost(post, selected)
+    wait(false)
+    if (!ok) {
       setError('A recipient is unavailable. Check your selection and try again.')
       return
     }
@@ -72,7 +79,7 @@ export function ShareToChat({ post, close }: { post: Post; close: () => void }) 
             return <button key={id} aria-pressed={picked} aria-label={group ? title + ' group' : title}
               title={title} onClick={() => toggle(id)}>
               <span className="share-portrait">
-                <Avatar name={id} group={group} size={62} />
+                <Avatar name={live?title:id} group={group} size={62} />
                 {picked && <span className="share-check"><Check /></span>}
               </span>
               <span className="share-name">{title}</span>
@@ -80,8 +87,10 @@ export function ShareToChat({ post, close }: { post: Post; close: () => void }) 
           })}
           {!matches.length && <p>{recipients.size ? 'No matching people or groups.' : 'Add a friend or join a group to share posts.'}</p>}
         </div>
+        {selected.length>12&&<p>Choose up to 12 chats at once.</p>}
+        {live&&<small>Only friends of the original author can see this post.</small>}
         {error && <p role="alert">{error}</p>}
-        <button className="black share-send" onClick={submit} disabled={!selected.length}>
+        <button className="black share-send" onClick={submit} disabled={busy||!selected.length||selected.length>12}>
           <Send /> {selected.length ? 'Send to ' + selected.length + (selected.length === 1 ? ' chat' : ' chats') : 'Send'}
         </button>
       </div>
